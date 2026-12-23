@@ -60,6 +60,17 @@ HTML5Tag >> beSelfClosing [
 	isSelfClosing := true
 ]
 
+{ #category : 'accessing' }
+HTML5Tag >> declaredEncoding [
+	"13.2.6.4.4 The 'in head' insertion mode: answer the encoding that a meta element names, or nil."
+
+	| encoding |
+	encoding := (self attributeAt: 'charset') ifNotNil: [ :label | HTML5Encoding named: label ].
+	(encoding isNil and: [ (HTML5Characters lowercase: ((self attributeAt: 'http-equiv') ifNil: [ '' ])) = 'content-type' ]) ifTrue: [
+		encoding := (self attributeAt: 'content') ifNotNil: [ :content | HTML5Encoding namedInContent: content ] ].
+	^ encoding ifNotNil: [ encoding declared ]
+]
+
 { #category : 'testing' }
 HTML5Tag >> hasUnacknowledgedSelfClosing [
 

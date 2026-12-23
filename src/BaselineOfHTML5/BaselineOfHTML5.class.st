@@ -40,6 +40,6 @@ BaselineOfHTML5 >> baseline: spec [
 BaselineOfHTML5 >> resetTables [
 	"An image that has used an older version keeps the tables made from its names, its rules and its data. Metacello sends this after it loads the package HTML5."
 
-	#( HTML5NameTable HTML5NamedReferences HTML5ElementKind HTML5ForeignNames HTML5InsertionMode ) do: [ :each |
+	#( HTML5NameTable HTML5NamedReferences HTML5ElementKind HTML5ForeignNames HTML5InsertionMode HTML5Encoding ) do: [ :each |
 		self class environment at: each ifPresent: [ :class | class reset ] ]
 ]

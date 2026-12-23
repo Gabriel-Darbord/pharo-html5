@@ -1,3 +1,6 @@
+"
+I test the copies that the parser puts in selectedcontent elements, for the cases that the tree construction tests do not have.
+"
 Class {
 	#name : 'HTML5SelectedContentTest',
 	#superclass : 'TestCase',

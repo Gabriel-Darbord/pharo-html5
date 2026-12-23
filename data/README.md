@@ -15,4 +15,5 @@ standards is under the
 Where a part of them goes into source code, that part is under the
 [BSD 3-Clause License](https://opensource.org/licenses/BSD-3-Clause) instead.
 So it is for the methods that hold this data: `HTML5NamedReferences class >> data`
-has the names and their characters.
+has the names and their characters, and `HTML5Encoding class >> labels` and
+`tables` have the encodings.

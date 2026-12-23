@@ -1,3 +1,6 @@
+"
+I test how a program walks and changes the tree.
+"
 Class {
 	#name : 'HTML5NodeTest',
 	#superclass : 'TestCase',
