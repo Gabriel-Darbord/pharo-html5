@@ -81,6 +81,13 @@ HTML5Tag >> initialize [
 ]
 
 { #category : 'testing' }
+HTML5Tag >> isHiddenInput [
+	"13.2.6.4.7: an input tag with the type hidden shows nothing."
+
+	^ (self attributeAt: 'type') ifNil: [ false ] ifNotNil: [ :type | (HTML5Characters lowercase: type) = 'hidden' ]
+]
+
+{ #category : 'testing' }
 HTML5Tag >> isSelfClosing [
 
 	^ isSelfClosing

@@ -91,7 +91,7 @@ HTML5Attributes >> named: aString [
 HTML5Attributes >> postCopy [
 
 	super postCopy.
-	items := items copy.
+	items := items collect: [ :each | each copy ].
 	index ifNotNil: [ self makeIndex ]
 ]
 

@@ -52,9 +52,9 @@ HTML5NameTable class >> elementNames [
 	     caption center cite code col colgroup data datalist dd del details dfn dialog dir div dl dt em embed fieldset figcaption
 	     figure font footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe image img input ins kbd keygen
 	     label legend li link listing main map mark marquee math menu menuitem meta meter nav nobr noembed noframes noscript object
-	     ol optgroup option output p param picture plaintext pre progress q rb rp rt rtc ruby s samp script search section select
+	     ol optgroup option output p param picture plaintext pre progress q rb rp rt rtc ruby s samp script search section select selectedcontent
 	     slot small source span strike strong style sub summary sup svg table tbody td template textarea tfoot th thead time title
-	     tr track tt u ul var video wbr xmp mi mo mn ms mtext mrow mfrac msup msub mglyph malignmark semantics annotation 'annotation-xml'
+	     tr track tt u ul var video wbr xmp mi mo mn ms mtext mrow mfrac msup msub mglyph malignmark semantics annotation #'annotation-xml'
 	     desc g path rect circle line polyline polygon ellipse defs use text tspan symbol stop mask pattern filter marker foreignobject
 	     foreignObject clippath clipPath lineargradient linearGradient radialgradient radialGradient textpath textPath )
 ]

@@ -1067,7 +1067,9 @@ HTML5Tokenizer >> looksAt: aLowercaseString [
 
 	position + aLowercaseString size - 1 <= size ifFalse: [ ^ false ].
 	aLowercaseString withIndexDo: [ :character :index |
-		(input at: position + index - 1) asLowercase == character ifFalse: [ ^ false ] ].
+			| other |
+			other := input at: position + index - 1.
+			(other == character or: [ (self isLetter: other) and: [ other asLowercase == character ] ]) ifFalse: [ ^ false ] ].
 	^ true
 ]
 

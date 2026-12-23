@@ -109,7 +109,7 @@ HTML5DoctypeToken >> isLimitedQuirks [
 
 	| public |
 	publicIdentifier ifNil: [ ^ false ].
-	public := publicIdentifier asLowercase.
+	public := HTML5Characters lowercase: publicIdentifier.
 	^ (#( '-//w3c//dtd xhtml 1.0 frameset//' '-//w3c//dtd xhtml 1.0 transitional//' ) anySatisfy: [ :each | public beginsWith: each ])
 		  or: [ self isTransitionalHTML4: public ]
 ]
@@ -120,8 +120,8 @@ HTML5DoctypeToken >> isQuirks [
 
 	| public system |
 	(forceQuirks or: [ name ~= 'html' ]) ifTrue: [ ^ true ].
-	public := publicIdentifier ifNil: [ '' ] ifNotNil: [ :each | each asLowercase ].
-	system := systemIdentifier ifNil: [ '' ] ifNotNil: [ :each | each asLowercase ].
+	public := publicIdentifier ifNil: [ '' ] ifNotNil: [ :each | HTML5Characters lowercase: each ].
+	system := systemIdentifier ifNil: [ '' ] ifNotNil: [ :each | HTML5Characters lowercase: each ].
 	system = 'http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd' ifTrue: [ ^ true ].
 	public isEmpty ifTrue: [ ^ false ].
 	(#( '-//w3o//dtd w3 html strict 3.0//en//' '-/w3c/dtd html 4.0 transitional/en' 'html' ) includes: public) ifTrue: [ ^ true ].
