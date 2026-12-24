@@ -46,6 +46,7 @@ The [selectors](selectors.md) follow the drafts of December 2026, in the package
 | HTML Standard, 4.16.3 Pseudo-classes | `HTML5ElementState`, `HTML5FormControls` |
 | HTML Standard, 3.2.6.4 The `dir` attribute | `HTML5Directionality` |
 | HTML Standard, 4.10.21 Constraints | `HTML5ConstraintValidation` |
+| HTML Standard, 4.10.5.3.6 The `pattern` attribute | `HTML5InputPattern` |
 
 `HTML5NamedReferences` and `HTML5Encoding` have data that the package
 `HTML5-Generator` makes from the files in [`data`](../data/README.md).

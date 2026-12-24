@@ -115,6 +115,24 @@ HTML5SelectorStateTest >> testLanguageOfTheMetaElement [
 ]
 
 { #category : 'tests' }
+HTML5SelectorStateTest >> testLimitText [
+	"A limit and a step can have more signs than a value."
+
+	#( '+5' ' 5' '5.' '5px' '.5e1' '5.e0' '05' '50e-1' ) do: [ :each |
+			self
+				assert: ':out-of-range'
+				in: '<input id=a type=number value=4 min="' , each , '"><input id=b type=number value=5 min="' , each , '">'
+				finds: 'a' ].
+	#( '' 'x' '+-5' '.' '- 5' 'e5' ) do: [ :each |
+		self assert: ':in-range, :out-of-range' in: '<input type=number value=4 min="' , each , '">' finds: '' ].
+	self
+		assert: ':invalid'
+		in: '<input id=a type=number step="+2." value=3><input id=b type=number step="+2." min=1 value=3>'
+		finds: ''.
+	self assert: ':invalid' in: '<input id=a type=number step="+2." min=0 value=3>' finds: 'a'
+]
+
+{ #category : 'tests' }
 HTML5SelectorStateTest >> testLink [
 
 	self assert: ':any-link' in: '<link id=l href=x><a id=a href=x></a><a id=b></a><area id=c href>' finds: 'a c'.
@@ -131,13 +149,33 @@ HTML5SelectorStateTest >> testOpen [
 ]
 
 { #category : 'tests' }
+HTML5SelectorStateTest >> testPattern [
+
+	self
+		assert: 'input:invalid'
+		in:
+		'<input id=a value="12:30:00" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}"><input id=b value="12:30" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}"><input id=c value=a pattern="a{100000}"><input id=d value=a pattern="(b"><input id=e pattern=b>'
+		finds: 'b c'.
+	self
+		assert: 'input:invalid'
+		in:
+		'<input id=a type=email multiple value="a@x.y, b@x.y" pattern=".+@x\.y"><input id=b type=email multiple value="a@x.y, b@x.z" pattern=".+@x\.y">'
+		finds: 'b'
+]
+
+{ #category : 'tests' }
 HTML5SelectorStateTest >> testPlaceholder [
 
 	self
 		assert: ':placeholder-shown'
 		in:
 		'<input id=a placeholder=x><input id=b placeholder=x value=y><input id=c><textarea id=d placeholder=x></textarea><input id=e type=checkbox placeholder=x>'
-		finds: 'a d'
+		finds: 'a d'.
+	self
+		assert: ':placeholder-shown'
+		in:
+		'<input id=a type=number placeholder=x value=y><input id=b type=number placeholder=x value=1><input id=c type=number placeholder=x value="+1">'
+		finds: 'a c'
 ]
 
 { #category : 'tests' }
@@ -178,6 +216,26 @@ HTML5SelectorStateTest >> testRequired [
 HTML5SelectorStateTest >> testRoot [
 
 	self assert: ':root, :root > :last-child' in: '<p>' finds: 'html body'
+]
+
+{ #category : 'tests' }
+HTML5SelectorStateTest >> testTimes [
+
+	self
+		assert: 'input:valid'
+		in:
+		'<input id=a type=time><input id=b type=time value="10:30"><input id=c type=time value="10:30:15"><input id=d type=time required value="25:00"><input id=e type=datetime-local value="2020-01-01T10:00">'
+		finds: 'a b c e'.
+	self
+		assert: ':in-range'
+		in:
+		'<input id=a type=time min="09:00"><input id=b type=time min="09:00" value="08:59"><input id=c type=time min="22:00" max="06:00" value="23:00"><input id=d type=time min="22:00" max="06:00" value="12:00"><input id=e type=datetime-local max="2020-01-01T10:00" value="2020-01-01 09:59:59.5">'
+		finds: 'a c e'.
+	self
+		assert: ':invalid'
+		in:
+		'<input id=a type=time step=900 value="10:15"><input id=b type=time step=900 min="10:05" value="10:15"><input id=c type=time step=0.5 value="10:15:00.5">'
+		finds: 'b'
 ]
 
 { #category : 'tests' }

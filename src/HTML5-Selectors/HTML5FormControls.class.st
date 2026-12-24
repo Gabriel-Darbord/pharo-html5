@@ -210,6 +210,13 @@ HTML5FormControls >> isMutable: anElement [
 	^ (anElement includesAttribute: 'readonly') not and: [ (self isDisabled: anElement) not ]
 ]
 
+{ #category : 'testing' }
+HTML5FormControls >> isNumber: aString [
+	"Is it a valid floating-point number of the standard?"
+
+	^ aString matchesRegex: '-?([0-9]+|[0-9]*\.[0-9]+)([eE][-+]?[0-9]+)?'
+]
+
 { #category : 'testing - disabled' }
 HTML5FormControls >> isOptionDisabled: anElement [
 
@@ -353,7 +360,7 @@ HTML5FormControls >> typeOf: anElement [
 
 { #category : 'accessing' }
 HTML5FormControls >> valueOf: anElement [
-	"The argument is a textarea, or an input element whose value is a text. A browser drops the line ends of the second."
+	"The argument is a textarea, or an input element whose value is a text or a number. A browser drops the line ends of the second, and a number that is none."
 
 	| value type |
 	(anElement isHTMLNamed: 'textarea') ifTrue: [ ^ anElement text ].
@@ -362,6 +369,7 @@ HTML5FormControls >> valueOf: anElement [
 			         LineFeed }.
 	type := self typeOf: anElement.
 	(#( 'url' 'email' ) includes: type) ifTrue: [ ^ value trimBoth: [ :each | Whitespace includes: each ] ].
+	(type = 'number' and: [ (self isNumber: value) not ]) ifTrue: [ ^ '' ].
 	^ value
 ]
 

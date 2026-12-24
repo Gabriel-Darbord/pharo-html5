@@ -200,8 +200,10 @@ less:
 - `:is()` prints the parts that it does not understand as they were written.
 - `:lang()` compares the parts of a language, and `*` stands for any part. It
   does not know that two names can be the same language, as `iw` and `he` are.
-- `pattern` attributes are read by the regular expressions of Pharo. One that
-  they cannot read counts as no pattern.
+- Of a `pattern`, this library does not read references to groups (`\1`), names of
+  groups, `(?<=`, `(?<!`, flags such as `(?i:`, `\p`, `\q`, and the operators `--`
+  and `&&` in a set. An input with one of these counts as one without a pattern,
+  as it does when the pattern has an error.
 - Of a `url` control, only the scheme and the host are checked.
 - When wrong tags take a control out of its `form`, the tree does not say any
   more to which form it belongs. Only a `form` around the control, or the one that

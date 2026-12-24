@@ -3,7 +3,7 @@ I say whether the controls of a form keep to the rules that the page has for the
 
 I follow the section ""Constraints"" of the HTML standard, with two limits: https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constraints
 
-- A `pattern` is a regular expression of JavaScript. I give it to the regular expressions of Pharo. When these cannot read it, it is as if the page had no pattern.
+- When an HTML5InputPattern cannot read a `pattern`, it is as if the page had no pattern.
 - Of a `url` I look at the scheme, and at the host when the scheme needs one, but not at the rest.
 "
 Class {
@@ -47,9 +47,8 @@ HTML5ConstraintValidation >> breaksPattern: anElement [
 		^ false ].
 	value := controls valueOf: anElement.
 	value ifEmpty: [ ^ false ].
-	pattern := [ pattern asRegex ]
-		           on: RegexSyntaxError
-		           do: [ ^ false ].
+	pattern := HTML5InputPattern on: pattern.
+	pattern ifNil: [ ^ false ].
 	^ ((anElement includesAttribute: 'multiple') and: [ (controls typeOf: anElement) = 'email' ])
 		  ifTrue: [ (self partsOf: value) anySatisfy: [ :each | (pattern matches: each) not ] ]
 		  ifFalse: [ (pattern matches: value) not ]
@@ -65,7 +64,7 @@ HTML5ConstraintValidation >> controls: anHTML5FormControls [
 HTML5ConstraintValidation >> daysIn: aString [
 
 	| parts |
-	(aString matchesRegex: '\d\d\d\d+-\d\d-\d\d') ifFalse: [ ^ nil ].
+	(aString matchesRegex: '[0-9][0-9][0-9][0-9]+-[0-9][0-9]-[0-9][0-9]') ifFalse: [ ^ nil ].
 	parts := ($- split: aString) collect: [ :each | each asInteger ].
 	(parts first > 0 and: [
 		 (parts second between: 1 and: 12) and: [ parts third between: 1 and: (Date daysInMonth: parts second forYear: parts first) ] ])
@@ -78,7 +77,7 @@ HTML5ConstraintValidation >> daysInWeek: aString [
 	"Answer the day of the Monday. The first week of a year is the one with 4 January."
 
 	| parts weeks |
-	(aString matchesRegex: '\d\d\d\d+-W\d\d') ifFalse: [ ^ nil ].
+	(aString matchesRegex: '[0-9][0-9][0-9][0-9]+-W[0-9][0-9]') ifFalse: [ ^ nil ].
 	parts := ('-W' split: aString) collect: [ :each | each asInteger ].
 	parts first > 0 ifFalse: [ ^ nil ].
 	weeks := (self firstMondayOf: parts first + 1) - (self firstMondayOf: parts first) // 7.
@@ -86,11 +85,33 @@ HTML5ConstraintValidation >> daysInWeek: aString [
 ]
 
 { #category : 'private - numbers' }
+HTML5ConstraintValidation >> decimalAtStartOf: aString [
+	"These are the rules for parsing floating-point number values of the standard. They allow more than a valid number: '+5', ' 5', '5.' and '5px' are all 5. Answer nil for an error."
+
+	| stream sign whole fraction |
+	stream := (aString trimLeft: [ :each | Whitespace includes: each ]) readStream.
+	sign := (stream peekFor: $-)
+		        ifTrue: [ '-' ]
+		        ifFalse: [
+				        stream peekFor: $+.
+				        '' ].
+	whole := self digitsOn: stream.
+	fraction := (stream peekFor: $.)
+		            ifTrue: [ self digitsOn: stream ]
+		            ifFalse: [ '' ].
+	(whole isEmpty and: [ fraction isEmpty ]) ifTrue: [ ^ nil ].
+	^ self decimalIn: (String streamContents: [ :text |
+				   text << sign << whole.
+				   fraction ifNotEmpty: [ text << '.' << fraction ].
+				   text << (self exponentOn: stream) ])
+]
+
+{ #category : 'private - numbers' }
 HTML5ConstraintValidation >> decimalIn: aString [
-	"Answer the exact number, so that a step of 0.1 is right."
+	"Answer the exact number, so that a step of 0.1 is right. Answer nil when the text is not a valid floating-point number of the standard."
 
 	| exponent digits number |
-	(aString matchesRegex: '-?(\d+|\d*\.\d+)([eE][-+]?\d+)?') ifFalse: [ ^ nil ].
+	(controls isNumber: aString) ifFalse: [ ^ nil ].
 	digits := aString copyUpTo: $e.
 	digits := digits copyUpTo: $E.
 	exponent := digits size = aString size
@@ -101,6 +122,28 @@ HTML5ConstraintValidation >> decimalIn: aString [
 	(digits includes: $.) ifTrue: [ exponent := exponent - (digits copyAfter: $.) size ].
 	(digits beginsWith: '-') ifTrue: [ number := number negated ].
 	^ number * (10 raisedTo: exponent)
+]
+
+{ #category : 'private - numbers' }
+HTML5ConstraintValidation >> digitsOn: aStream [
+
+	^ String streamContents: [ :text |
+		  [ aStream atEnd not and: [ aStream peek between: $0 and: $9 ] ] whileTrue: [ text nextPut: aStream next ] ]
+]
+
+{ #category : 'private - numbers' }
+HTML5ConstraintValidation >> exponentOn: aStream [
+	"Answer an empty text when there is none."
+
+	| sign digits |
+	((aStream peekFor: $e) or: [ aStream peekFor: $E ]) ifFalse: [ ^ '' ].
+	sign := (aStream peekFor: $-)
+		        ifTrue: [ 'e-' ]
+		        ifFalse: [
+				        aStream peekFor: $+.
+				        'e' ].
+	digits := self digitsOn: aStream.
+	^ digits ifNotEmpty: [ sign , digits ]
 ]
 
 { #category : 'private - dates' }
@@ -271,7 +314,7 @@ HTML5ConstraintValidation >> limit: aString of: anElement [
 HTML5ConstraintValidation >> monthsIn: aString [
 
 	| parts |
-	(aString matchesRegex: '\d\d\d\d+-\d\d') ifFalse: [ ^ nil ].
+	(aString matchesRegex: '[0-9][0-9][0-9][0-9]+-[0-9][0-9]') ifFalse: [ ^ nil ].
 	parts := ($- split: aString) collect: [ :each | each asInteger ].
 	(parts first > 0 and: [ parts second between: 1 and: 12 ]) ifFalse: [ ^ nil ].
 	^ parts first * 12 + parts second - 1
@@ -286,7 +329,7 @@ HTML5ConstraintValidation >> numberIn: aString type: aType [
 	aType = 'week' ifTrue: [ ^ self daysInWeek: aString ].
 	aType = 'time' ifTrue: [ ^ self secondsIn: aString ].
 	aType = 'datetime-local' ifTrue: [ ^ self secondsInDateAndTime: aString ].
-	^ self decimalIn: aString
+	^ self decimalAtStartOf: aString
 ]
 
 { #category : 'private - numbers' }
@@ -339,9 +382,10 @@ HTML5ConstraintValidation >> resultFor: anElement [
 
 { #category : 'private - dates' }
 HTML5ConstraintValidation >> secondsIn: aString [
+	"In the regular expressions of Pharo, a colon without a backslash has a meaning."
 
 	| parts hours minutes seconds |
-	(aString matchesRegex: '\d\d:\d\d(:\d\d(\.\d\d?\d?)?)?') ifFalse: [ ^ nil ].
+	(aString matchesRegex: '[0-9][0-9]\:[0-9][0-9](\:[0-9][0-9](\.[0-9][0-9]?[0-9]?)?)?') ifFalse: [ ^ nil ].
 	parts := $: split: aString.
 	hours := parts first asInteger.
 	minutes := parts second asInteger.
@@ -384,7 +428,7 @@ HTML5ConstraintValidation >> stepOf: anElement [
 		        ifFalse: [ 1 ].
 	text := anElement attributeAt: 'step' ifAbsent: [ '' ].
 	(HTML5Characters lowercase: text) = 'any' ifTrue: [ ^ nil ].
-	number := self decimalIn: text.
+	number := self decimalAtStartOf: text.
 	(number isNil or: [ number <= 0 ]) ifTrue: [
 			number := (#( 'time' 'datetime-local' ) includes: type)
 				          ifTrue: [ 60 ]
