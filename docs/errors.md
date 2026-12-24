@@ -6,8 +6,8 @@ like any other page.
 
 ```smalltalk
 | document |
-document := HTML5Parser parse: '<!DOCTYPE html><p>one<b>two</p><p>&unknown;'.
-document parseErrors collect: [ :each | each printString ]. "#('end-tag-with-unclosed-elements (1:28)' 'unknown-named-character-reference (1:43)')"
+document := HTML5Parser parse: '<!DOCTYPE html><p id=a id=b>one</i><p>two'.
+document parseErrors collect: [ :each | each printString ]. "#('duplicate-attribute (1:26)' 'unexpected-end-tag (1:32)')"
 ```
 
 `code` is a symbol. `line` and `column` start at 1. A line end counts as one
@@ -46,6 +46,8 @@ names:
 | `unexpected-token-in-head-noscript` | something that cannot be in a `noscript` of the head |
 | `unexpected-token-after-body` | text or a tag after `</body>` |
 | `unexpected-token-in-frameset`, `unexpected-token-after-frameset` | text or a tag that is ignored there |
+
+Such an error has the place where its tag or its text starts.
 
 One more, `non-void-html-element-start-tag-with-trailing-solidus`, is a name of
 the standard: a tag such as `<div/>`, which does not close itself.

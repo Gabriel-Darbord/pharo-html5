@@ -7,7 +7,7 @@ The big page is the HTML Standard itself. Save https://html.spec.whatwg.org/ in 
 		page: 'single.html';
 		report
 
-I parse each text three times and take the shortest time. A parser that needs more than the limit is stopped, and the table says so.
+I parse each text three times and take the shortest time, or once when that takes more than five seconds. A parser that needs more than the limit is stopped, and the table says so.
 "
 Class {
 	#name : 'HTML5Benchmark',
@@ -126,7 +126,7 @@ HTML5Benchmark >> resultOf: aParser on: aText [
 
 { #category : 'running' }
 HTML5Benchmark >> timeOf: aParser on: aText [
-	"Answer a text for the table. An error is a result like another."
+	"Answer a text for the table. A slow parser gets one turn only."
 
 	| shortest |
 	shortest := limit.
@@ -136,7 +136,8 @@ HTML5Benchmark >> timeOf: aParser on: aText [
 			time := [ [ aParser value: aText ] timeToRun ]
 				        valueWithin: limit
 				        onTimeout: [ ^ 'more than ' , limit asSeconds printString , ' s' ].
-			shortest := shortest min: time ].
+			shortest := shortest min: time.
+			time > 5 seconds ifTrue: [ ^ shortest asMilliSeconds printString , ' ms' ] ].
 	^ shortest asMilliSeconds printString , ' ms'
 ]
 
