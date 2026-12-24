@@ -90,6 +90,17 @@ the page. The kinds of nodes have the tests `isElement`, `isText`, `isComment`,
 
 ## Find elements
 
+With a [CSS selector](selectors.md):
+
+```smalltalk
+| page |
+page := HTML5Parser parse: '<ul><li>1<li class=new>2</ul>'.
+(page querySelector: 'ul > li.new') text. "'2'"
+(page querySelectorAll: 'li:not(.new)') size. "1"
+```
+
+The parser alone, the group `Core`, has these messages:
+
 | Message | Answers |
 | --- | --- |
 | `elementById:` | the first element with this id, or nil |
@@ -230,5 +241,6 @@ does not allow, by the rules that the standard gives for this.
 
 Inspect a document or any other node. The pane *Tree* shows the tree with the
 contents of templates, and a double click opens a node. The pane *HTML* shows the
-text, and *Parse errors* the errors with their places. The panes are in the
+text, and *Parse errors* the errors with their places. In the pane *Selector* you
+write a [CSS selector](selectors.md) and see what it finds. The panes are in the
 package `HTML5-Inspector`, which the group `Core` does not load.

@@ -40,6 +40,84 @@ a million `<` has a million of them. The error of Soup is `SubscriptOutOfBounds`
 The 281 pages of the [comparison with parse5](testing.md#comparison-with-parse5)
 have 107 MB. The parser reads them in 15 seconds, from bytes to trees.
 
+## Selectors
+
+A search visits the elements in the order of the document. It matches the
+selector on each one from the right: `ul > li a` first asks whether the element
+is an `a`.
+
+These are 20 selectors on the same page, which has 340,612 elements, on the same
+machine. Each time is the shortest of seven, in milliseconds, without the time to
+read the selector.
+
+- **From the right** is what the library does.
+- **From the rarest part** is another design that we tried. It takes the part of
+  the selector that the fewest elements have, such as an id, finds these elements,
+  and goes to the left and to the right from there.
+- **With an index** is the second design with a table of all ids, classes and
+  names of the page. To build the table takes 414 ms more.
+
+| Selector | Elements | From the right | From the rarest part | With an index |
+| --- | ---: | ---: | ---: | ---: |
+| `#parsing` | 1 | 41 | 37 | 0 |
+| `a` | 69,091 | 37 | 26 | 5 |
+| `.example` | 862 | 43 | 39 | 0 |
+| `dfn[id]` | 7,198 | 33 | 32 | 2 |
+| `a[href^="https:"]` | 16,257 | 73 | 56 | 34 |
+| `h2, h3, h4` | 622 | 52 | 51 | 0 |
+| `dl.domintro > dt` | 790 | 32 | 72 | 1 |
+| `pre > code.idl` | 216 | 32 | 27 | 0 |
+| `td:first-child` | 3,498 | 33 | 29 | 1 |
+| `tr:nth-child(odd) > td` | 6,517 | 100 | 100 | 41 |
+| `ul li a` | 5,527 | 47 | 44 | 20 |
+| `p + ul` | 575 | 30 | 28 | 0 |
+| `h4 ~ p` | 4,252 | 39 | 33 | 176 |
+| `div.example pre code` | 773 | 37 | 88 | 20 |
+| `ol.toc > li > a[href*="form"]` | 0 | 58 | 53 | 0 |
+| `p:not([class])` | 23,786 | 34 | 31 | 5 |
+| `:is(h3, h4, h5) + p` | 464 | 43 | 31 | 4 |
+| `p:has(> code)` | 8,883 | 71 | 66 | 39 |
+| `dl:has(dt + dd > p)` | 400 | 62 | 63 | 34 |
+| `#parsing ~ p code` | 589 | 58 | 76 | 1 |
+| All | | 955 | 982 | 383 |
+
+All three found the same elements. To visit all elements and do nothing takes 18
+to 20 ms. Without an index, the second design must visit them too, so it is not
+faster. With an index it is, but only after about 15 searches in one page.
+Such an index would also be wrong after each change of the tree, and the tree
+does not say when it changes. So the library has the first design, and the code of
+the second one is not in the repository.
+
+### Large pages
+
+A simple search for `:has()`, `:nth-child()`, `~` or a descendant looks at the
+same elements again for each element, so its time grows with the square of the
+page. Here a search counts the work that it repeats. When it gets too much, it
+starts to keep what it found out: the places among siblings, and the answers for
+ancestors and for what is inside. The time then grows with the length of the page.
+
+The elements `i` are all children of one element, and one in three has the class
+`a`. The elements `div` are all inside each other, with a `b` in the last one. No
+element has the class `z`, and there is no `p`. Each time is the shortest of
+three.
+
+| Selector | 1,000 elements | 10,000 elements | 100,000 elements |
+| --- | ---: | ---: | ---: |
+| `i:nth-child(odd)` | 0 ms | 4 ms | 73 ms |
+| `i:nth-last-child(2n of .a)` | 1 ms | 8 ms | 106 ms |
+| `i:nth-last-of-type(3n)` | 0 ms | 5 ms | 97 ms |
+| `.z ~ i` | 6 ms | 69 ms | 295 ms |
+| `i:has(~ .z)` | 0 ms | 3 ms | 42 ms |
+| `i:has(~ :nth-child(5))` | 1 ms | 6 ms | 122 ms |
+| `p div` | 1 ms | 15 ms | 112 ms |
+| `div:has(p)` | 0 ms | 2 ms | 22 ms |
+| `div:has(b)` | 0 ms | 5 ms | 58 ms |
+| `:is(p div) div` | 36 ms | 46 ms | 261 ms |
+| `div:lang(fr)` | 1 ms | 10 ms | 202 ms |
+
+A quadratic search would take 100 times longer in each next column.
+`HTML5SelectorGrowthTest` checks this with 2,000 and 40,000 elements.
+
 ## Where a page can still be slow
 
 In these cases the standard asks for a tree, or for a search, that grows faster
@@ -72,4 +150,13 @@ compare, load the two other parsers too. Then print:
 HTML5Benchmark new
 	page: 'single.html';
 	report
+```
+
+For the selectors, load the group `Tests` and print:
+
+```st
+HTML5SelectorBenchmark new
+	page: 'single.html';
+	report.
+HTML5SelectorBenchmark new growthReport
 ```

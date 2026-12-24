@@ -34,6 +34,19 @@ startColumn: aTag
 	builder insertVoid: aTag
 ```
 
+The [selectors](selectors.md) follow the drafts of December 2026, in the package
+`HTML5-Selectors`:
+
+| Standard | Class |
+| --- | --- |
+| [CSS Syntax 3](https://drafts.csswg.org/css-syntax-3/) | `HTML5SelectorTokenizer`, and `HTML5SelectorParser` for `An+B` |
+| [Selectors 4](https://drafts.csswg.org/selectors-4/), the grammar | `HTML5SelectorParser` |
+| Selectors 4, how to match | the subclasses of `HTML5SelectorPart` and `HTML5Combinator` |
+| [CSSOM](https://drafts.csswg.org/cssom/#serializing-selectors), how to print | the same classes |
+| HTML Standard, 4.16.3 Pseudo-classes | `HTML5ElementState`, `HTML5FormControls` |
+| HTML Standard, 3.2.6.4 The `dir` attribute | `HTML5Directionality` |
+| HTML Standard, 4.10.21 Constraints | `HTML5ConstraintValidation` |
+
 `HTML5NamedReferences` and `HTML5Encoding` have data that the package
 `HTML5-Generator` makes from the files in [`data`](../data/README.md).
 
