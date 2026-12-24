@@ -25,14 +25,15 @@ jobs:
           fetch-depth: 0
 
       # The list holds the paths no test reads. The README and docs/ are not in
-      # it: HTML5ExamplesTest runs their examples. A run with no base to
+      # it: HTML5ExamplesTest runs their examples. Neither is scripts/selectors/:
+      # the comparison of selectors runs it. A run with no base to
       # compare with (a new branch) runs the tests. --no-renames lists both
       # sides of a move.
       - name: Tell whether the tests read what changed
         id: changes
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          UNTESTED: '^(CHANGELOG\.md|LICENSE|scripts/.*|\.gitignore|\.github/dependabot\.yml)$'
+          UNTESTED: '^(CHANGELOG\.md|LICENSE|scripts/(compare/.*|[^/]*)|\.gitignore|\.github/dependabot\.yml)$'
         run: |
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo 'pharo=true' >> "$GITHUB_OUTPUT"

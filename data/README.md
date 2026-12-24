@@ -9,6 +9,11 @@ and nobody changes them by hand.
 | `encoding/encodings.json` | the [Encoding Standard](https://encoding.spec.whatwg.org/encodings.json) | The labels of each encoding, such as `latin1` for windows-1252. |
 | `encoding/index-*.txt` | the [Encoding Standard](https://encoding.spec.whatwg.org/#indexes) | The characters of the encodings that have one byte for each character. |
 
+The direction of characters, for `:dir()`, has no file here. It is in the methods
+`leftToRightRanges` and `rightToLeftRanges` of `HTML5Directionality class`, from
+the [Unicode Character Database](https://www.unicode.org/ucd/) 18.0.0, under the
+[Unicode License](https://www.unicode.org/license.txt).
+
 Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). The text of these
 standards is under the
 [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/).

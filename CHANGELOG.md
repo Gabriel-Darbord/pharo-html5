@@ -13,3 +13,7 @@
 - The serialization of the standard, for a node or for its content.
 - The changes that let XML hold a tree.
 - Inspector panes with the tree, the HTML and the parse errors.
+- Search with CSS selectors: `querySelector:`, `querySelectorAll:`, `matches:` and
+  `closest:`, after Selectors 4. The package `HTML5-Selectors` has them, and the
+  group `Core` does not load it.
+- An inspector pane with a field for a selector and the elements that it finds.

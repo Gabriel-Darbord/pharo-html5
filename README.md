@@ -21,7 +21,16 @@ page title. "'Cities'"
 (page elementsNamed: 'tr') collect: [ :row | row childElements collect: [ :cell | cell text ] ]. "#(#('City' 'People') #('Oslo' '700 000'))"
 ```
 
-Inspect a page to see its tree, its HTML and its parse errors.
+With CSS selectors:
+
+```smalltalk
+| page |
+page := HTML5Parser parse: '<ul><li>Tea<li class=new>Milk<li class=new>Salt</ul>'.
+(page querySelectorAll: 'ul > li.new:nth-child(odd)') collect: [ :each | each text ]. "#('Salt')"
+```
+
+Inspect a page to see its tree, its HTML and its parse errors, and to try a
+selector.
 
 What broken tags give:
 
@@ -40,8 +49,9 @@ Metacello new
 	load
 ```
 
-This loads the parser and the inspector panes. The group `Core` is the parser
-alone, and `Tests` adds the tests. In a baseline:
+This loads the parser, the selectors and the inspector panes. The group `Core` is
+the parser alone, `Selectors` is the parser with the selectors, and `Tests` adds
+the tests. In a baseline:
 
 ```st
 spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-html5:main/src' ]
@@ -55,6 +65,8 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
   said, or from the page.
 - Answers a tree that you can walk, search and change, with SVG, MathML and
   templates.
+- Finds elements with [CSS selectors](docs/selectors.md), as `querySelectorAll`
+  does.
 - Writes a tree back as HTML, as `outerHTML` does.
 - Keeps the parse errors, with their codes and places. No text signals an error.
 
@@ -62,8 +74,10 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
 
 - It runs no script and opens no connection. A page that scripts build in the
   browser is not in its source.
-- It has no CSS selectors and no XPath. Search with blocks and with the messages
-  in [Using the tree](docs/usage.md#find-elements).
+- It has no XPath.
+- It reads CSS selectors, but no style sheets.
+  [CSSParser](https://github.com/pharo-contributions/CSSParser) reads those. Its
+  own selectors match on its own nodes of HTML, not on the tree of this library.
 - It does not clean HTML that you do not trust. Do not use it as a sanitizer.
 - It has no decoders for the older encodings of East Asia, such as Shift_JIS and
   GBK. See [Encodings](docs/encodings.md#what-can-be-decoded).
@@ -82,11 +96,12 @@ those of a browser.
 ## Documentation
 
 - [Using the tree](docs/usage.md): parse, walk, search, change and write
+- [CSS selectors](docs/selectors.md): what you can write, and what is left out
 - [Parse errors](docs/errors.md): what they say, and their codes
 - [Encodings](docs/encodings.md): how the encoding is found, and which are decoded
 - [The standard](docs/standard.md): which version, what is left out, how the code is arranged
 - [Speed and depth](docs/performance.md): measurements, and how to repeat them
-- [Tests](docs/testing.md): the official tests and the comparison with parse5
+- [Tests](docs/testing.md): the official tests and the comparisons with other packages
 - [Changelog](CHANGELOG.md)
 
 ## Licence

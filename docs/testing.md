@@ -1,6 +1,7 @@
 # Tests
 
-Load the group `Tests` and run the package `HTML5-Tests`:
+Load the group `Tests` and run the packages `HTML5-Tests` and
+`HTML5-Selectors-Tests`:
 
 ```smalltalk
 Metacello new
@@ -41,6 +42,85 @@ These cases do not run, or expect something else than their file says:
 
 The errors in the tree construction files are not compared. They have no codes
 of the standard, and web-platform-tests does not compare them either.
+
+## Selectors
+
+`HTML5SelectorSuiteTest` asks the questions of
+[web-platform-tests](https://github.com/web-platform-tests/wpt) at commit
+`7b578f63`:
+
+| Test | Pages | What is compared |
+| --- | --- | --- |
+| `testDomNodes` | those about `querySelector`, `querySelectorAll`, `matches` and `closest` in `dom/nodes` | the elements and their order, or the error |
+| `testCssSelectors` | those of `css/selectors` | the same, and which elements a style rule reaches |
+| `testParsing` | `css/selectors/parsing/parse-*` | whether the text is a selector, and how it is printed |
+
+These tests are pages with scripts, which this library does not run. So the script
+[`extract.mjs`](../scripts/selectors/extract.mjs) runs them in jsdom, and writes
+each question into [`tests/wpt-selectors`](../tests/README.md) with its tree and
+with the answer that the page expects. The answers of jsdom itself are not used.
+Nobody writes a case by hand.
+[`left-out.md`](../tests/wpt-selectors/left-out.md) names every page and every
+case that is left out, with the reason: it needs a picture, a user, a script that
+runs later, or no standard says it yet.
+
+`HTML5SelectorFaultsTest` checks these cases themselves. It puts a fault into the
+search, such as a wrong `:nth-last-child`, an element that comes twice or a wrong
+order. The cases must find each fault.
+
+To make the cases again, with Node 24 or later and a checkout of
+web-platform-tests at this commit:
+
+```sh
+cd scripts/selectors
+npm ci
+node extract.mjs path/to/wpt
+```
+
+### Comparison with jsdom and css-select
+
+[`random.mjs`](../scripts/selectors/random.mjs) makes pages and selectors by
+chance, and asks two other libraries for the elements:
+[jsdom](https://github.com/jsdom/jsdom) 31.3.0, and
+[css-select](https://github.com/fb55/css-select) 7.0.0 on the tree of parse5
+8.1.1. The same number gives the same pairs. We compared 5,000 pairs for each of
+the numbers 1, 2 and 3 in December 2026. This library found the same elements in
+the same order in all 15,000. CI does it with the number 1.
+
+Where the two others differ, the standard decides. Then the program puts the
+rules below in the place of css-select, and both must agree on the elements and
+their order. A pair for which no rule helps is an error, and there was none. The
+program writes the names of the rules next to each such pair, and prints how
+often it used each.
+
+| Where | The standard | Who follows it |
+| --- | --- | --- |
+| A comment next to white space | CSS Syntax 3, 4.3.2: a comment is consumed and gives no token | jsdom |
+| Names of elements that are not HTML, such as `linearGradient` | HTML, 4.16.2: "The same selector when compared to other elements must be compared according to its original case." | jsdom |
+| Names of attributes of such elements | HTML, 4.16.2: "The same selector when compared to other attributes must be compared according to its original case." | jsdom |
+| `[name~=""]` | Selectors 4, 6.1: "if "val" is the empty string, it will never represent anything" | jsdom |
+| `:nth-child()` and the like on the root element | Selectors 4, 13.3: "As there was no reason to exclude them from matching elements without parents, or with non-element parents, they have been rephrased to refer to an element's relative index amongst its siblings." | jsdom |
+| `:has()` with `+` and `~` | Selectors 4, 4.5: "it represents an element if any of the relative selectors would match at least one element when anchored against this element" | jsdom |
+| `:has()` inside `:has()` | Selectors 4, 4.5: "The :has() pseudo-class cannot be nested; :has() is not valid within :has()." | jsdom |
+| `:disabled` and other states of forms | HTML, 4.16.3: "The :disabled pseudo-class must match any element that is actually disabled." css-select looks at fewer elements | jsdom |
+| `:read-only` on elements that are not HTML | HTML, 4.16.3: "The :read-only pseudo-class must match all other HTML elements." | css-select, with the rule above |
+| `:disabled` on the options of a disabled `select` | HTML, 4.15: "an option element that is disabled or whose nearest ancestor select is disabled" | css-select, with the rule above |
+| `:dir()` | HTML, 4.16.3: "The :dir(rtl) pseudo-class must match all elements whose directionality is 'rtl'." css-select does not know it | jsdom |
+| `:empty` on an element with only white space | Selectors 4, 13.2, says "an element that has no children except, optionally, document white space characters". No browser does so, and web-platform-tests keeps the rule of Selectors 3: "an element that has no children at all". These tests decide here | jsdom |
+
+[`differences.mjs`](../scripts/selectors/differences.mjs) has the rules with links
+to the sentences. To repeat the comparison:
+
+```sh
+cd scripts/selectors
+npm ci
+node random.mjs cache/random.json 5000 1
+```
+
+CI uses [`.smalltalk.selectors.ston`](../.smalltalk.selectors.ston) for this. Start
+Pharo with the environment variable `HTML5_SELECTOR_PAIRS`, which names
+this file by its whole path, and run `HTML5SelectorPairsTest`. Without the
+variable, these tests are skipped.
 
 ## The examples
 

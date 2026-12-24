@@ -8,6 +8,6 @@ SmalltalkCISpec {
     }
   ],
   #testing : {
-    #packages : [ 'HTML5-Tests' ]
+    #packages : [ 'HTML5-Tests', 'HTML5-Selectors-Tests' ]
   }
 }
