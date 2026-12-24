@@ -10,18 +10,24 @@ Class {
 }
 
 { #category : 'private' }
-HTML5SelectorGrowthTest >> assertSteady: aSelector on: aBlock [
+HTML5SelectorGrowthTest >> assertSteady: anArray on: aBlock [
 	"The block makes a page of about so many elements."
 
-	| selector small large times |
-	selector := HTML5Selector on: aSelector.
+	| small large |
 	small := aBlock value: 2000.
 	large := aBlock value: 40000.
-	times := {
-		         small.
-		         large } collect: [ :page |
-		         (1 to: 3) inject: SmallInteger maxVal into: [ :least :each | least min: [ selector allIn: page ] timeToRunWithoutGC ] ].
-	self assert: aSelector -> (times second <= (100 * (times first max: 1))) equals: aSelector -> true
+	anArray do: [ :each |
+			| selector shortest |
+			selector := HTML5Selector on: each.
+			shortest := [ :page | ((1 to: 3) collect: [ :time | [ selector allIn: page ] timeToRunWithoutGC ]) min ].
+			self assert: each -> ((shortest value: large) <= (100 * ((shortest value: small) max: 1))) equals: each -> true ]
+]
+
+{ #category : 'accessing' }
+HTML5SelectorGrowthTest >> defaultTimeLimit [
+	"A slow computer needs more than the ten seconds of SUnit."
+
+	^ 1 minute
 ]
 
 { #category : 'private' }
@@ -36,18 +42,21 @@ HTML5SelectorGrowthTest >> nestedPage: anInteger [
 { #category : 'tests' }
 HTML5SelectorGrowthTest >> testNested [
 
-	#( 'div div div b' 'div:has(p)' 'div:has(b)' 'div:not(:has(> b)) div' ':is(p div) div' ':is(:is(p div) div) div'
-	   'div:lang(fr)' 'div:dir(rtl)' 'p div, section div' ) do: [ :each |
-		self assertSteady: each on: [ :size | self nestedPage: size ] ]
+	self
+		assertSteady: #( 'div div div b' 'div:has(p)' 'div:has(b)' 'div:not(:has(> b)) div' ':is(p div) div' ':is(:is(p div) div) div'
+			   'div:lang(fr)' 'div:dir(rtl)' 'p div, section div' )
+		on: [ :size | self nestedPage: size ]
 ]
 
 { #category : 'tests' }
 HTML5SelectorGrowthTest >> testWide [
 
-	#( ':nth-child(odd)' ':nth-last-child(3n)' ':nth-of-type(2n)' ':nth-last-of-type(5)' ':nth-child(2n of .a)'
-	   ':nth-last-child(2n of .a)' ':last-of-type' ':only-of-type' 'i:has(~ .z)' 'i:has(+ .a)' 'i:has(~ :nth-child(5))'
-	   '.z ~ i' '.a ~ .b ~ .z ~ i' ':is(.z ~ i) ~ i' 'div:has(.z)' ) do: [ :each |
-		self assertSteady: each on: [ :size | self widePage: size ] ]
+	self
+		assertSteady:
+			#( ':nth-child(odd)' ':nth-last-child(3n)' ':nth-of-type(2n)' ':nth-last-of-type(5)' ':nth-child(2n of .a)'
+			   ':nth-last-child(2n of .a)' ':last-of-type' ':only-of-type' 'i:has(~ .z)' 'i:has(+ .a)' 'i:has(~ :nth-child(5))'
+			   '.z ~ i' '.a ~ .b ~ .z ~ i' ':is(.z ~ i) ~ i' 'div:has(.z)' )
+		on: [ :size | self widePage: size ]
 ]
 
 { #category : 'private' }

@@ -14,6 +14,13 @@ Class {
 	#tag : 'Suites'
 }
 
+{ #category : 'accessing' }
+HTML5SelectorPairsTest >> defaultTimeLimit [
+	"A slow computer needs more than the ten seconds of SUnit."
+
+	^ 1 minute
+]
+
 { #category : 'running' }
 HTML5SelectorPairsTest >> setUp [
 

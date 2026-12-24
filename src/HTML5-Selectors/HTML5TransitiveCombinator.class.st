@@ -23,7 +23,7 @@ HTML5TransitiveCombinator >> failureAtEnd [
 	^ self subclassResponsibility
 ]
 
-{ #category : 'private' }
+{ #category : 'private - matching' }
 HTML5TransitiveCombinator >> isFinal: aSymbol [
 	"Does the result for one relative decide for those after it?"
 
@@ -65,7 +65,7 @@ HTML5TransitiveCombinator >> rememberFrom: anElement with: aComplexSelector at: 
 	^ result
 ]
 
-{ #category : 'private' }
+{ #category : 'private - matching' }
 HTML5TransitiveCombinator >> walkFrom: anElement with: aComplexSelector at: anInteger in: aSearch [
 	"Try one relative after the other. When this gets long, go on with the memory of the search."
 

@@ -15,7 +15,7 @@ HTML5SelectorTest >> assert: aSelector in: aNode finds: anArray [
 
 	| found |
 	found := aNode querySelectorAll: aSelector.
-	self assert: aSelector -> (found collect: [ :each | each id ]) asArray equals: aSelector -> anArray.
+	self assert: aSelector -> (found collect: [ :each | each id ] as: Array) equals: aSelector -> anArray.
 	self assert: (aNode querySelector: aSelector) identicalTo: (found ifEmpty: [ nil ] ifNotEmpty: [ found first ])
 ]
 

@@ -20,10 +20,13 @@ Class {
 HTML5StateSelector class >> named: aString [
 	"Answer nil when the standard has no such pseudo-class without an argument, or when only a browser knows its answer."
 
-	^ (HTML5ElementState tests at: aString ifAbsent: [ nil ]) ifNotNil: [ :test |
-			  (super named: aString)
-				  test: test;
-				  yourself ]
+	^ HTML5ElementState tests
+		  at: aString
+		  ifPresent: [ :test |
+				  (super named: aString)
+					  test: test;
+					  yourself ]
+		  ifAbsent: [ nil ]
 ]
 
 { #category : 'testing' }

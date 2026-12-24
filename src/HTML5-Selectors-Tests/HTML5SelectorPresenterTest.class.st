@@ -42,7 +42,7 @@ HTML5SelectorPresenterTest >> testSearch [
 	self assertEmpty: pane elementList items.
 	pane selectorField text: 'p'.
 	self assert: pane stateLabel label equals: '2 elements'.
-	self assert: (pane elementList items collect: [ :each | each text ]) asArray equals: #( '1' '2' ).
+	self assert: (pane elementList items collect: [ :each | each text ] as: Array) equals: #( '1' '2' ).
 	self assert: (pane elementList display value: pane elementList items first) equals: '<p>'.
 	pane selectorField text: 'p + p'.
 	self assert: pane stateLabel label equals: '1 element'.

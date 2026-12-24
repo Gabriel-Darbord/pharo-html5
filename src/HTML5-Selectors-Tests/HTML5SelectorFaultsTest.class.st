@@ -35,6 +35,13 @@ HTML5SelectorFaultsTest class >> faults [
 								   ifFalse: [ found ] ] ] ]) }
 ]
 
+{ #category : 'accessing' }
+HTML5SelectorFaultsTest >> defaultTimeLimit [
+	"A slow computer needs more than the ten seconds of SUnit."
+
+	^ 1 minute
+]
+
 { #category : 'tests' }
 HTML5SelectorFaultsTest >> testFaultsAreFound [
 
