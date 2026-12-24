@@ -66,6 +66,39 @@ HTML5SelectorParserTest >> testCombinators [
 ]
 
 { #category : 'tests' }
+HTML5SelectorParserTest >> testCommentEnd [
+	"The end of a comment of HTML is a sign of its own, and no name."
+
+	self
+		assert: 'p -->b' at: 3 expects: 'a selector';
+		assert: '-->b' at: 1 expects: 'a selector';
+		assert: '.-->b' at: 2 expects: 'a name';
+		assert: ':not(-->b)' at: 6 expects: 'a selector'.
+	self assert: 'p-->b' prints: 'p-- > b'.
+	self assert: '-- >b' prints: '-- > b'.
+	self assert: ':is(-->b, p)' prints: ':is(-->b, p)'
+]
+
+{ #category : 'tests' }
+HTML5SelectorParserTest >> testDefaultNamespace [
+	"Also a compound without a name is in the default namespace. Directly in :is(), :where() and :not(), only a name or an asterisk asks for it."
+
+	| page names |
+	page := HTML5Parser parse: '<p id=a class=c></p><svg id=b class=c><g id=c class=c></g></svg>'.
+	names := Dictionary newFromPairs: #( '' 'http://www.w3.org/2000/svg' ).
+	#( '.c' 'b c' '*.c' 'b c' '*|*.c' 'a b c' '#a' '' '[class]' 'b c' '.c .c' 'c' '*|*:is(.c)' 'a b c' '*|*:is(*.c)' 'b c' '*|*.c:not(#b)'
+	   'a c' '*|*.c:not(*#a)' 'a b c' '*|*:where(:root .c)' '' '*|*.c:has(.c)' 'b' ':nth-child(1 of .c)' 'b c' ) pairsDo: [ :text :ids |
+			| selector again |
+			selector := HTML5Selector on: text namespaces: names.
+			again := HTML5Selector on: selector printString namespaces: names.
+			self assert: text -> selector printString equals: text -> text.
+			{
+				selector.
+				again } do: [ :each |
+				self assert: text -> (' ' join: ((each allIn: page) collect: [ :element | element id ])) equals: text -> ids ] ]
+]
+
+{ #category : 'tests' }
 HTML5SelectorParserTest >> testErrorMessage [
 
 	[ HTML5Selector on: 'p > .' ]

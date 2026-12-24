@@ -19,17 +19,48 @@ Class {
 		'prefix',
 		'namespace',
 		'name',
-		'lowercaseName'
+		'lowercaseName',
+		'isImplied'
 	],
 	#category : 'HTML5-Selectors-Syntax',
 	#package : 'HTML5-Selectors',
 	#tag : 'Syntax'
 }
 
-{ #category : 'testing' }
-HTML5TypeSelector >> isUniversal [
+{ #category : 'private' }
+HTML5TypeSelector class >> impliedIn: aSymbol [
+	"Answer the asterisk that is not written. A compound without a name is in the default namespace too."
 
-	^ name isNil and: [ prefix isNil ]
+	^ self new
+		  implyNamespace: aSymbol;
+		  yourself
+]
+
+{ #category : 'initialization' }
+HTML5TypeSelector >> implyNamespace: aSymbol [
+
+	namespace := aSymbol.
+	isImplied := true
+]
+
+{ #category : 'initialization' }
+HTML5TypeSelector >> initialize [
+
+	super initialize.
+	isImplied := false
+]
+
+{ #category : 'testing' }
+HTML5TypeSelector >> isSilent [
+	"With a default namespace, a written asterisk says something: in `:is(*.a)` it asks for this namespace, and `:is(.a)` does not."
+
+	^ isImplied or: [ name isNil and: [ prefix isNil and: [ namespace == #any ] ] ]
+]
+
+{ #category : 'testing' }
+HTML5TypeSelector >> isType [
+
+	^ true
 ]
 
 { #category : 'private - matching' }

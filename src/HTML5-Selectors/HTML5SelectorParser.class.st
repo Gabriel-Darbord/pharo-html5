@@ -108,6 +108,12 @@ HTML5SelectorParser >> check: aName at: anInteger [
 		self expected: 'a pseudo-class that a pseudo-element can have' at: anInteger ]
 ]
 
+{ #category : 'parsing - names' }
+HTML5SelectorParser >> defaultNamespace [
+
+	^ namespaces at: '' ifPresent: [ :address | self namespaceNamed: address ] ifAbsent: [ #any ]
+]
+
 { #category : 'parsing' }
 HTML5SelectorParser >> elementArgumentsOf: aBlock [
 	"The argument is about elements, also when the function stands after a pseudo-element."
@@ -130,6 +136,13 @@ HTML5SelectorParser >> expected: aString at: anInteger [
 	^ HTML5SelectorError new
 		  source: source position: anInteger expected: aString;
 		  signal
+]
+
+{ #category : 'parsing - names' }
+HTML5SelectorParser >> inDefaultNamespace: aCompound [
+
+	(self defaultNamespace == #any or: [ aCompound hasType ]) ifTrue: [ ^ aCompound ].
+	^ HTML5CompoundSelector parts: { (HTML5TypeSelector impliedIn: self defaultNamespace) } , aCompound parts
 ]
 
 { #category : 'initialization' }
@@ -331,6 +344,13 @@ HTML5SelectorParser >> parseCombinatorSign [
 { #category : 'parsing' }
 HTML5SelectorParser >> parseComplex [
 
+	^ self parseComplexIsInner: false
+]
+
+{ #category : 'parsing' }
+HTML5SelectorParser >> parseComplexIsInner: aBoolean [
+	"The last compound says which elements match. When it has no name, it is in the default namespace, but not directly in :is(), :where() and :not(). The other compounds always are."
+
 	| compounds combinators |
 	compounds := OrderedCollection with: self parseCompound.
 	combinators := OrderedCollection new.
@@ -344,7 +364,12 @@ HTML5SelectorParser >> parseComplex [
 				combinators add: combinator.
 				compounds add: self parseCompound.
 				true ] ] whileTrue.
-	^ HTML5ComplexSelector compounds: compounds asArray combinators: combinators asArray
+	^ HTML5ComplexSelector
+		  compounds: (compounds collectWithIndex: [ :each :number |
+					   (aBoolean and: [ number = compounds size ])
+						   ifTrue: [ each ]
+						   ifFalse: [ self inDefaultNamespace: each ] ]) asArray
+		  combinators: combinators asArray
 ]
 
 { #category : 'parsing' }
@@ -412,7 +437,7 @@ HTML5SelectorParser >> parseForgiving [
 		          isCompoundOnly }.
 	^ ([
 		   | complex |
-		   complex := self parseComplex.
+		   complex := self parseComplexIsInner: true.
 		   self skipWhitespace.
 		   self atItemEnd ifFalse: [ self expected: 'a comma or the end' ].
 		   complex ]
@@ -509,7 +534,7 @@ HTML5SelectorParser >> parseNot: aName [
 
 	^ HTML5NotSelector
 		  named: aName
-		  selector: (self argumentsOf: [ HTML5Selector alternatives: (self listOf: [ self parseComplex ]) ])
+		  selector: (self argumentsOf: [ HTML5Selector alternatives: (self listOf: [ self parseComplexIsInner: true ]) ])
 ]
 
 { #category : 'parsing - pseudo-classes' }
@@ -748,7 +773,7 @@ HTML5SelectorParser >> stateNamed: aName at: anInteger [
 HTML5SelectorParser >> typeNamed: aString prefix: aPrefix at: anInteger [
 
 	| default namespace |
-	default := namespaces at: '' ifPresent: [ :address | self namespaceNamed: address ] ifAbsent: [ #any ].
+	default := self defaultNamespace.
 	namespace := aPrefix ifNil: [ default ] ifNotNil: [ self namespaceOf: aPrefix at: anInteger ].
 	^ HTML5TypeSelector new
 		  name: aString prefix: (namespace == default ifFalse: [ aPrefix ]) namespace: namespace;

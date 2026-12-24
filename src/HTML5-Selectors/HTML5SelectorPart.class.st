@@ -119,8 +119,14 @@ HTML5SelectorPart >> isPseudoElement [
 ]
 
 { #category : 'testing' }
-HTML5SelectorPart >> isUniversal [
-	"Do I say nothing about the elements, so that I can be left out?"
+HTML5SelectorPart >> isSilent [
+	"Does the text of a compound have the same meaning without me?"
+
+	^ false
+]
+
+{ #category : 'testing' }
+HTML5SelectorPart >> isType [
 
 	^ false
 ]

@@ -288,6 +288,10 @@ HTML5SelectorTokenizer >> readToken [
 	(char = $" or: [ char = $' ]) ifTrue: [ ^ self readString ].
 	(char = $# and: [ (self isInNameAt: position + 1) or: [ self isEscapeAt: position + 1 ] ]) ifTrue: [ ^ self readHash ].
 	(self isNumberAt: position) ifTrue: [ ^ self readNumber ].
+	"A sign of its own, which ends a comment of HTML. No selector has it."
+	(char = $- and: [ (self at: position + 1) = $- and: [ (self at: position + 2) = $> ] ]) ifTrue: [
+			position := position + 3.
+			^ self add: #commentEnd value: nil ].
 	(self isNameAt: position) ifTrue: [ ^ self readNamed ].
 	position := position + 1.
 	self add: #delimiter value: char

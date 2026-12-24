@@ -30,6 +30,13 @@ HTML5CompoundSelector >> hasPseudoElement [
 	^ parts anySatisfy: [ :each | each isPseudoElement ]
 ]
 
+{ #category : 'testing' }
+HTML5CompoundSelector >> hasType [
+	"Is there a name or an asterisk?"
+
+	^ parts first isType
+]
+
 { #category : 'private - matching' }
 HTML5CompoundSelector >> matches: anElement in: aSearch [
 
@@ -52,7 +59,7 @@ HTML5CompoundSelector >> parts: anArray [
 { #category : 'printing' }
 HTML5CompoundSelector >> printOn: aStream [
 
-	(parts size > 1 and: [ parts first isUniversal ])
+	(parts size > 1 and: [ parts first isSilent ])
 		ifTrue: [ parts allButFirstDo: [ :each | aStream print: each ] ]
 		ifFalse: [ parts do: [ :each | aStream print: each ] ]
 ]

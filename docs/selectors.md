@@ -128,6 +128,11 @@ on nodes know no prefix when they get a string, as in a browser. There, a name i
 one of any namespace, `*|a` is the same, and `|a` is an element without a
 namespace.
 
+A namespace for names without a prefix also counts where no name is written:
+`.new` then finds only elements of that namespace, and `*|*.new` finds all.
+Directly in `:is()`, `:where()` and `:not()` it counts only for a name or an
+asterisk.
+
 ```smalltalk
 | page selector |
 page := HTML5Parser parse: '<a>1</a><svg><a></a></svg>'.
