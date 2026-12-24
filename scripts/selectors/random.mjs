@@ -5,7 +5,8 @@
 //   node random.mjs <file> [number of pairs] [seed]
 //
 // Where the two packages differ, a rule of differences.mjs says which one
-// follows the standard. The program fails when no rule does.
+// follows the standard. The program fails when no rule does. In the file, such
+// a pair has the names of its rules in "why", and "rules" has their sentences.
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { JSDOM } from 'jsdom'
@@ -58,7 +59,7 @@ for (let index = 0; index < Number(count); index++) {
   if (names.join() !== others.map(each => each.name).join()) throw new Error('two trees of ' + source)
   // Most selectors should find something, so an empty answer is taken only at
   // the fourth attempt.
-  let selector, scope, inJsdom
+  let selector, scope, inJsdom, why
   const search = text => attempt(() => [...(scope ? all[scope - 1] : document).querySelectorAll(text)].map(each => all.indexOf(each) + 1))
   for (let left = 4; left > 0; left = inJsdom.length > 0 ? 0 : left - 1) {
     ({ selector, scope } = randomSelector(all))
@@ -79,22 +80,25 @@ for (let index = 0; index < Number(count); index++) {
   } else if (!same || String(value) !== String(inJsdom)) {
     if (same) counts['the same, but not as the standard says']++
     explained++
+    why = decision.names
     for (const name of decision.names) reasons.set(name, (reasons.get(name) ?? 0) + 1)
   }
   counts.pairs++
   if (typeof value !== 'string' && value.length > 0) counts['with elements']++
   if (scope) counts['in one element']++
   trees.push({ kind: 'page', source, names })
-  cases.push({ method: 'querySelectorAll', selector, tree: trees.length, scope, ...(typeof value === 'string' ? { error: true } : { value }) })
+  cases.push({ method: 'querySelectorAll', selector, tree: trees.length, scope, ...(typeof value === 'string' ? { error: true } : { value }), why })
   window.close()
   // jsdom frees the memory of a page only when the program waits.
   if (index % 50 === 0) await new Promise(resolve => setTimeout(resolve))
 }
 
 mkdirSync(dirname(file), { recursive: true })
-writeFileSync(file, JSON.stringify({ seed: Number(seed), trees, files: [{ path: 'random pairs', cases }] }))
+writeFileSync(file, JSON.stringify({ seed: Number(seed), rules, trees, files: [{ path: 'random pairs', cases }] }))
 console.log(Object.entries(counts).map(([key, value]) => `${key}: ${value}`).join(', '))
 console.log(`${explained} pairs needed a rule, some by more than one rule:`)
-for (const [name, number] of [...reasons].sort((a, b) => b[1] - a[1])) console.log(`  ${number}: ${rules[name].where}`)
+for (const [name, number] of [...reasons].sort((a, b) => b[1] - a[1])) {
+  console.log(`  ${number}: ${rules[name].where}. Right is ${rules[name].right}.\n    ${rules[name].standard}`)
+}
 console.log(`${undecided} pairs without a reason`)
 process.exitCode = undecided === 0 ? 0 : 1
