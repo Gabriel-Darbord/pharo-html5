@@ -1,0 +1,13 @@
+{
+  "name": "check-selectors",
+  "private": true,
+  "description": "Takes the selector cases out of the web platform tests, and compares the selectors of this library with those of jsdom and css-select",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "css-select": "7.0.0",
+    "jsdom": "31.3.0",
+    "parse5": "8.1.1",
+    "parse5-htmlparser2-tree-adapter": "8.0.2"
+  }
+}
