@@ -2,7 +2,7 @@
 I am the doctype of a document. An identifier that the page does not give is an empty string.
 
 ```smalltalk
-(HTML5Parser parse: '<!DOCTYPE html>') doctype name. ""'html'""
+(HTML5Parser parse: '<!DOCTYPE html>') doctype name. ""#html""
 ```
 "
 Class {

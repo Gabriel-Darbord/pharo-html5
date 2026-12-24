@@ -5,7 +5,7 @@ I am a parse error of the HTML Standard: a fact about a page, not an exception. 
 - `line` and `column` start at 1. They count characters after the line ends are one character each, so a CR LF pair counts for one. A line starts after a line end.
 
 ```smalltalk
-(HTML5Parser parse: '<!DOCTYPE html><p id=a id=b>') parseErrors first printString. ""'duplicate-attribute (1:27)'""
+(HTML5Parser parse: '<!DOCTYPE html><p id=a id=b>') parseErrors first printString. ""'duplicate-attribute (1:26)'""
 ```
 "
 Class {

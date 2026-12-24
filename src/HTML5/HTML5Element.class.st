@@ -87,6 +87,12 @@ HTML5Element >> classes [
 	^ (self attributeAt: 'class') ifNil: [ #(  ) ] ifNotNil: [ :value | (value substrings: HTML5Characters whitespace) asArray ]
 ]
 
+{ #category : 'private - converting' }
+HTML5Element >> coerceWith: aCoercion [
+
+	aCoercion coerceElement: self
+]
+
 { #category : 'private - writing' }
 HTML5Element >> contentNode [
 	"Answer the node that has as children what the page has between my tags."
@@ -122,6 +128,12 @@ HTML5Element >> id [
 HTML5Element >> includesAttribute: aString [
 
 	^ attributes isNotNil and: [ attributes includesName: aString ]
+]
+
+{ #category : 'enumerating' }
+HTML5Element >> innerTreesDo: aBlock [
+
+	shadowRoot ifNotNil: aBlock
 ]
 
 { #category : 'testing' }

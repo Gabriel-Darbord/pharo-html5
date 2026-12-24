@@ -35,6 +35,12 @@ HTML5ProcessingInstruction >> attributes [
 	^ (HTML5PseudoAttributeReader on: data) attributes
 ]
 
+{ #category : 'private - converting' }
+HTML5ProcessingInstruction >> coerceWith: aCoercion [
+
+	data := aCoercion coerceText: data
+]
+
 { #category : 'accessing' }
 HTML5ProcessingInstruction >> data [
 

@@ -2,9 +2,10 @@
 I load the packages of HTML5. None of them needs another project.
 
 - `Core`: the parser, the tree and the writer;
+- `Inspector`: Core, and the panes of the inspector for a tree;
 - `Generator`: Core, and the scripts that write some of its methods from the data of the standard;
 - `Tests`: all of it, and the tests;
-- `default`: Core.
+- `default`: Inspector.
 
 ```smalltalk
 Metacello new
@@ -27,13 +28,15 @@ BaselineOfHTML5 >> baseline: spec [
 	spec for: #common do: [
 			spec
 				package: 'HTML5' with: [ spec postLoadDoIt: #resetTables ];
+				package: 'HTML5-Inspector' with: [ spec requires: #( 'HTML5' ) ];
 				package: 'HTML5-Generator' with: [ spec requires: #( 'HTML5' ) ];
-				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Generator' ) ].
+				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Inspector' 'HTML5-Generator' ) ].
 			spec
 				group: 'Core' with: #( 'HTML5' );
+				group: 'Inspector' with: #( 'Core' 'HTML5-Inspector' );
 				group: 'Generator' with: #( 'HTML5-Generator' );
 				group: 'Tests' with: #( 'HTML5-Tests' );
-				group: 'default' with: #( 'Core' ) ]
+				group: 'default' with: #( 'Inspector' ) ]
 ]
 
 { #category : 'actions' }

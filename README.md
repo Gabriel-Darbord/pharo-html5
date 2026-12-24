@@ -1,5 +1,95 @@
-# pharo-html5
+# HTML5 for Pharo
 
-HTML parser for Pharo that follows the HTML Standard: the tree a browser builds, from any page.
+[![Pharo 13–15](https://img.shields.io/badge/Pharo-13%20%7C%2014%20%7C%2015-informational)](https://pharo.org)
+[![CI](https://github.com/Gabriel-Darbord/pharo-html5/actions/workflows/ci.yml/badge.svg)](https://github.com/Gabriel-Darbord/pharo-html5/actions/workflows/ci.yml)
 
-Nothing works yet.
+An HTML parser that follows the [HTML Standard](https://html.spec.whatwg.org/multipage/parsing.html).
+The standard says what tree every text gives, also when its tags are wrong. So
+this parser builds the same tree as a browser does, from any page.
+
+It is written in Pharo only, and depends on nothing outside Pharo.
+
+## Example
+
+```smalltalk
+| page |
+page := HTML5Parser parse: '<title>Cities</title>
+	<p>See <a href="/north?a=1&amp;b=2">the north</a> and <a href=/south>the south</a>.
+	<table><tr><th>City<th>People<tr><td>Oslo<td>700 000</table>'.
+page title. "'Cities'"
+(page elementsWithAttribute: 'href') collect: [ :each | each attributeAt: 'href' ]. "#('/north?a=1&b=2' '/south')"
+(page elementsNamed: 'tr') collect: [ :row | row childElements collect: [ :cell | cell text ] ]. "#(#('City' 'People') #('Oslo' '700 000'))"
+```
+
+Inspect a page to see its tree, its HTML and its parse errors.
+
+What broken tags give:
+
+| Text | Tree, written as HTML |
+| --- | --- |
+| `<b>1<p>2</b>3</p>` | `<b>1</b><p><b>2</b>3</p>` |
+| `<table><b>x</b><tr><td>y</table>` | `<b>x</b><table><tbody><tr><td>y</td></tr></tbody></table>` |
+| `&notit; &#x80;` | `¬it; €` |
+
+## Load
+
+```smalltalk
+Metacello new
+	githubUser: 'Gabriel-Darbord' project: 'pharo-html5' commitish: 'main' path: 'src';
+	baseline: 'HTML5';
+	load
+```
+
+This loads the parser and the inspector panes. The group `Core` is the parser
+alone, and `Tests` adds the tests. In a baseline:
+
+```st
+spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-html5:main/src' ]
+```
+
+## What it does
+
+- Parses a string, a stream, bytes or a file, and a fragment of a page inside a
+  given element, as `innerHTML` does.
+- Finds the encoding of bytes: from a byte order mark, from what the server
+  said, or from the page.
+- Answers a tree that you can walk, search and change, with SVG, MathML and
+  templates.
+- Writes a tree back as HTML, as `outerHTML` does.
+- Keeps the parse errors, with their codes and places. No text signals an error.
+
+## What it does not cover
+
+- It runs no script and opens no connection. A page that scripts build in the
+  browser is not in its source.
+- It has no CSS selectors and no XPath. Search with blocks and with the messages
+  in [Using the tree](docs/usage.md#find-elements).
+- It does not clean HTML that you do not trust. Do not use it as a sanitizer.
+- It has no decoders for the older encodings of East Asia, such as Shift_JIS and
+  GBK. See [Encodings](docs/encodings.md#what-can-be-decoded).
+
+Take another parser in these cases:
+
+- [XMLParserHTML](https://github.com/pharo-contributions/XML-XMLParserHTML) when
+  you want XPath, or a tree of the classes of XMLParser that other code already
+  uses.
+- [Soup](https://github.com/pharo-contributions/Soup) when you want its search
+  messages, or a tree that stays close to the tags as they are written.
+
+Both are good for pages with correct tags. For broken ones, their trees are not
+those of a browser.
+
+## Documentation
+
+- [Using the tree](docs/usage.md): parse, walk, search, change and write
+- [Parse errors](docs/errors.md): what they say, and their codes
+- [Encodings](docs/encodings.md): how the encoding is found, and which are decoded
+- [The standard](docs/standard.md): which version, what is left out, how the code is arranged
+- [Speed and depth](docs/performance.md): measurements, and how to repeat them
+- [Tests](docs/testing.md): the official tests and the comparison with parse5
+- [Changelog](CHANGELOG.md)
+
+## Licence
+
+MIT. The files in [`data`](data/README.md) and [`tests`](tests/README.md) come from
+others and keep their own licences.

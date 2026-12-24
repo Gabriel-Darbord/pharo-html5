@@ -47,6 +47,38 @@ HTML5Characters class >> initialize [
 		              with: Space
 ]
 
+{ #category : 'testing - XML' }
+HTML5Characters class >> isXMLCode: code [
+	"The production Char of XML."
+
+	^ (#( 9 10 13 ) includes: code) or: [
+		  (code between: 16r20 and: 16rD7FF) or: [ (code between: 16rE000 and: 16rFFFD) or: [ code between: 16r10000 and: 16r10FFFF ] ] ]
+]
+
+{ #category : 'testing - XML' }
+HTML5Characters class >> isXMLNameCharacter: aCharacter [
+	"The production NameChar of XML."
+
+	| code |
+	(self isXMLNameStart: aCharacter) ifTrue: [ ^ true ].
+	((aCharacter between: $0 and: $9) or: [ aCharacter == $- or: [ aCharacter == $. ] ]) ifTrue: [ ^ true ].
+	code := aCharacter asInteger.
+	^ code = 16rB7 or: [ (code between: 16r300 and: 16r36F) or: [ code between: 16r203F and: 16r2040 ] ]
+]
+
+{ #category : 'testing - XML' }
+HTML5Characters class >> isXMLNameStart: aCharacter [
+	"The production NameStartChar of XML."
+
+	| code |
+	(aCharacter == $: or: [ aCharacter == $_ ]) ifTrue: [ ^ true ].
+	((aCharacter between: $a and: $z) or: [ aCharacter between: $A and: $Z ]) ifTrue: [ ^ true ].
+	code := aCharacter asInteger.
+	^ #( #( 16rC0 16rD6 ) #( 16rD8 16rF6 ) #( 16rF8 16r2FF ) #( 16r370 16r37D ) #( 16r37F 16r1FFF ) #( 16r200C 16r200D )
+	     #( 16r2070 16r218F ) #( 16r2C00 16r2FEF ) #( 16r3001 16rD7FF ) #( 16rF900 16rFDCF ) #( 16rFDF0 16rFFFD )
+	     #( 16r10000 16rEFFFF ) ) anySatisfy: [ :each | code between: each first and: each last ]
+]
+
 { #category : 'converting' }
 HTML5Characters class >> lowercase: aString [
 	"asLowercase changes other letters too, and even makes a k of the sign for kelvin."

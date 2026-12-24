@@ -24,6 +24,12 @@ HTML5Comment class >> with: aString [
 		  yourself
 ]
 
+{ #category : 'private - converting' }
+HTML5Comment >> coerceWith: aCoercion [
+
+	aCoercion coerceComment: self
+]
+
 { #category : 'accessing' }
 HTML5Comment >> data [
 

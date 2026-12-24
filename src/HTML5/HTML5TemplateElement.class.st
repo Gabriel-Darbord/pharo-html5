@@ -39,6 +39,13 @@ HTML5TemplateElement >> copyPartsTo: aNode waiting: anOrderedCollection [
 	content ifNotNil: [ anOrderedCollection addLast: content -> aNode content ]
 ]
 
+{ #category : 'enumerating' }
+HTML5TemplateElement >> innerTreesDo: aBlock [
+
+	super innerTreesDo: aBlock.
+	content ifNotNil: aBlock
+]
+
 { #category : 'testing' }
 HTML5TemplateElement >> isTemplate [
 

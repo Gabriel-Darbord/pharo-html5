@@ -3,7 +3,7 @@ I hold the rules of one insertion mode of the HTML Standard (13.2.6.4): what the
 
 A rule for start tags is a method with the names of the tags in a pragma, and a rule for end tags likewise:
 
-```smalltalk
+```
 startBody: aTag
 
 	<startTags: #( body )>

@@ -17,6 +17,16 @@ HTML5ParserTest >> assert: aString hasErrors: anArray [
 ]
 
 { #category : 'tests' }
+HTML5ParserTest >> testBrokenTags [
+
+	self assert: (HTML5Parser parse: '<b>1<p>2</b>3</p>') body innerHTML equals: '<b>1</b><p><b>2</b>3</p>'.
+	self
+		assert: (HTML5Parser parse: '<table><b>x</b><tr><td>y</table>') body innerHTML
+		equals: '<b>x</b><table><tbody><tr><td>y</td></tr></tbody></table>'.
+	self assert: (HTML5Parser parse: '&notit; &#x80;') body text equals: '¬it; €'
+]
+
+{ #category : 'tests' }
 HTML5ParserTest >> testDocumentParts [
 
 	| document |
@@ -158,14 +168,4 @@ HTML5ParserTest >> testQuirksMode [
 	self assert: (mode value: '<!DOCTYPE html SYSTEM "http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd">') equals: #quirks.
 	self assert: (mode value: '<!DOCTYPE x>') equals: #quirks.
 	self assert: (mode value: '<!DOCTYPE html PUBLIC>') equals: #quirks
-]
-
-{ #category : 'tests' }
-HTML5ParserTest >> testTheTableOfTheCard [
-
-	self assert: (HTML5Parser parse: '<b>1<p>2</b>3</p>') body innerHTML equals: '<b>1</b><p><b>2</b>3</p>'.
-	self
-		assert: (HTML5Parser parse: '<table><b>x</b><tr><td>y</table>') body innerHTML
-		equals: '<b>x</b><table><tbody><tr><td>y</td></tr></tbody></table>'.
-	self assert: (HTML5Parser parse: '&notit; &#x80;') body text equals: '¬it; €'
 ]

@@ -42,6 +42,12 @@ HTML5Text >> append: aString from: start to: stop [
 	characters append: aString from: start to: stop
 ]
 
+{ #category : 'private - converting' }
+HTML5Text >> coerceWith: aCoercion [
+
+	self data: (aCoercion coerceText: self data)
+]
+
 { #category : 'accessing' }
 HTML5Text >> data [
 

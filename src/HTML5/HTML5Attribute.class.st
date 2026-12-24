@@ -6,9 +6,9 @@ Inside SVG and MathML some attributes are in a namespace. Their `namespace` is t
 ```smalltalk
 | image |
 image := (HTML5Parser parse: '<svg><a xlink:href=#b></a></svg>') firstElementNamed: 'a'.
-image attributes first name. ""'xlink:href'""
-image attributes first localName. ""'href'""
-image attributes first namespace. ""#xlink""
+image attributes asArray first name. ""'xlink:href'""
+image attributes asArray first localName. ""'href'""
+image attributes asArray first namespace. ""#xlink""
 ```
 "
 Class {
@@ -23,6 +23,15 @@ Class {
 	#package : 'HTML5',
 	#tag : 'Nodes'
 }
+
+{ #category : 'copying' }
+HTML5Attribute >> copyNamed: aString value: aValue [
+	"Answer an attribute in my namespace."
+
+	^ self class new
+		  name: aString value: aValue namespace: namespace;
+		  yourself
+]
 
 { #category : 'accessing' }
 HTML5Attribute >> localName [

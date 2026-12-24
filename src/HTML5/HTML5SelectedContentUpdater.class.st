@@ -4,7 +4,7 @@ I fill the selectedcontent elements of a page while it is parsed (4.10.17 The se
 I do nothing for a page without a selectedcontent, and nearly no page has one.
 
 ```smalltalk
-(HTML5Parser parse: '<select><button><selectedcontent></selectedcontent></button><option>One<option selected>Two</select>') body html. """"'<body><select><button><selectedcontent>Two</selectedcontent></button><option>One</option><option selected="""""""">Two</option></select></body>'""""
+(HTML5Parser parse: '<select><button><selectedcontent></selectedcontent></button><option>One<option selected>Two</select>') body html. ""'<body><select><button><selectedcontent>Two</selectedcontent></button><option>One</option><option selected="""""""">Two</option></select></body>'""
 ```
 "
 Class {

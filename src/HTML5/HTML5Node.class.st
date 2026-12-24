@@ -44,6 +44,12 @@ HTML5Node >> children [
 	^ #(  )
 ]
 
+{ #category : 'private - converting' }
+HTML5Node >> coerceWith: aCoercion [
+	"See HTML5XmlCoercion. Most nodes stay as they are."
+
+]
+
 { #category : 'private - copying' }
 HTML5Node >> copyAlone [
 
@@ -103,6 +109,12 @@ HTML5Node >> innerHTML [
 				  writeContentOf: self ]
 ]
 
+{ #category : 'enumerating' }
+HTML5Node >> innerTreesDo: aBlock [
+	"Evaluate the block with the roots of the trees that hang on me without being my children."
+
+]
+
 { #category : 'testing' }
 HTML5Node >> isComment [
 
@@ -156,12 +168,6 @@ HTML5Node >> isScripting [
 	"Answer whether my tree is one for a browser that runs scripts. A tree that was not parsed is."
 
 	^ true
-]
-
-{ #category : 'testing' }
-HTML5Node >> isText [
-
-	^ false
 ]
 
 { #category : 'accessing' }
