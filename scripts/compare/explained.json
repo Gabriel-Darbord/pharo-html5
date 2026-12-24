@@ -1,0 +1,10 @@
+{
+  "002442.html": "CDATA in a MathML text integration point",
+  "003273.html": "CDATA in a MathML text integration point",
+  "005913.html": "CDATA in an HTML integration point",
+  "003346.html": "</tfoot> in a row, without a tfoot in table scope",
+  "004827.html": "</tfoot> in a row, without a tfoot in table scope",
+  "006398.html": "</tfoot> in a row, without a tfoot in table scope",
+  "003948.html": "a template ends the table scope",
+  "009789.html": "a body that no tag starts sets the frameset-ok flag to ok"
+}

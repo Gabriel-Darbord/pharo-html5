@@ -169,3 +169,12 @@ HTML5ParserTest >> testQuirksMode [
 	self assert: (mode value: '<!DOCTYPE x>') equals: #quirks.
 	self assert: (mode value: '<!DOCTYPE html PUBLIC>') equals: #quirks
 ]
+
+{ #category : 'tests' }
+HTML5ParserTest >> testTextAfterColumnInTemplate [
+	"13.2.6.4.12: each character is a token, so the whitespace after an ignored letter stays."
+
+	self
+		assert: (HTML5Parser parse: '<template><col> a b<col></template>') head innerHTML
+		equals: '<template><col>  <col></template>'
+]

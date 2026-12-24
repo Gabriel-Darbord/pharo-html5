@@ -30,11 +30,13 @@ BaselineOfHTML5 >> baseline: spec [
 				package: 'HTML5' with: [ spec postLoadDoIt: #resetTables ];
 				package: 'HTML5-Inspector' with: [ spec requires: #( 'HTML5' ) ];
 				package: 'HTML5-Generator' with: [ spec requires: #( 'HTML5' ) ];
+				package: 'HTML5-Benchmarks' with: [ spec requires: #( 'HTML5' ) ];
 				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Inspector' 'HTML5-Generator' ) ].
 			spec
 				group: 'Core' with: #( 'HTML5' );
 				group: 'Inspector' with: #( 'Core' 'HTML5-Inspector' );
 				group: 'Generator' with: #( 'HTML5-Generator' );
+				group: 'Benchmarks' with: #( 'HTML5-Benchmarks' );
 				group: 'Tests' with: #( 'HTML5-Tests' );
 				group: 'default' with: #( 'Inspector' ) ]
 ]

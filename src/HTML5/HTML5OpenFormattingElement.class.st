@@ -80,6 +80,13 @@ HTML5OpenFormattingElement >> isActive: aBoolean [
 	isActive := aBoolean
 ]
 
+{ #category : 'testing' }
+HTML5OpenFormattingElement >> isSigned [
+	"Whether I was compared with other entries."
+
+	^ signature isNotNil
+]
+
 { #category : 'list' }
 HTML5OpenFormattingElement >> later [
 

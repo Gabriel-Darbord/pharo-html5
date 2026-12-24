@@ -64,3 +64,12 @@ HTML5InColumnGroupMode >> startTemplate: aTag [
 	<startTags: #( template )>
 	builder startTemplate: aTag
 ]
+
+{ #category : 'tokens' }
+HTML5InColumnGroupMode >> textIn: aString from: start to: stop [
+	"In a template there is no column group to close. Then the characters are ignored, and only the whitespace between them stays."
+
+	(self current isNamed: #colgroup) ifTrue: [ ^ super textIn: aString from: start to: stop ].
+	builder error: #'unexpected-token-in-column-group'.
+	^ (self endOfTextIn: aString from: start to: stop) + 1
+]

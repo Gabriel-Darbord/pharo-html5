@@ -571,9 +571,11 @@ HTML5TreeBuilder >> markerNamed: aString in: aNode [
 	"Answer the first instruction with this name inside the node, in the order of the document, or nil."
 
 	| candidates |
-	candidates := (markers at: aString ifAbsent: [ ^ nil ]) select: [ :each | each isInside: aNode ].
-	candidates size <= 1 ifTrue: [ ^ candidates isEmpty ifFalse: [ candidates first ] ].
-	candidates := candidates asIdentitySet.
+	candidates := markers at: aString ifAbsent: [ ^ nil ].
+	candidates size = 1 ifTrue: [
+			^ (candidates anyOne isInside: aNode)
+				  ifTrue: [ candidates anyOne ]
+				  ifFalse: [ nil ] ].
 	aNode descendantsDo: [ :each | (candidates includes: each) ifTrue: [ ^ each ] ].
 	^ nil
 ]
@@ -631,7 +633,7 @@ HTML5TreeBuilder >> newInstruction: aTarget data: aString [
 	(#( 'marker' 'start' ) includes: aTarget) ifTrue: [
 			(instruction attributeAt: 'name') ifNotNil: [ :name |
 					markers ifNil: [ markers := Dictionary new ].
-					(markers at: name ifAbsentPut: [ OrderedCollection new ]) add: instruction ] ].
+					(markers at: name ifAbsentPut: [ IdentitySet new ]) add: instruction ] ].
 	^ instruction
 ]
 

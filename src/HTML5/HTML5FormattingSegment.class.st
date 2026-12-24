@@ -25,11 +25,20 @@ HTML5FormattingSegment >> after: aSegment [
 ]
 
 { #category : 'private' }
+HTML5FormattingSegment >> entriesNamed: aString [
+	"Answer the entries with this name. The last one is in the list, and others can have left it."
+
+	| entries |
+	byName ifNil: [ byName := IdentityDictionary new ].
+	entries := byName at: aString ifAbsentPut: [ OrderedCollection new ].
+	[ entries isEmpty or: [ entries last isActive ] ] whileFalse: [ entries removeLast ].
+	^ entries
+]
+
+{ #category : 'private' }
 HTML5FormattingSegment >> equalsOf: anEntry [
 
-	bySignature ifNil: [
-			bySignature := Dictionary new.
-			byName := IdentityDictionary new ].
+	bySignature ifNil: [ bySignature := Dictionary new ].
 	^ bySignature at: anEntry signature ifAbsentPut: [ OrderedCollection new: 3 ]
 ]
 
@@ -56,8 +65,7 @@ HTML5FormattingSegment >> insert: anEntry after: another [
 		later: next.
 	another ifNotNil: [ another later: anEntry ].
 	next ifNil: [ last := anEntry ] ifNotNil: [ next earlier: anEntry ].
-	(self equalsOf: anEntry) addLast: anEntry.
-	(byName at: anEntry tag name ifAbsentPut: [ OrderedCollection new ]) addLast: anEntry
+	(self entriesNamed: anEntry tag name) addLast: anEntry
 ]
 
 { #category : 'accessing' }
@@ -71,9 +79,8 @@ HTML5FormattingSegment >> lastNamed: aString [
 	"Answer the last entry with this name, or nil."
 
 	| entries |
-	byName ifNil: [ ^ nil ].
-	entries := byName at: aString ifAbsent: [ ^ nil ].
-	[ entries isEmpty or: [ entries last isActive ] ] whileFalse: [ entries removeLast ].
+	(byName isNil or: [ (byName includesKey: aString) not ]) ifTrue: [ ^ nil ].
+	entries := self entriesNamed: aString.
 	^ entries isEmpty
 		  ifTrue: [ nil ]
 		  ifFalse: [ entries last ]
@@ -87,13 +94,17 @@ HTML5FormattingSegment >> previous [
 
 { #category : 'changing' }
 HTML5FormattingSegment >> push: anEntry [
-	"13.2.4.3: push onto the list of active formatting elements. Of four equal entries the first one goes, which is the Noah's Ark clause."
+	"13.2.4.3: push onto the list of active formatting elements. Of four equal entries the first one goes, which is the Noah's Ark clause. Entries are compared only when enough of them have the same name."
 
-	| equals |
+	| namesakes equals |
+	namesakes := self entriesNamed: anEntry tag name.
+	namesakes size < 3 ifTrue: [ ^ self insert: anEntry after: last ].
+	self sortUnsignedOf: namesakes.
 	equals := self equalsOf: anEntry.
 	equals removeAllSuchThat: [ :each | each isActive not ].
 	equals size >= 3 ifTrue: [ self remove: equals removeFirst ].
-	self insert: anEntry after: last
+	self insert: anEntry after: last.
+	equals addLast: anEntry
 ]
 
 { #category : 'changing' }
@@ -109,4 +120,17 @@ HTML5FormattingSegment >> remove: anEntry [
 		isActive: false;
 		earlier: nil;
 		later: nil
+]
+
+{ #category : 'private' }
+HTML5FormattingSegment >> sortUnsignedOf: aCollection [
+	"Put the entries that were not compared yet among their equals. They are the last ones."
+
+	| index |
+	index := aCollection size.
+	[ index > 0 and: [ (aCollection at: index) isSigned not ] ] whileTrue: [ index := index - 1 ].
+	index + 1 to: aCollection size do: [ :each |
+			| entry |
+			entry := aCollection at: each.
+			(self equalsOf: entry) addLast: entry ]
 ]
