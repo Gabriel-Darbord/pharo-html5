@@ -45,9 +45,10 @@ startColumn: aTag
   [the other way](usage.md#settings).
 - Nothing is loaded: no image, no style sheet and no frame.
 - The parser reads a page as a whole. It does not take a page in pieces.
-- The parser fills `selectedcontent` elements, as the standard asks. It looks at
-  the options in the order of the page. Where wrong tags in a `select` make the
-  parser move an option after its end, a browser can show another copy.
+- The parser fills `selectedcontent` elements, as the standard asks, also when a
+  template patches the options of a `select`. Where wrong tags in a `select` make
+  the parser move an option or a `selectedcontent` that it has already put in the
+  page, a browser can show another copy.
 
 ## Processing instructions and patches
 

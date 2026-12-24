@@ -1,7 +1,11 @@
 "
 I am a select element with selectedcontent elements in it, while the page is parsed. A selectedcontent shows a copy of what is in the selected option (4.10.17 The selectedcontent element, and 4.10.7 The select element for which option is selected).
 
-The standard makes the copies again after each option. I only note which ones are out of date, and make each of them once, at the end of the page. The one that is still open is the exception: the parser puts nodes in it, so it changes at once.
+The standard makes the copies again after each option. I only note which ones are out of date, and make each of them once, at the end of the page or before a patch. A patch can change the text of an option, and the copy then keeps the text from before.
+
+The selectedcontent that is still open is the exception: the parser puts nodes in it, so it changes at once.
+
+I also stand for a select without a selectedcontent, when a patch changes its options: the patch can bring a selectedcontent later.
 "
 Class {
 	#name : 'HTML5SelectWithContent',
@@ -11,7 +15,10 @@ Class {
 		'entries',
 		'selected',
 		'numberOfOutdated',
-		'hasDetached'
+		'hasDetached',
+		'markers',
+		'selectedEntry',
+		'selectedPatch'
 	],
 	#category : 'HTML5-Tree Construction',
 	#package : 'HTML5',
@@ -24,10 +31,13 @@ HTML5SelectWithContent >> fill: anElement [
 
 	| copy unwanted |
 	copy := selected ifNotNil: [ selected copyTree ].
+	anElement firstChild ifNotNil: [ hasDetached := true ].
 	anElement removeChildren.
 	copy ifNil: [ ^ self ].
 	unwanted := OrderedCollection new.
-	copy elementsDo: [ :each | (self isUnwanted: each) ifTrue: [ unwanted add: each ] ].
+	copy descendantsDo: [ :each |
+			each isProcessingInstruction ifTrue: [ markers add: each ].
+			(each isElement and: [ self isUnwanted: each ]) ifTrue: [ unwanted add: each ] ].
 	unwanted do: [ :each | each remove ].
 	copy moveChildrenTo: anElement
 ]
@@ -43,11 +53,13 @@ HTML5SelectWithContent >> findSelected [
 	(selected isNil and: [ self showsOneOption ]) ifTrue: [ selected := first ]
 ]
 
-{ #category : 'updating' }
-HTML5SelectWithContent >> finish [
-	"The end of the page."
+{ #category : 'private' }
+HTML5SelectWithContent >> forgetLostEntries [
 
-	entries from: 1 to: numberOfOutdated do: [ :each | self fill: each element ]
+	| kept |
+	kept := (entries first: numberOfOutdated) reject: [ :each | self hasLost: each element ].
+	entries := kept , ((entries allButFirst: numberOfOutdated) reject: [ :each | self hasLost: each element ]).
+	numberOfOutdated := kept size
 ]
 
 { #category : 'private' }
@@ -61,7 +73,7 @@ HTML5SelectWithContent >> goesInto: aNode inGroup: aGroup [
 
 { #category : 'testing' }
 HTML5SelectWithContent >> hasLost: anElement [
-	"Answer whether the element is no longer in the select. A copy that goes into an open selectedcontent takes out what is in it, and the parser goes on in the elements that it took out."
+	"Answer whether the element is no longer in the select. A copy that goes into a selectedcontent takes out what is in it, and the parser can go on in the elements that it took out. A patch takes out nodes too."
 
 	^ hasDetached and: [ (anElement isInside: select) not ]
 ]
@@ -79,6 +91,38 @@ HTML5SelectWithContent >> isDisabled: anOption [
 ]
 
 { #category : 'testing' }
+HTML5SelectWithContent >> isInContent: anOption [
+	"Answer whether the option is in a selectedcontent of the select. It leaves the page when that one gets a copy."
+
+	| node |
+	node := anOption parent.
+	[ node isNil or: [ node == select ] ] whileFalse: [
+			(node isElement and: [ node isHTMLNamed: #selectedcontent ]) ifTrue: [ ^ true ].
+			node := node parent ].
+	^ false
+]
+
+{ #category : 'testing' }
+HTML5SelectWithContent >> isLastInTable: aBoolean patch: aPatch [
+	"Of two options with the attribute, the last one stays selected. Answer whether a new option is surely after the selected one. In an open table it can be foster parented, and a patch can put it before what the page has already."
+
+	^ selected isNil or: [ aBoolean not and: [ aPatch isNil or: [ aPatch == selectedPatch ] ] ]
+]
+
+{ #category : 'testing' }
+HTML5SelectWithContent >> isOutdated [
+
+	^ numberOfOutdated > 0
+]
+
+{ #category : 'testing' }
+HTML5SelectWithContent >> isSelectedOpen [
+	"Answer whether the parser is still in the selected option."
+
+	^ selectedEntry isNotNil and: [ selectedEntry isOpen ]
+]
+
+{ #category : 'testing' }
 HTML5SelectWithContent >> isUnwanted: anElement [
 
 	(anElement isNamed: 'script') ifTrue: [ ^ anElement isMathML not ].
@@ -87,14 +131,24 @@ HTML5SelectWithContent >> isUnwanted: anElement [
 
 { #category : 'private' }
 HTML5SelectWithContent >> noteChange [
-	"The option is new, so its copy in the open element is empty. When it is in that element, it leaves the page."
+	"Another option is selected."
 
 	numberOfOutdated := entries size.
-	entries last isOpen ifFalse: [ ^ self ].
+	(entries isEmpty or: [ entries last isOpen not ]) ifTrue: [ ^ self ].
 	numberOfOutdated := numberOfOutdated - 1.
-	(selected isInside: entries last element) ifTrue: [ self selectFirst ].
-	hasDetached := true.
+	(selected isNotNil and: [ self isInContent: selected ]) ifTrue: [ self selectFirst ].
 	self fill: entries last element
+]
+
+{ #category : 'updating' }
+HTML5SelectWithContent >> noteRemoval [
+	"The removing steps of the options that a patch has taken out. It can have taken out a selectedcontent too."
+
+	hasDetached := true.
+	self forgetLostEntries.
+	(selected isNotNil and: [ self hasLost: selected ]) ifFalse: [ ^ self ].
+	self selectFirst.
+	self noteChange
 ]
 
 { #category : 'updating' }
@@ -108,17 +162,21 @@ HTML5SelectWithContent >> openContent: anEntry isConnected: aBoolean [
 ]
 
 { #category : 'updating' }
-HTML5SelectWithContent >> openOption: anOption before: aNode [
-	"The option is the last one, except when it is foster parented: then it goes before the table, which can have options. The questions that walk up the tree come last."
+HTML5SelectWithContent >> openOption: anEntry isInTable: aBoolean patch: aPatch [
+	"The patch is the one that the parser is in, or nil. The questions that walk up the tree come last. An option that loses its selection to a later one is a change too, so the copies are made again."
 
-	(anOption includesAttribute: 'selected')
+	| option |
+	option := anEntry element.
+	(option includesAttribute: 'selected')
 		ifTrue: [
-				(selected isNotNil and: [ aNode isNotNil and: [ selected isInside: aNode ] ]) ifTrue: [ ^ self ].
-				(self hasLost: anOption) ifTrue: [ ^ self ] ]
+				(self hasLost: option) ifTrue: [ ^ self ].
+				((self isLastInTable: aBoolean patch: aPatch) not and: [ option comesBefore: selected ]) ifTrue: [ ^ self noteChange ] ]
 		ifFalse: [
 				(selected isNil and: [ self showsOneOption ]) ifFalse: [ ^ self ].
-				((self hasLost: anOption) or: [ self isDisabled: anOption ]) ifTrue: [ ^ self ] ].
-	selected := anOption.
+				((self hasLost: option) or: [ self isDisabled: option ]) ifTrue: [ ^ self ] ].
+	selected := option.
+	selectedEntry := anEntry.
+	selectedPatch := aPatch.
 	self noteChange
 ]
 
@@ -142,9 +200,10 @@ HTML5SelectWithContent >> optionsDo: aBlock [
 ]
 
 { #category : 'initialization' }
-HTML5SelectWithContent >> select: anElement [
+HTML5SelectWithContent >> select: anElement markers: anHTML5PatchMarkers [
 
 	select := anElement.
+	markers := anHTML5PatchMarkers.
 	entries := OrderedCollection new.
 	numberOfOutdated := 0.
 	hasDetached := false.
@@ -153,11 +212,12 @@ HTML5SelectWithContent >> select: anElement [
 
 { #category : 'private' }
 HTML5SelectWithContent >> selectFirst [
+	"The selectedness setting algorithm, when no option is selected."
 
-	selected := nil.
+	selected := selectedEntry := selectedPatch := nil.
 	self showsOneOption ifFalse: [ ^ self ].
 	self optionsDo: [ :each |
-			((self isDisabled: each) or: [ each isInside: entries last element ]) ifFalse: [
+			((self isDisabled: each) or: [ self isInContent: each ]) ifFalse: [
 					selected := each.
 					^ self ] ]
 ]
@@ -172,4 +232,17 @@ HTML5SelectWithContent >> showsOneOption [
 	(size beginsWith: '+') ifTrue: [ size := size allButFirst ].
 	size := size copyUpTo: (size detect: [ :each | (each between: $0 and: $9) not ] ifNone: [ nil ]).
 	^ size isEmpty or: [ size asInteger = 1 ]
+]
+
+{ #category : 'updating' }
+HTML5SelectWithContent >> update [
+	"Update a select's descendant selectedcontent elements. The standard takes them from the tree, so one that has left the select stays as it is."
+
+	| waiting |
+	(selected isNotNil and: [ self isInContent: selected ]) ifTrue: [
+			self selectFirst.
+			self noteChange ].
+	waiting := entries first: numberOfOutdated.
+	numberOfOutdated := 0.
+	waiting do: [ :each | (self hasLost: each element) ifFalse: [ self fill: each element ] ]
 ]

@@ -80,6 +80,17 @@ HTML5RandomPagesTest >> testPatches [
 ]
 
 { #category : 'tests' }
+HTML5RandomPagesTest >> testPatchesOfSelects [
+
+	self
+		check: 2000
+		pagesOf: #( '<select>' '</select>' '<selectedcontent>' '<selectedcontent>' '</selectedcontent>' '<option>' '<option selected>'
+			   '</option>' '<optgroup>' '</optgroup>' '<?start name="x"?>' '<?marker name="x"?>' '<?marker name="y"?>'
+			   '<?end?>' '<template for=x>' '<template for=x>' '<template for=y>' '<template>' '</template>' '</template>' '<div>' '</div>'
+			   '<table>' '</table>' '<td>' '<b>' '</b>' 'x' )
+]
+
+{ #category : 'tests' }
 HTML5RandomPagesTest >> testSelectedContent [
 
 	self

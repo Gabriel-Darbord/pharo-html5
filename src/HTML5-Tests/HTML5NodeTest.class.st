@@ -152,6 +152,19 @@ HTML5NodeTest >> testManyAttributes [
 ]
 
 { #category : 'tests' }
+HTML5NodeTest >> testOrder [
+
+	| page other nodes |
+	page := HTML5Parser parse: '<p>1<b>2<i>3</i></b>4</p><p></p>5<ul><li>6</li></ul>'.
+	nodes := OrderedCollection new.
+	page descendantsDo: [ :each | nodes add: each ].
+	nodes withIndexDo: [ :one :i | nodes withIndexDo: [ :another :j | self assert: (one comesBefore: another) equals: i < j ] ].
+	other := (HTML5Parser parse: '1') body.
+	self deny: (page body comesBefore: other).
+	self deny: (other comesBefore: page body)
+]
+
+{ #category : 'tests' }
 HTML5NodeTest >> testTemplateContentIsAnotherTree [
 
 	| template |

@@ -49,6 +49,13 @@ than the text. A browser has the same work.
   `font` and the like again in each block. When *n* of them are open and *m*
   blocks follow, the tree has *n* times *m* elements.
 - **`selectedcontent`.** Each one gets a copy of the selected option.
+- **Options in deep elements of a `select` with `selectedcontent`.** When a copy
+  or a patch has taken nodes out of the `select`, the parser asks for each option
+  that can be selected whether it is still in the `select`. When a patch adds
+  options, it also asks which one comes last. For both it goes up through all
+  ancestors, as the standard does, so *n* options in *n* nested elements take *n*
+  times *n* steps. A `selectedcontent` without an end tag is enough for it. 20,000
+  such options then take about 4 seconds.
 - **`template for` with the same name many times.** The parser looks for the first
   mark with this name in the order of the page. 10,000 marks and 10,000 templates
   take 4 seconds.

@@ -182,7 +182,9 @@ HTML5TreeBuilder >> endTemplate [
 	entry ifNil: [ ^ self error: #'unexpected-end-tag' ].
 	self generateAllImpliedEndTags.
 	stack last == entry ifFalse: [ self error: #'end-tag-with-unclosed-elements' ].
-	entry isPatch ifTrue: [ entry finish ].
+	entry isPatch ifTrue: [
+			entry finish.
+			markers remove: entry start ].
 	self popTemplate: entry
 ]
 
@@ -342,8 +344,9 @@ HTML5TreeBuilder >> initialize [
 	super initialize.
 	document := HTML5Document new.
 	stack := HTML5OpenElementStack new.
+	markers := HTML5PatchMarkers new.
 	selectedContents := HTML5SelectedContentUpdater new
-		                    stack: stack;
+		                    stack: stack markers: markers;
 		                    yourself.
 	formatting := HTML5FormattingSegment new.
 	templateModes := OrderedCollection new.
@@ -467,7 +470,7 @@ HTML5TreeBuilder >> insertNode: aNode in: anEntry [
 { #category : 'elements' }
 HTML5TreeBuilder >> insertOption: aTag [
 
-	selectedContents openOption: (self insert: aTag) before: reference
+	selectedContents openOption: (self insert: aTag)
 ]
 
 { #category : 'nodes' }
@@ -574,20 +577,6 @@ HTML5TreeBuilder >> isScripting: aBoolean [
 	isScripting := aBoolean
 ]
 
-{ #category : 'private' }
-HTML5TreeBuilder >> markerNamed: aString in: aNode [
-	"Answer the first instruction with this name inside the node, in the order of the document, or nil."
-
-	| candidates |
-	candidates := markers at: aString ifAbsent: [ ^ nil ].
-	candidates size = 1 ifTrue: [
-			^ (candidates anyOne isInside: aNode)
-				  ifTrue: [ candidates anyOne ]
-				  ifFalse: [ nil ] ].
-	aNode descendantsDo: [ :each | (candidates includes: each) ifTrue: [ ^ each ] ].
-	^ nil
-]
-
 { #category : 'initialization' }
 HTML5TreeBuilder >> metaListener: aBlock [
 	"The block gets the tag of each meta element, which can name the encoding of the page."
@@ -632,16 +621,12 @@ HTML5TreeBuilder >> newElementNamed: aString namespace: aSymbol attributes: anHT
 
 { #category : 'private' }
 HTML5TreeBuilder >> newInstruction: aTarget data: aString [
-	"A template can refer to an instruction marker or start by its name."
 
 	| instruction |
 	instruction := HTML5ProcessingInstruction new
 		               target: aTarget data: aString;
 		               yourself.
-	(#( 'marker' 'start' ) includes: aTarget) ifTrue: [
-			(instruction attributeAt: 'name') ifNotNil: [ :name |
-					markers ifNil: [ markers := Dictionary new ].
-					(markers at: name ifAbsentPut: [ IdentitySet new ]) add: instruction ] ].
+	markers add: instruction.
 	^ instruction
 ]
 
@@ -698,21 +683,22 @@ HTML5TreeBuilder >> parseFragmentIn: anElement [
 
 { #category : 'templates' }
 HTML5TreeBuilder >> patchFor: aTemplate tag: aTag [
-	"Answer the entry of a template that patches a marked place, or nil. The place must be inside the node where the template would go, and for the body in the whole html element."
+	"Answer the entry of a template that patches a marked place, or nil. A selectedcontent can have a copy of the mark, so those that wait are filled first. That can take nodes out, so the place of the template is found again."
 
-	| name scope marker |
-	(markers isNil or: [ self declaresShadowRoot: aTag ]) ifTrue: [ ^ nil ].
+	| name marker patch |
+	(markers isEmpty or: [ self declaresShadowRoot: aTag ]) ifTrue: [ ^ nil ].
 	name := aTag attributeAt: 'for'.
 	(name isNil or: [ name isEmpty ]) ifTrue: [ ^ nil ].
-	scope := (stack first below isNotNil and: [ (stack first below isNamed: #body) and: [ stack first below element == container ] ])
-		         ifTrue: [ container parent ]
-		         ifFalse: [ container ].
-	marker := self markerNamed: name in: scope.
+	selectedContents update.
+	self findPlaceIn: stack last.
+	marker := markers named: name in: self scopeOfPatch.
 	marker ifNil: [ ^ nil ].
-	^ HTML5OpenPatch new
-		  element: aTemplate kind: (HTML5ElementKind html: #template) tag: aTag;
-		  startAt: marker;
-		  yourself
+	patch := HTML5OpenPatch new
+		         element: aTemplate kind: (HTML5ElementKind html: #template) tag: aTag;
+		         startAt: marker;
+		         yourself.
+	selectedContents openPatch: patch.
+	^ patch
 ]
 
 { #category : 'templates' }
@@ -815,6 +801,17 @@ HTML5TreeBuilder >> runAdoptionAgencyFor: aTag [
 	^ HTML5AdoptionAgency new
 		  builder: self;
 		  runFor: aTag
+]
+
+{ #category : 'private' }
+HTML5TreeBuilder >> scopeOfPatch [
+	"The marked place must be inside the node where the template would go, and for the body in the whole html element."
+
+	| second |
+	second := stack first below.
+	^ (second isNotNil and: [ (second isNamed: #body) and: [ second element == container ] ])
+		  ifTrue: [ container parent ]
+		  ifFalse: [ container ]
 ]
 
 { #category : 'templates' }

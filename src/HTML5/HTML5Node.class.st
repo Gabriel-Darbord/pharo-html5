@@ -50,6 +50,20 @@ HTML5Node >> coerceWith: aCoercion [
 
 ]
 
+{ #category : 'testing' }
+HTML5Node >> comesBefore: aNode [
+	"Answer whether I am before the node in the order of the document. An ancestor is before what is in it. Nodes of two trees have no order."
+
+	| mine others index |
+	mine := self ancestors reversed copyWith: self.
+	others := aNode ancestors reversed copyWith: aNode.
+	index := 1.
+	[ index <= mine size and: [ index <= others size and: [ (mine at: index) == (others at: index) ] ] ] whileTrue: [
+		index := index + 1 ].
+	index > mine size ifTrue: [ ^ others size > mine size ].
+	^ index <= others size and: [ (mine at: index) isSiblingBefore: (others at: index) ]
+]
+
 { #category : 'private - copying' }
 HTML5Node >> copyAlone [
 
@@ -168,6 +182,20 @@ HTML5Node >> isScripting [
 	"Answer whether my tree is one for a browser that runs scripts. A tree that was not parsed is."
 
 	^ true
+]
+
+{ #category : 'private' }
+HTML5Node >> isSiblingBefore: aNode [
+	"The search goes on from both nodes at once, so it is short for two that are close."
+
+	| next other |
+	next := nextSibling.
+	other := aNode nextSibling.
+	[ next isNil or: [ next == aNode or: [ other == self ] ] ] whileFalse: [
+			other ifNil: [ ^ true ].
+			next := next nextSibling.
+			other := other nextSibling ].
+	^ next isNotNil and: [ next == aNode ]
 ]
 
 { #category : 'accessing' }
