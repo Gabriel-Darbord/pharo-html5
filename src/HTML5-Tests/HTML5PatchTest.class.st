@@ -58,6 +58,21 @@ HTML5PatchTest >> testMarker [
 ]
 
 { #category : 'tests' }
+HTML5PatchTest >> testPatchThatTakesTheEndOfAnother [
+	"13.2.6.1: If the end marker has been removed or moved to another node, nodes are instead appended. That is so for foster parented nodes too."
+
+	self
+		assert: '<div>A<?start name="x"?>B<?end?>C</div><template for=x><template for=x>1</template>oops</template>tail'
+		becomes: '<div>A1Coops</div>tail'.
+	self
+		assert: '<div>A<?start name="x"?>B<?end?>C</div><template for=x><template for=x>1</template><tr>oops</template>tail'
+		becomes: '<div>A1C<tr></tr>oops</div>tail'.
+	self
+		assert: '<div>A<?marker name="x"?>C</div><template for=x><template for=x>1</template><tr>oops</template>tail'
+		becomes: '<div>A1C<tr></tr>oops</div>tail'
+]
+
+{ #category : 'tests' }
 HTML5PatchTest >> testRange [
 
 	self assert: '<p>1<?start name="x"?>2<b>3</b><?end?>4</p><template for=x>new</template>' becomes: '<p>1new4</p>'.

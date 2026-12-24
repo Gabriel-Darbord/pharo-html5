@@ -231,16 +231,24 @@ HTML5TreeBuilder >> findFosterPlace [
 	((entry isNamed: #table) and: [ parent isNotNil ]) ifTrue: [
 			container := parent.
 			^ reference := entry element ].
-	(entry isNamed: #table) ifTrue: [ entry := entry above ].
-	container := entry container.
-	reference := entry reference
+	self findPlaceInside: ((entry isNamed: #table)
+			 ifTrue: [ entry above ]
+			 ifFalse: [ entry ])
 ]
 
 { #category : 'places' }
 HTML5TreeBuilder >> findPlaceIn: anEntry [
 	"13.2.6.1: the appropriate place for inserting a node. A new node goes into the container, before the reference or at the end."
 
-	(isFosterParenting and: [ anEntry isNamedOneOf: #( table tbody tfoot thead tr ) ]) ifTrue: [ ^ self findFosterPlace ].
+	(isFosterParenting and: [ anEntry isNamedOneOf: #( table tbody tfoot thead tr ) ])
+		ifTrue: [ self findFosterPlace ]
+		ifFalse: [ self findPlaceInside: anEntry ]
+]
+
+{ #category : 'places' }
+HTML5TreeBuilder >> findPlaceInside: anEntry [
+	"Another patch can have removed the end marker of this one. Then the nodes go to the end of the container."
+
 	container := anEntry container.
 	reference := anEntry reference.
 	(reference isNotNil and: [ reference parent ~~ container ]) ifTrue: [ reference := nil ]

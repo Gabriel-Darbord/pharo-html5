@@ -47,6 +47,13 @@ of the standard, and web-platform-tests does not compare them either.
 `HTML5ExamplesTest` runs the examples in the class comments, in the README and in
 these pages, and compares the results that they show.
 
+## Random pages
+
+`HTML5RandomPagesTest` parses pages made of tags in any order. It uses those tags
+for which the parser moves nodes that are in the tree already, such as
+`selectedcontent` and `template for`. No page may signal an error, and each node
+must know its parent and its neighbours.
+
 ## Comparison with parse5
 
 [parse5](https://github.com/inikulin/parse5) is a parser in JavaScript that

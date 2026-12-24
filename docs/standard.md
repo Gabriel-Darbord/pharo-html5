@@ -53,7 +53,17 @@ startColumn: aTag
 
 Since 2026 the standard has processing instructions in HTML. `<?name data>` is a
 node of the class `HTML5ProcessingInstruction`. Older parsers make a comment of
-it. An XML declaration, `<?xml version="1.0"?>`, is such an instruction too.
+it.
+
+The names `xml` and `xml-stylesheet` are the exception. The standard still makes
+a comment of an XML declaration, and it is a parse error:
+
+```smalltalk
+| document |
+document := HTML5Parser parse: '<?xml version="1.0"?><!DOCTYPE html>'.
+document firstChild html. "'<!--?xml version=""1.0""?-->'"
+document parseErrors first code. "#'disallowed-processing-instruction-target'"
+```
 
 A `template` element with the attribute `for` does not stay in the page. Its
 content goes to the place that an instruction with the same name marks:

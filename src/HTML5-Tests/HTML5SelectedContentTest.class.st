@@ -84,6 +84,18 @@ HTML5SelectedContentTest >> testNestedSelects [
 ]
 
 { #category : 'tests' }
+HTML5SelectedContentTest >> testOptionInAnElementThatWasTakenOut [
+	"The first option takes the open elements out of the select. What the parser puts in them later is not in the page."
+
+	self assert: '<select><selectedcontent><object><option><option>' shows: #( '' ).
+	self assert: '<select><button><selectedcontent><object><option>One<option>Two</select>' shows: #( '' ).
+	self assert: '<select><selectedcontent><selectedcontent><option selected>U<option>' shows: #( '' ).
+	self
+		assert: '<select><selectedcontent><object><option>1</option><option selected>2</option></object></selectedcontent><option>3'
+		shows: #( '3' )
+]
+
+{ #category : 'tests' }
 HTML5SelectedContentTest >> testOptionInTheElement [
 	"The option is taken out by its own selection, and what the page has in it goes with it."
 

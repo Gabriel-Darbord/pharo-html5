@@ -24,7 +24,7 @@ HTML5UTF16Encoding >> declared [
 
 { #category : 'decoding' }
 HTML5UTF16Encoding >> decode: aByteArray from: start [
-	"Encoding Standard, 14.2.1 shared UTF-16 decoder. An odd byte at the end is wrong too."
+	"Encoding Standard, 14.2.1 shared UTF-16 decoder. An odd byte at the end is wrong too, and gives one U+FFFD together with the first half of a pair before it."
 
 	| result count index last |
 	result := WideString new: aByteArray size - start + 2 // 2.
@@ -37,6 +37,7 @@ HTML5UTF16Encoding >> decode: aByteArray from: start [
 			index := index + 2.
 			(unit between: 16rD800 and: 16rDFFF) ifTrue: [
 					next := self unitIn: aByteArray at: index.
+					(unit < 16rDC00 and: [ index = last ]) ifTrue: [ index := index + 1 ].
 					unit := (unit < 16rDC00 and: [ next between: 16rDC00 and: 16rDFFF ])
 						        ifTrue: [
 								        index := index + 2.

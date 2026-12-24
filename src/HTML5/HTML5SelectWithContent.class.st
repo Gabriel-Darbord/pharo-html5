@@ -10,7 +10,8 @@ Class {
 		'select',
 		'entries',
 		'selected',
-		'numberOfOutdated'
+		'numberOfOutdated',
+		'hasDetached'
 	],
 	#category : 'HTML5-Tree Construction',
 	#package : 'HTML5',
@@ -59,6 +60,13 @@ HTML5SelectWithContent >> goesInto: aNode inGroup: aGroup [
 ]
 
 { #category : 'testing' }
+HTML5SelectWithContent >> hasLost: anElement [
+	"Answer whether the element is no longer in the select. A copy that goes into an open selectedcontent takes out what is in it, and the parser goes on in the elements that it took out."
+
+	^ hasDetached and: [ (anElement isInside: select) not ]
+]
+
+{ #category : 'testing' }
 HTML5SelectWithContent >> isDisabled: anOption [
 
 	| node |
@@ -85,6 +93,7 @@ HTML5SelectWithContent >> noteChange [
 	entries last isOpen ifFalse: [ ^ self ].
 	numberOfOutdated := numberOfOutdated - 1.
 	(selected isInside: entries last element) ifTrue: [ self selectFirst ].
+	hasDetached := true.
 	self fill: entries last element
 ]
 
@@ -92,6 +101,7 @@ HTML5SelectWithContent >> noteChange [
 HTML5SelectWithContent >> openContent: anEntry isConnected: aBoolean [
 	"The insertion of one brings all of them up to date, except in the content of a template."
 
+	(self hasLost: anEntry element) ifTrue: [ ^ self ].
 	aBoolean ifTrue: [ numberOfOutdated := entries size ].
 	entries addLast: anEntry.
 	aBoolean ifTrue: [ self fill: anEntry element ]
@@ -99,11 +109,15 @@ HTML5SelectWithContent >> openContent: anEntry isConnected: aBoolean [
 
 { #category : 'updating' }
 HTML5SelectWithContent >> openOption: anOption before: aNode [
-	"The option is the last one, except when it is foster parented: then it goes before the table, which can have options."
+	"The option is the last one, except when it is foster parented: then it goes before the table, which can have options. The questions that walk up the tree come last."
 
 	(anOption includesAttribute: 'selected')
-		ifTrue: [ (selected isNotNil and: [ aNode isNotNil and: [ selected isInside: aNode ] ]) ifTrue: [ ^ self ] ]
-		ifFalse: [ (selected isNil and: [ self showsOneOption and: [ (self isDisabled: anOption) not ] ]) ifFalse: [ ^ self ] ].
+		ifTrue: [
+				(selected isNotNil and: [ aNode isNotNil and: [ selected isInside: aNode ] ]) ifTrue: [ ^ self ].
+				(self hasLost: anOption) ifTrue: [ ^ self ] ]
+		ifFalse: [
+				(selected isNil and: [ self showsOneOption ]) ifFalse: [ ^ self ].
+				((self hasLost: anOption) or: [ self isDisabled: anOption ]) ifTrue: [ ^ self ] ].
 	selected := anOption.
 	self noteChange
 ]
@@ -133,6 +147,7 @@ HTML5SelectWithContent >> select: anElement [
 	select := anElement.
 	entries := OrderedCollection new.
 	numberOfOutdated := 0.
+	hasDetached := false.
 	self findSelected
 ]
 

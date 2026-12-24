@@ -93,6 +93,7 @@ HTML5EncodingTest >> testTheTablesAreThoseOfTheFiles [
 
 { #category : 'tests' }
 HTML5EncodingTest >> testUTF16 [
+	"A first half of a pair and an odd byte at the end are one error."
 
 	self assert: (self codesOf: #[ 65 0 16rAC 16r20 16r3D 16rD8 0 16rDE ] in: 'utf-16le') equals: #( 65 16r20AC 16r1F600 ).
 	self assert: (self codesOf: #[ 0 65 16r20 16rAC 16rD8 16r3D 16rDE 0 ] in: 'utf-16be') equals: #( 65 16r20AC 16r1F600 ).
@@ -100,7 +101,9 @@ HTML5EncodingTest >> testUTF16 [
 		assert: (self codesOf: #[ 16rD8 16r3D 0 65 16rDE 0 0 66 16rD8 16r3D ] in: 'utf-16be')
 		equals: #( 16rFFFD 65 16rFFFD 66 16rFFFD ).
 	self assert: (self codesOf: #[ 0 65 0 ] in: 'utf-16be') equals: #( 65 16rFFFD ).
-	self assert: (self codesOf: #[ 16rD8 16r3D 0 ] in: 'utf-16be') equals: #( 16rFFFD 16rFFFD )
+	self assert: (self codesOf: #[ 16rD8 16r3D 0 ] in: 'utf-16be') equals: #( 16rFFFD ).
+	self assert: (self codesOf: #[ 16rDE 0 0 ] in: 'utf-16be') equals: #( 16rFFFD 16rFFFD ).
+	self assert: (self codesOf: #[ 97 0 61 216 0 ] in: 'utf-16le') equals: #( 97 16rFFFD )
 ]
 
 { #category : 'tests' }
