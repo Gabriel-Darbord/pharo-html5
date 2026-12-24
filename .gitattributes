@@ -1,0 +1,5 @@
+# Files of others, kept byte for byte.
+data/** -text linguist-vendored
+tests/** -text linguist-vendored
+# The rest has LF line ends on every system.
+src/** text eol=lf

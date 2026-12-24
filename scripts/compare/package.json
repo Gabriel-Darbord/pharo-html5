@@ -1,0 +1,11 @@
+{
+  "name": "compare-with-parse5",
+  "private": true,
+  "description": "Compares the trees of this parser with those of parse5",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "html-encoding-sniffer": "7.0.0",
+    "parse5": "8.1.1"
+  }
+}

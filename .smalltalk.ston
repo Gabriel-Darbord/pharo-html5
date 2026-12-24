@@ -1,0 +1,13 @@
+SmalltalkCISpec {
+  #loading : [
+    SCIMetacelloLoadSpec {
+      #baseline : 'HTML5',
+      #directory : 'src',
+      #load : [ 'Tests', 'Benchmarks' ],
+      #platforms : [ #pharo ]
+    }
+  ],
+  #testing : {
+    #packages : [ 'HTML5-Tests' ]
+  }
+}
