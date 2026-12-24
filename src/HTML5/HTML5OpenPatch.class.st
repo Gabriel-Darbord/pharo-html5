@@ -3,7 +3,7 @@ I am an open `template` with the attribute `for`: a patch for a place that the p
 
 ```smalltalk
 | page |
-page := '<p><?start name=x?>Loading<?end?></p><template for=x>Here it is</template>'.
+page := '<p><?start name=""x""?>Loading<?end?></p><template for=x>Here it is</template>'.
 (HTML5Parser parse: page) body html. ""'<body><p>Here it is</p></body>'""
 ```
 

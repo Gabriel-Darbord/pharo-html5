@@ -573,7 +573,8 @@ HTML5TreeBuilder >> markerNamed: aString in: aNode [
 	| candidates |
 	candidates := (markers at: aString ifAbsent: [ ^ nil ]) select: [ :each | each isInside: aNode ].
 	candidates size <= 1 ifTrue: [ ^ candidates isEmpty ifFalse: [ candidates first ] ].
-	aNode descendantsDo: [ :each | (candidates identityIncludes: each) ifTrue: [ ^ each ] ].
+	candidates := candidates asIdentitySet.
+	aNode descendantsDo: [ :each | (candidates includes: each) ifTrue: [ ^ each ] ].
 	^ nil
 ]
 

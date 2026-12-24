@@ -16,6 +16,14 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'instance creation' }
+HTML5Comment class >> with: aString [
+
+	^ self new
+		  data: aString;
+		  yourself
+]
+
 { #category : 'accessing' }
 HTML5Comment >> data [
 
@@ -41,4 +49,10 @@ HTML5Comment >> printOn: aStream [
 		nextPutAll: '<!--';
 		nextPutAll: data;
 		nextPutAll: '-->'
+]
+
+{ #category : 'private - writing' }
+HTML5Comment >> writeWith: aWriter [
+
+	aWriter writeComment: self
 ]

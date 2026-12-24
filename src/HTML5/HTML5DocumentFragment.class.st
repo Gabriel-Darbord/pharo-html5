@@ -14,7 +14,8 @@ Class {
 	#name : 'HTML5DocumentFragment',
 	#superclass : 'HTML5ParentNode',
 	#instVars : [
-		'errorLog'
+		'errorLog',
+		'isScripting'
 	],
 	#category : 'HTML5-Nodes',
 	#package : 'HTML5',
@@ -31,6 +32,18 @@ HTML5DocumentFragment >> errorLog: aLog [
 HTML5DocumentFragment >> isFragment [
 
 	^ true
+]
+
+{ #category : 'testing' }
+HTML5DocumentFragment >> isScripting [
+
+	^ isScripting ifNil: [ true ]
+]
+
+{ #category : 'private' }
+HTML5DocumentFragment >> isScripting: aBoolean [
+
+	isScripting := aBoolean
 ]
 
 { #category : 'accessing' }

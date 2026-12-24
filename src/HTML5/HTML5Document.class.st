@@ -18,7 +18,8 @@ Class {
 	#instVars : [
 		'quirksMode',
 		'encoding',
-		'errorLog'
+		'errorLog',
+		'isScripting'
 	],
 	#category : 'HTML5-Nodes',
 	#package : 'HTML5',
@@ -82,6 +83,18 @@ HTML5Document >> initialize [
 HTML5Document >> isDocument [
 
 	^ true
+]
+
+{ #category : 'testing' }
+HTML5Document >> isScripting [
+
+	^ isScripting ifNil: [ true ]
+]
+
+{ #category : 'private' }
+HTML5Document >> isScripting: aBoolean [
+
+	isScripting := aBoolean
 ]
 
 { #category : 'accessing' }

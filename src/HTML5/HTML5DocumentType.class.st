@@ -58,3 +58,9 @@ HTML5DocumentType >> systemIdentifier [
 
 	^ systemIdentifier
 ]
+
+{ #category : 'private - writing' }
+HTML5DocumentType >> writeWith: aWriter [
+
+	aWriter writeDocumentType: self
+]

@@ -154,6 +154,7 @@ HTML5Parser >> parse: aString onMeta: aBlock [
 	tokenizer run.
 	^ builder document
 		  errorLog: tokenizer errors;
+		  isScripting: isScripting;
 		  yourself
 ]
 
@@ -199,10 +200,7 @@ HTML5Parser >> parseFragment: aString in: aNameOrElement [
 
 	| builder tokenizer fragment element |
 	element := aNameOrElement isString
-		           ifTrue: [
-				           HTML5Element new
-					           name: (HTML5NameTable default nameFor: aNameOrElement) namespace: #html attributes: nil;
-					           yourself ]
+		           ifTrue: [ HTML5Element named: aNameOrElement ]
 		           ifFalse: [ aNameOrElement ].
 	builder := self newBuilder.
 	tokenizer := HTML5Tokenizer on: aString sink: builder.
@@ -212,6 +210,7 @@ HTML5Parser >> parseFragment: aString in: aNameOrElement [
 	tokenizer run.
 	^ fragment
 		  errorLog: tokenizer errors;
+		  isScripting: isScripting;
 		  yourself
 ]
 

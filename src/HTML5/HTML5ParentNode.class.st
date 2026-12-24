@@ -236,3 +236,15 @@ HTML5ParentNode >> unlink: aChild [
 		previousSibling: nil;
 		nextSibling: nil
 ]
+
+{ #category : 'private - writing' }
+HTML5ParentNode >> writeContentWith: aWriter [
+
+	aWriter writeChildrenOf: self
+]
+
+{ #category : 'private - writing' }
+HTML5ParentNode >> writeWith: aWriter [
+
+	self writeContentWith: aWriter
+]

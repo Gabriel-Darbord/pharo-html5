@@ -29,6 +29,19 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'instance creation' }
+HTML5Element class >> named: aString [
+	"Answer a new element of HTML, with no attributes and in no tree."
+
+	| name |
+	name := HTML5NameTable default nameFor: (HTML5Characters lowercase: aString).
+	^ (name == #template
+		   ifTrue: [ HTML5TemplateElement ]
+		   ifFalse: [ HTML5Element ]) new
+		  name: name namespace: #html attributes: nil;
+		  yourself
+]
+
 { #category : 'attributes' }
 HTML5Element >> attributeAt: aString [
 	"Answer the value of the attribute, or nil when I do not have it."
@@ -61,11 +74,24 @@ HTML5Element >> attributes [
 	^ attributes ifNil: [ attributes := HTML5Attributes new ]
 ]
 
+{ #category : 'private - writing' }
+HTML5Element >> attributesDo: aBlock [
+
+	attributes ifNotNil: [ attributes do: aBlock ]
+]
+
 { #category : 'attributes' }
 HTML5Element >> classes [
 	"Answer the words of my class attribute."
 
 	^ (self attributeAt: 'class') ifNil: [ #(  ) ] ifNotNil: [ :value | (value substrings: HTML5Characters whitespace) asArray ]
+]
+
+{ #category : 'private - writing' }
+HTML5Element >> contentNode [
+	"Answer the node that has as children what the page has between my tags."
+
+	^ self
 ]
 
 { #category : 'private - copying' }
@@ -213,4 +239,16 @@ HTML5Element >> shadowRoot [
 HTML5Element >> shadowRoot: aShadowRoot [
 
 	shadowRoot := aShadowRoot
+]
+
+{ #category : 'private - writing' }
+HTML5Element >> writeContentWith: aWriter [
+
+	aWriter writeContentOfElement: self
+]
+
+{ #category : 'private - writing' }
+HTML5Element >> writeWith: aWriter [
+
+	aWriter writeElement: self
 ]

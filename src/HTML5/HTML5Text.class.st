@@ -21,6 +21,14 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'instance creation' }
+HTML5Text class >> with: aString [
+
+	^ self new
+		  data: aString;
+		  yourself
+]
+
 { #category : 'private' }
 HTML5Text >> append: aString from: start to: stop [
 	"The buffer makes many short additions cheap."
@@ -78,4 +86,10 @@ HTML5Text >> printOn: aStream [
 HTML5Text >> text [
 
 	^ self data
+]
+
+{ #category : 'private - writing' }
+HTML5Text >> writeWith: aWriter [
+
+	aWriter writeText: self
 ]

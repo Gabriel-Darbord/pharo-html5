@@ -86,6 +86,23 @@ HTML5Node >> firstChild [
 	^ nil
 ]
 
+{ #category : 'writing' }
+HTML5Node >> html [
+	"Answer the text of me and of what is in me, as HTML: the outerHTML of a browser."
+
+	^ String streamContents: [ :stream | self writeHTMLOn: stream ]
+]
+
+{ #category : 'writing' }
+HTML5Node >> innerHTML [
+	"Answer the text of what is in me, as HTML."
+
+	^ String streamContents: [ :stream |
+			  (HTML5Writer on: stream)
+				  isScripting: self root isScripting;
+				  writeContentOf: self ]
+]
+
 { #category : 'testing' }
 HTML5Node >> isComment [
 
@@ -132,6 +149,13 @@ HTML5Node >> isInside: aNode [
 HTML5Node >> isProcessingInstruction [
 
 	^ false
+]
+
+{ #category : 'testing' }
+HTML5Node >> isScripting [
+	"Answer whether my tree is one for a browser that runs scripts. A tree that was not parsed is."
+
+	^ true
 ]
 
 { #category : 'testing' }
@@ -229,4 +253,25 @@ HTML5Node >> text [
 	"Answer all the text in me, without the tags. This is the textContent of the DOM."
 
 	^ ''
+]
+
+{ #category : 'private - writing' }
+HTML5Node >> writeContentWith: aWriter [
+	"Most nodes have nothing in them."
+
+	
+]
+
+{ #category : 'writing' }
+HTML5Node >> writeHTMLOn: aStream [
+
+	(HTML5Writer on: aStream)
+		isScripting: self root isScripting;
+		write: self
+]
+
+{ #category : 'private - writing' }
+HTML5Node >> writeWith: aWriter [
+
+	^ self subclassResponsibility
 ]

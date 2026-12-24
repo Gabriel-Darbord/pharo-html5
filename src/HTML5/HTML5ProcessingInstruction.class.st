@@ -70,3 +70,9 @@ HTML5ProcessingInstruction >> target: aString data: anotherString [
 	target := aString.
 	data := anotherString
 ]
+
+{ #category : 'private - writing' }
+HTML5ProcessingInstruction >> writeWith: aWriter [
+
+	aWriter writeProcessingInstruction: self
+]

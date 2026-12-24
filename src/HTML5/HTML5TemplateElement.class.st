@@ -26,6 +26,12 @@ HTML5TemplateElement >> content [
 	^ content ifNil: [ content := HTML5DocumentFragment new ]
 ]
 
+{ #category : 'accessing' }
+HTML5TemplateElement >> contentNode [
+
+	^ self content
+]
+
 { #category : 'private - copying' }
 HTML5TemplateElement >> copyPartsTo: aNode waiting: anOrderedCollection [
 
