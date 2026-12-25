@@ -30,10 +30,19 @@ Then these rules apply to both. They were written before the first comparison.
 7. Text, and inline elements, that stand directly in the body are in a `p`. Markdown has no text outside a paragraph.
 8. The order of attributes does not count.
 
+The empty `em`, `strong` or `del` that a space or a `br` leaves behind does not separate them from what follows.
+
 Everything else counts: each element, each attribute, each character of the text, and whether an item of a list has a `p` in it.
+
+## Faults of a reader
+
+micromark 4.0.3 reads these in another way than the specification says:
+
+- After a text in a tight item, it leaves out the line feeds of code and of HTML. `readers.mjs` repairs that.
+- It puts a `p` in the items of a tight list in a quote when another list follows. commonmark.js does not, but it does not know tables. When nothing else differs in a page, it is enough that one of the two reads each item as it was. The script prints how many pages that were.
 
 ## Three kinds of Markdown
 
 - With `keepAllHTML`, the trees must be the same. What the writer reports as lost is counted, and only comments and scripts in the middle of a text can be.
-- With the default and with `keepNoHTML`, some elements change on purpose. There, all words of the page must come back in the same order, and all addresses of links and images.
+- With the default and with `keepNoHTML`, some elements change on purpose. There, all words of the page must come back in the same order, and all addresses of images and of links with something in them. The quotation marks for a `q` element do not count, and the text of an image without an address is a word. With `keepNoHTML`, the texts in a `select` and a `textarea` do not count: the writer reports them as lost.
 - Three writers with a fault on purpose: one forgets a backslash, one ends a list too early, and one makes a fence too short. The comparison must find each of them.

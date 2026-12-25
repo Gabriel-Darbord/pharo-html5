@@ -83,6 +83,7 @@ const trimmed = node => {
       if (child.name === '#text') { if (!child.inPre) lines.at(-1).push(child); else lines.at(-1).push(child) }
       else if (child.name === '#comment' || isHidden(child)) continue
       else if (isBlock(child)) { lines.push([]); trimmed(child); lines.push([]) }
+      else if (letsBreaksOut.has(child.name) && !child.children.length) continue
       else if (child.name === 'br') lines.at(-1).push(child)
       else if (child.children && child.namespace === html && !keepsSpace.has(child.name) && child.children.length) walk(child)
       else lines.at(-1).push(child)
@@ -152,24 +153,61 @@ const bodyOf = page => {
   return read(root.childNodes.find(each => each.tagName === 'body'), false)
 }
 
-export const treeOf = page => {
+// Whether each item of a list has a p element in it.
+const paragraphsOfItems = (node, list = []) => {
+  for (const child of node.children ?? []) {
+    if (child.name === 'li') list.push(child.children.some(each => each.name === 'p'))
+    paragraphsOfItems(child, list)
+  }
+  return list
+}
+
+const withoutParagraphsOfItems = node => {
+  if (!node.children) return
+  if (node.name === 'li') node.children = node.children.flatMap(each => (each.name === 'p' ? each.children : [each]))
+  node.children.forEach(withoutParagraphsOfItems)
+}
+
+const cleanBodyOf = page => {
   const body = bodyOf(page)
   body.children = merged(body.children.flatMap(lifted))
   wrapped(body)
   trimmed(body)
+  return body
+}
+
+const linesOf = body => {
   const lines = []
   for (const child of body.children) print(child, 0, lines)
   return lines
 }
 
-// All words of a page without the spaces, and all addresses, in their order.
-export const wordsOf = page => {
+export const treeOf = page => linesOf(cleanBodyOf(page))
+
+// The same in two parts: the tree without the p elements directly in items, and
+// which items have one.
+export const treeAndItemsOf = page => {
+  const body = cleanBodyOf(page)
+  const items = paragraphsOfItems(body)
+  withoutParagraphsOfItems(body)
+  return { tree: linesOf(body), items }
+}
+
+const fieldNames = new Set(['select', 'textarea', 'input', 'iframe'])
+
+// Whether there is something to see in a link.
+const isSeen = (node, hasFields) => (node.name === '#text' ? /[^\s\u00a0“”]/.test(node.text) : !isHidden(node) && (hasFields || !fieldNames.has(node.name)) && (!['a', 'em', 'strong', 'del', 'code', 'span', 'br', 'wbr'].includes(node.name) ? node.name === 'img' || !node.children.length || node.children.some(each => isSeen(each, hasFields)) : node.children.some(each => isSeen(each, hasFields))))
+
+// All words of a page without the spaces, and all addresses, in their order. The
+// quotation marks that stand for a q element do not count.
+export const wordsOf = (page, hasFields = true) => {
   const words = []
   const addresses = []
   const walk = node => {
-    if (node.name === '#text') words.push(node.text.replace(/[\s\u00a0]+/g, ''))
-    else if (!isHidden(node)) {
-      if (node.name === 'a' && 'href' in node.attributes && (node.children.length)) addresses.push(node.attributes.href.trim())
+    if (node.name === '#text') words.push(node.text.replace(/[\s\u00a0“”]+/g, ''))
+    else if (!isHidden(node) && (hasFields || !fieldNames.has(node.name))) {
+      if (node.name === 'a' && 'href' in node.attributes && node.children.some(each => isSeen(each, hasFields))) addresses.push(node.attributes.href.trim())
+      if (node.name === 'img' && !node.attributes.src) words.push((node.attributes.alt ?? '').replace(/\s+/g, ''))
       if (node.name === 'img' && node.attributes.src) addresses.push(node.attributes.src.trim(), node.attributes.alt ?? '')
       node.children.forEach(walk)
     }
