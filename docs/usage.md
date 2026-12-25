@@ -141,7 +141,8 @@ image attributes asArray collect: [ :each | each name ]. "#(#src #class #alt #hi
 
 `text` answers all the text in a node, as `textContent` does in a browser. It
 also has the text of `script` and `style` elements, and does not add spaces or
-line breaks between blocks.
+line breaks between blocks. For the text that a browser shows, for text that people
+read, and for Markdown, see [Text and Markdown](markdown.md).
 
 An element of SVG or MathML answers `#svg` or `#mathml` to `namespace`.
 
@@ -242,5 +243,6 @@ does not allow, by the rules that the standard gives for this.
 Inspect a document or any other node. The pane *Tree* shows the tree with the
 contents of templates, and a double click opens a node. The pane *HTML* shows the
 text, and *Parse errors* the errors with their places. In the pane *Selector* you
-write a [CSS selector](selectors.md) and see what it finds. The panes are in the
+write a [CSS selector](selectors.md) and see what it finds. The panes *Text* and
+*Markdown* show the node as [text and as Markdown](markdown.md). The panes are in the
 package `HTML5-Inspector`, which the group `Core` does not load.
