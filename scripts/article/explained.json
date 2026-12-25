@@ -1,12 +1,62 @@
 {
-  "breitbart": "The title that is expected ends with the name of the site, which is left out here.",
-  "buzzfeed-1": "The page has its author in a property without a vocabulary, <meta property=\"author\">. Readability does not read it, and expects no author.",
-  "ehow-1": "The title that is expected ends with the name of the site, which is left out here.",
-  "ehow-2": "The title that is expected ends with the name of the site, which is left out here.",
-  "firefox-nightly-blog": "The title that is expected ends with the name of the site, which is left out here.",
-  "iab-1": "The title that is expected ends with the name of the site, which is left out here.",
-  "medium-3": "The title that is expected ends with the name of the site, which is left out here.",
-  "msn": "The page escapes a no-break space twice in its summary. Readability leaves it as the letters &nbsp;.",
-  "tumblr": "The JSON-LD of the page has its author as a text, \"author\": \"mcupdate\". Readability reads only an object, and expects no author.",
-  "yahoo-4": "The title that is expected ends with the name of the site, which is left out here."
+  "breitbart": {
+    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+    "differences": [
+      "title: \"'Neutral' Snopes Fact-Checker David Emery: 'Are There Any Un-Angry Trump Supporters?'\" in place of \"'Neutral' Snopes Fact-Checker David Emery: 'Are There Any Un-Angry Trump Supporters?' - Breitbart\""
+    ]
+  },
+  "buzzfeed-1": {
+    "reason": "The page has its author in a property without a vocabulary, <meta property=\"author\">. Readability does not read it, and expects no author.",
+    "differences": [
+      "byline: \"Mark Di Stefano\" in place of null"
+    ]
+  },
+  "ehow-1": {
+    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+    "differences": [
+      "title: \"How to Build a Terrarium\" in place of \"How to Build a Terrarium | eHow\""
+    ]
+  },
+  "ehow-2": {
+    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+    "differences": [
+      "title: \"How to Throw a Graduation Party on a Budget\" in place of \"How to Throw a Graduation Party on a Budget | eHow\""
+    ]
+  },
+  "firefox-nightly-blog": {
+    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+    "differences": [
+      "title: \"These Weeks in Firefox: Issue 85\" in place of \"These Weeks in Firefox: Issue 85 – Firefox Nightly News\""
+    ]
+  },
+  "iab-1": {
+    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+    "differences": [
+      "title: \"Getting LEAN with Digital Ad UX\" in place of \"Getting LEAN with Digital Ad UX | IAB\""
+    ]
+  },
+  "lemonde-1": {
+    "reason": "The address of the video is made absolute here. Readability leaves it without its scheme.",
+    "differences": [
+      "tree at div > div > p > iframe: <iframe frameborder=\"0\" height=\"320\" src=\"http://www.dailymotion.com/embed/video/x2p552m?syndication=131181\" width=\"534\"> in place of <iframe frameborder=\"0\" height=\"320\" src=\"//www.dailymotion.com/embed/video/x2p552m?syndication=131181\" width=\"534\">"
+    ]
+  },
+  "medium-3": {
+    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+    "differences": [
+      "title: \"Samantha and The Great Big Lie - John C. Welch\" in place of \"Samantha and The Great Big Lie - John C. Welch - Medium\""
+    ]
+  },
+  "tumblr": {
+    "reason": "The JSON-LD of the page has its author as a text, \"author\": \"mcupdate\". Readability reads only an object, and expects no author.",
+    "differences": [
+      "byline: \"mcupdate\" in place of null"
+    ]
+  },
+  "yahoo-4": {
+    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+    "differences": [
+      "title: \"トレンドマイクロ、公衆無線LANを安全に使うためのアプリ「フリーWi-Fiプロテクション」（CNET Japan）\" in place of \"トレンドマイクロ、公衆無線LANを安全に使うためのアプリ「フリーWi-Fiプロテクション」（CNET Japan） - Yahoo!ニュース\""
+    ]
+  }
 }

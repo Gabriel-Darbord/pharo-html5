@@ -138,21 +138,22 @@ Readability do: both articles go through js-beautify and jsdom, and then the two
 trees are walked together. White space in the facts is folded first. The program
 also compares the answer of the fast test.
 
-120 pages are the same, in the tree and in all facts. All 130 have the same tree.
-These ten have another fact, and [`explained.json`](../scripts/article/explained.json)
-names each with its reason:
+120 pages are the same, in the tree and in all facts. The other ten have one
+difference each. [`explained.json`](../scripts/article/explained.json) has this
+difference word for word, and its reason:
 
 | Pages | Difference |
 | --- | --- |
 | `breitbart`, `ehow-1`, `ehow-2`, `firefox-nightly-blog`, `iab-1`, `medium-3`, `yahoo-4` | The expected title ends with the name of the site. Here it is left out |
 | `buzzfeed-1` | The page has `<meta property="author">`. Readability does not read it, and expects no author |
 | `tumblr` | The JSON-LD has `"author": "mcupdate"`, a text. Readability reads only an object, and expects no author |
-| `msn` | The page escapes a space twice in its summary, and `&nbsp;` is expected |
+| `lemonde-1` | The address of a video starts with `//`. Here it is made absolute, and Readability leaves it |
 
-The program fails when another page differs, when a page in the list does not
-differ any more, and when fewer than 120 are the same. With `--plant=all` it checks
-itself: it takes the second half of each article away, adds a menu, or changes the
-author, and it must find each of these faults.
+The program fails when any page has a difference that is not in the list, when one
+in the list is gone, and when fewer than 120 pages are the same. With `--plant=all`
+it checks itself: it takes the second half of each article away, adds a menu,
+changes the author, or loses the result. It must find each of these faults in all
+pages, those in the list too.
 
 ### The benchmark
 

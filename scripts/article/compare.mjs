@@ -5,12 +5,13 @@
 //   node compare.mjs [results.json] [--plant=<fault>]
 //
 // The results are those of HTML5ArticlePages>>writePages. explained.json has the
-// pages that may differ, with the reasons. The program fails when another page
-// differs, when a page in the list does not differ any more, and when fewer
-// than 120 pages are the same.
+// pages that may differ, each with its reason and the differences that it has,
+// word for word. The program fails when a page has another difference, or one
+// less, and when fewer than 120 pages are the same.
 //
-// With --plant the program puts a fault into the results first, and fails when
-// it does not find it. The faults are half, menu and author; "all" takes each.
+// With --plant the program puts a fault into the result of each page first, those
+// in explained.json too, and fails when it does not find it. The faults are half,
+// menu, author and lost; "all" takes each.
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { JSDOM } from 'jsdom'
@@ -78,18 +79,22 @@ function pathOf(node) {
   return names.slice(2).join(' > ')
 }
 
-// Answers the first difference of the two trees, or null.
-function treeDifference(actual, expected) {
+// Answers where the two trees differ. The walk goes on after an element with
+// other attributes and after another text, so that these hide nothing behind them.
+// It ends where one tree has a node that the other does not have.
+function treeDifferences(actual, expected) {
+  const differences = []
   let one = actual.documentElement
   let other = expected.documentElement
   while (one || other) {
     if (describe(one) !== describe(other)) {
-      return `at ${pathOf(one ?? other)}: ${describe(one).slice(0, 200)} in place of ${describe(other).slice(0, 200)}`
+      differences.push(`tree at ${pathOf(one ?? other)}: ${describe(one)} in place of ${describe(other)}`)
+      if (one?.nodeName !== other?.nodeName) return differences
     }
     one = nextFullNode(one)
     other = nextFullNode(other)
   }
-  return null
+  return differences
 }
 
 // A fact is one line for Pharo; Readability keeps the lines of the page in some.
@@ -119,6 +124,9 @@ const faults = {
   },
   author(result) {
     return { ...result, byline: 'Somebody Else' }
+  },
+  lost() {
+    return undefined
   }
 }
 
@@ -127,8 +135,12 @@ function differencesOf(result, page) {
   if (result.content == null) return ['no article']
   // The div around the article has no name in Pharo.
   const content = result.content.replace(/^<div[^>]*>/, '<div id="readability-page-1" class="page">')
-  const difference = treeDifference(treeOf(content), page.tree)
-  return [...(difference ? [`tree ${difference}`] : []), ...factDifferences(result, page.facts)]
+  return [...treeDifferences(treeOf(content), page.tree), ...factDifferences(result, page.facts)]
+}
+
+// Answers whether these are the differences that explained.json has for the page.
+function isExpected(differences, page) {
+  return JSON.stringify(differences) === JSON.stringify(explained[page.name]?.differences ?? [])
 }
 
 const results = JSON.parse(read(file))
@@ -142,10 +154,10 @@ const pages = readdirSync(folder).map(name => ({
 if (fault) {
   let missed = 0
   for (const name of fault === 'all' ? Object.keys(faults) : [fault]) {
-    // Only pages that are the same without the fault can show it.
-    const same = pages.filter(page => differencesOf(results[page.name], page).length === 0)
-    const enough = same.filter(page => name !== 'half' || page.tree.querySelectorAll('p').length > 1)
-    const found = enough.filter(page => differencesOf(faults[name](results[page.name]), page).length > 0)
+    // Only pages that are as expected without the fault can show it.
+    const right = pages.filter(page => isExpected(differencesOf(results[page.name], page), page))
+    const enough = right.filter(page => name !== 'half' || page.tree.querySelectorAll('p').length > 1)
+    const found = enough.filter(page => !isExpected(differencesOf(faults[name](results[page.name]), page), page))
     console.log(`The fault "${name}" was found in ${found.length} of ${enough.length} pages.`)
     if (found.length < enough.length || enough.length === 0) missed++
   }
@@ -156,17 +168,19 @@ let same = 0
 let wrong = 0
 for (const page of pages) {
   const differences = differencesOf(results[page.name], page)
-  const reason = explained[page.name]
-  if (differences.length === 0) {
-    same++
-    if (!reason) continue
-    wrong++
-    console.log(`${page.name}: is the same now, but is in explained.json`)
+  if (differences.length === 0) same++
+  if (isExpected(differences, page)) {
+    if (differences.length > 0) console.log(`${page.name}: explained: ${explained[page.name].reason}`)
   } else {
-    if (!reason) wrong++
-    console.log(`${page.name}: ${reason ? `explained: ${reason}` : 'DIFFERENT'}`)
-    differences.forEach(each => console.log(`    ${each}`))
+    wrong++
+    console.log(`${page.name}: ${explained[page.name] ? 'NOT THE DIFFERENCES IN explained.json' : 'DIFFERENT'}`)
   }
+  differences.slice(0, 10).forEach(each => console.log(`    ${each.slice(0, 500)}`))
+  if (differences.length > 10) console.log(`    and ${differences.length - 10} more`)
+}
+for (const name of Object.keys(explained).filter(each => !pages.some(page => page.name === each))) {
+  wrong++
+  console.log(`${name}: is in explained.json, but is no page`)
 }
 console.log(`${same} of ${pages.length} pages are the same, ${pages.length - same} are different, and ${wrong} need a look.`)
 if (wrong || same < least) process.exit(1)
