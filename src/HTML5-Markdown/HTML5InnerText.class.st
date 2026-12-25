@@ -23,7 +23,7 @@ Class {
 		'breaks',
 		'hasSpace',
 		'isLineOpen',
-		'start'
+		'root'
 	],
 	#pools : [
 		'HTML5Characters'
@@ -182,10 +182,10 @@ HTML5InnerText >> lastRow [
 	"Answer the last row of the nearest table around. That is often outside the element that I was asked for."
 
 	frames reverseDo: [ :each | each kind == #table ifTrue: [ ^ each lastPart ] ].
-	^ start ancestors
+	^ root ancestors
 		  detect: [ :each | each isElement and: [ each isHTMLNamed: #table ] ]
 		  ifFound: [ :table | self lastRowOf: table ]
-		  ifNone: [ self lastRowOf: start ]
+		  ifNone: [ self lastRowOf: root ]
 ]
 
 { #category : 'private' }
@@ -350,7 +350,7 @@ HTML5InnerText >> startBox: aSymbol of: anElement [
 HTML5InnerText >> textInside: aNode [
 	"The same for a node that is shown."
 
-	start := aNode.
+	root := aNode.
 	^ String streamContents: [ :aStream |
 			  stream := aStream.
 			  self walk: aNode ]
