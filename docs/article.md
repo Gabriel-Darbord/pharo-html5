@@ -155,9 +155,19 @@ These stay: headings, paragraphs, lists, quotations, code, figures with their
 captions, tables of data, footnotes with the links to them, and videos from the
 allowed sites.
 
-Footnotes stay in an aside or a footer too. They are known by the word `footnote`
-or `endnote` in a class, an id, a `role` or an `epub:type`. When a page gives them
-another name and has them in an aside or a footer, they go with it.
+Footnotes stay in an aside or a footer too. Of such an aside or footer, only the
+footnotes and the heading before them stay. The same is true for a box of links or
+a form with footnotes in it.
+
+The class, the id, the `role` or the `epub:type` must say that an element has
+footnotes. Names such as `footnotes`, `post-footnotes`, `footnote-list` and
+`doc-endnotes` do. Names such as `has-footnotes`, `text-and-footnotes` and
+`footnotes-enabled` do not: they are often around the whole text. In these cases
+the footnotes can go:
+
+- The page gives them another name, and has them in an aside or a footer.
+- They are in an element whose own name is unlikely, such as
+  `<footer class="site-footer">`. It goes in step 2, with all that is in it.
 
 These go: forms and their controls, other asides and footers, buttons to share the
 page, lists of links, empty elements, frames from other sites, comments, and the
@@ -261,7 +271,9 @@ The answers differ in these points:
 - In a table for layout, a cell with a menu goes.
 - A video stays only when its own address is on an allowed site. Another attribute
   counts only while the element has no address, or has `about:blank`. The address
-  of a video becomes absolute.
+  of an `object` is in `data` and in the `param` elements `movie` and `src`. When it
+  has more than one, all must be on allowed sites. The address of a video becomes
+  absolute.
 - Footnotes in an aside or a footer stay.
 
 [Tests](testing.md#articles) says how the two are compared.

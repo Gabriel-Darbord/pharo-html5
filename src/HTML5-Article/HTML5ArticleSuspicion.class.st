@@ -89,8 +89,9 @@ HTML5ArticleSuspicion >> isListOfPictures [
 HTML5ArticleSuspicion >> isNotice [
 
 	| text |
-	(measure textLength between: 1 and: 20) ifFalse: [ ^ false ].
-	text := element lineOfText asLowercase.
+	text := measure shortText ifNil: [ ^ false ].
+	text isEmpty ifTrue: [ ^ false ].
+	text := text asLowercase.
 	(self wordsForAdvertisement includes: text) ifTrue: [ ^ true ].
 	text last = (Character value: 16r2026) ifTrue: [ text := text allButLast ].
 	^ self wordsForLoading includes: (text withoutSuffix: '...')

@@ -22,7 +22,8 @@ Class {
 		'body',
 		'scored',
 		'looksForTitle',
-		'visibility'
+		'visibility',
+		'comparedHeadings'
 	],
 	#category : 'HTML5-Article-Steps',
 	#package : 'HTML5-Article',
@@ -49,6 +50,7 @@ HTML5ArticleSifter >> initialize [
 	super initialize.
 	visibility := HTML5ArticleVisibility new.
 	scored := OrderedCollection new.
+	comparedHeadings := IdentitySet new.
 	looksForTitle := true
 ]
 
@@ -56,6 +58,12 @@ HTML5ArticleSifter >> initialize [
 HTML5ArticleSifter >> isDialog: anElement [
 
 	^ (anElement attributeAt: 'aria-modal') = 'true' and: [ (anElement attributeAt: 'role') = 'dialog' ]
+]
+
+{ #category : 'private - leaving' }
+HTML5ArticleSifter >> isTopHeading: anElement [
+
+	^ (anElement isHTMLNamed: #h1) or: [ anElement isHTMLNamed: #h2 ]
 ]
 
 { #category : 'private - paragraphs' }
@@ -73,6 +81,18 @@ HTML5ArticleSifter >> makeParagraphFrom: aNode in: aDiv [
 	[ paragraph hasChildren and: [ paragraph lastChild isSpace ] ] whileTrue: [ paragraph lastChild remove ].
 	paragraph hasChildren ifTrue: [ aDiv link: paragraph before: node ].
 	^ node
+]
+
+{ #category : 'private - leaving' }
+HTML5ArticleSifter >> noteComparedFrom: aHeading [
+	"The headings inside this one that have all of its text need no look. So the text of headings deep in each other is not read for each of them."
+
+	| length element |
+	length := aHeading measure textLength.
+	element := aHeading.
+	[ element isNil ] whileFalse: [
+			(self isTopHeading: element) ifTrue: [ comparedHeadings add: element ].
+			element := element childElements detect: [ :each | each measure textLength = length ] ifNone: [ nil ] ]
 ]
 
 { #category : 'private - leaving' }
@@ -95,9 +115,12 @@ HTML5ArticleSifter >> repeatsTitle: anElement [
 	"The page can have the title again later, as the heading of a section. So only the first such heading is left. A heading much longer than the title does not repeat it."
 
 	looksForTitle ifFalse: [ ^ false ].
-	((anElement isHTMLNamed: #h1) or: [ anElement isHTMLNamed: #h2 ]) ifFalse: [ ^ false ].
-	anElement measure textLength > (attempt title size * 4) ifTrue: [ ^ false ].
-	(attempt titleWords areRepeatedIn: anElement text) ifFalse: [ ^ false ].
+	(self isTopHeading: anElement) ifFalse: [ ^ false ].
+	(anElement measure textLength between: 1 and: attempt title size * 4) ifFalse: [ ^ false ].
+	(comparedHeadings includes: anElement) ifTrue: [ ^ false ].
+	(attempt titleWords areRepeatedIn: anElement text) ifFalse: [
+			self noteComparedFrom: anElement.
+			^ false ].
 	looksForTitle := false.
 	^ true
 ]
@@ -110,7 +133,7 @@ HTML5ArticleSifter >> scored [
 
 { #category : 'private - paragraphs' }
 HTML5ArticleSifter >> settle: aDiv [
-	"Answer the element that takes the place of the div, which is mostly the div."
+	"Answer the element that takes the place of the div, which is mostly the div. One with footnotes stays, because its name says what it is."
 
 	| node only |
 	node := aDiv firstChild.
@@ -119,7 +142,7 @@ HTML5ArticleSifter >> settle: aDiv [
 				        ifTrue: [ self makeParagraphFrom: node in: aDiv ]
 				        ifFalse: [ node nextSibling ] ].
 	only := aDiv onlyChildNamed: #p.
-	(only isNotNil and: [ aDiv linkDensity < (1 / 4) ]) ifTrue: [
+	(only isNotNil and: [ aDiv linkDensity < (1 / 4) and: [ (attempt names isAboutFootnotes: aDiv) not ] ]) ifTrue: [
 			aDiv replaceWith: only.
 			only original ifNil: [ only original: aDiv original ].
 			^ scored addLast: only ].

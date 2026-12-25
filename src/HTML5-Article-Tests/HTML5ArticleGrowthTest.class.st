@@ -31,11 +31,17 @@ HTML5ArticleGrowthTest >> defaultTimeLimit [
 
 { #category : 'private' }
 HTML5ArticleGrowthTest >> pages [
-	"Each block makes the HTML of a page with so many repetitions. The menu is ten times deeper, because in a page of 4,000 a walk to the bottom from each element is still fast."
+	"Each block makes the HTML of a page with so many repetitions. Some are deeper, because in a page of 4,000 a walk to the bottom from each element is still fast."
 
-	| nested |
+	| nested nestedInText |
 	nested := [ :start :end |
 	          [ :count | (self repeat: start times: count) , 'Some words, and more.' , (self repeat: end times: count) ] ].
+	nestedInText := [ :start :middle :end :depth |
+		                [ :count |
+			                | text |
+			                text := self repeat: '<p>Some words, and more words.</p>' times: 60.
+			                '<title>Some long title</title><article>' , text , (self repeat: start times: count * depth) , middle
+			                , (self repeat: end times: count * depth) , text ] ].
 	^ {
 		  (#paragraphs -> [ :count | self repeat: '<p>Some words, and more words, make a sentence.</p>' times: count ]).
 		  (#breaks -> [ :count | '<div>' , (self repeat: 'Some words, and more.<br><br>' times: count) ]).
@@ -50,14 +56,36 @@ HTML5ArticleGrowthTest >> pages [
 		  (#nestedDivs -> (nested value: '<div>' value: '</div>')).
 		  (#nestedDivsWithText -> (nested value: '<div>Some words, and more.' value: '</div>')).
 		  (#nestedSpans -> (nested value: '<span>' value: '</span>')).
-		  (#nestedDivsAroundMenu
-		   -> [ :count |
+		  (#nestedLists -> (nested value: '<ul><li>Some words, and more.' value: '</ul>')).
+		  (#nestedTables -> (nested value: '<table><tr><td>Some words, and more.' value: '</table>')).
+		  (#nestedDivsAroundMenu -> [ :count |
 			   | text |
 			   text := self repeat: '<p>Some words, and more words.</p>' times: 60.
-			   '<article>' , text , (self repeat: '<div>' times: count * 10) , '<div class=sidebar>' , (self repeat: 'Some words ' times: 20)
-			   , '</div>' , text , (self repeat: '</div>' times: count * 10) , text ]).
-		  (#nestedLists -> (nested value: '<ul><li>Some words, and more.' value: '</ul>')).
-		  (#nestedTables -> (nested value: '<table><tr><td>Some words, and more.' value: '</table>')) }
+			   (nestedInText
+				    value: '<div>'
+				    value: '<div class=sidebar>' , (self repeat: 'Some words ' times: 20) , '</div>' , text
+				    value: '</div>'
+				    value: 10) value: count ]).
+		  (#nestedDivsAroundWord -> (nestedInText
+			    value: '<div>'
+			    value: 'Note'
+			    value: '</div>'
+			    value: 4)).
+		  (#nestedHeadings -> (nestedInText
+			    value: '<div><h1>'
+			    value: 'Note'
+			    value: '</h1></div>'
+			    value: 4)).
+		  (#nestedAsidesAroundFootnotes -> (nestedInText
+			    value: '<aside>Us'
+			    value: '<ol class=footnotes><li>Note</ol>'
+			    value: '</aside>'
+			    value: 4)).
+		  (#nestedLinksAroundFootnotes -> (nestedInText
+			    value: '<div><a href=/>Us</a>'
+			    value: '<ol class=footnotes><li>Note</ol>'
+			    value: '</div>'
+			    value: 4)) }
 ]
 
 { #category : 'private' }

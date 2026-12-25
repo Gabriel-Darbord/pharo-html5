@@ -1,5 +1,7 @@
 "
-I leave what is inside the best element and does not belong to the text: forms and their controls, footers, asides, buttons to share the page, embedded pages, lists of links. Videos stay when they come from a place that the program allows. Footnotes stay wherever they are, also in an aside or a footer, because the text has links to them.
+I leave what is inside the best element and does not belong to the text: forms and their controls, footers, asides, buttons to share the page, embedded pages, lists of links. Videos stay when they come from a place that the program allows.
+
+Footnotes stay wherever they are, because the text has links to them. When they are in an element that goes, such as a footer, this element stays with the footnotes and their heading alone.
 
 I keep tables of data and all that is in them. `HTML5ArticleTables` tells them from tables that only lay out the page. A cell of such a table goes when it holds a menu.
 
@@ -70,8 +72,17 @@ HTML5ArticleCleaner >> dropBesideText [
 	"Some pages have their footnotes in an aside or in the footer of the article."
 
 	(content elementsNamedAnyOf: #( footer aside )) do: [ :each |
-			((footnotes includes: each) or: [ aroundFootnotes includes: each ]) ifFalse: [
-				self drop: each because: 'It is something beside the text.' ] ]
+		self dropButFootnotes: each because: 'It is something beside the text.' ]
+]
+
+{ #category : 'private - footnotes' }
+HTML5ArticleCleaner >> dropButFootnotes: anElement because: aString [
+	"The text has links to the footnotes, so they stay when the rest of the element goes."
+
+	(footnotes includes: anElement) ifTrue: [ ^ self ].
+	(aroundFootnotes includes: anElement)
+		ifTrue: [ self keepFootnotesOf: anElement because: aString ]
+		ifFalse: [ self drop: anElement because: aString ]
 ]
 
 { #category : 'private' }
@@ -95,6 +106,14 @@ HTML5ArticleCleaner >> dropNamed: anArray because: aString [
 ]
 
 { #category : 'private' }
+HTML5ArticleCleaner >> dropNode: aNode because: aString [
+
+	aNode isElement
+		ifTrue: [ self drop: aNode because: aString ]
+		ifFalse: [ aNode remove ]
+]
+
+{ #category : 'private' }
 HTML5ArticleCleaner >> dropSharing [
 	"The elements that were taken stay whatever their names are, and so does one with a long text."
 
@@ -104,40 +123,91 @@ HTML5ArticleCleaner >> dropSharing [
 			[ element isNil ] whileFalse: [ element := self visitForSharing: element in: top ] ]
 ]
 
-{ #category : 'private' }
+{ #category : 'private - footnotes' }
 HTML5ArticleCleaner >> findFootnotes [
-	"The elements in a footnote belong to it."
+	"The elements in a footnote belong to it, but no form does. Footnotes explain a text, so an element that the text starts with is none, whatever its name is."
 
+	| node hasText |
 	footnotes := IdentitySet new.
 	aroundFootnotes := IdentitySet new.
-	content elementsDo: [ :each |
-			(footnotes includes: each parent)
-				ifTrue: [ footnotes add: each ]
-				ifFalse: [
-						(attempt names isAboutFootnotes: each) ifTrue: [
-								| node |
-								footnotes add: each.
-								node := each parent.
-								[ node isNil or: [ aroundFootnotes includes: node ] ] whileFalse: [
-										aroundFootnotes add: node.
-										node := node parent ] ] ] ]
+	hasText := false.
+	node := content nextNodeInside: content.
+	[ node isNil ] whileFalse: [
+			node isElement
+				ifTrue: [ self findFootnotesAt: node after: hasText ]
+				ifFalse: [ hasText := hasText or: [ node isBlank not ] ].
+			node := node nextNodeInside: content ]
+]
+
+{ #category : 'private - footnotes' }
+HTML5ArticleCleaner >> findFootnotesAt: anElement after: hasText [
+
+	| node |
+	(self isFormOrPart: anElement) ifTrue: [ ^ self ].
+	(footnotes includes: anElement parent) ifTrue: [
+			footnotes add: anElement.
+			^ self ].
+	(attempt names isAboutFootnotes: anElement) ifFalse: [ ^ self ].
+	(hasText or: [ (anElement isHTMLNamed: #aside) or: [ anElement isHTMLNamed: #footer ] ]) ifFalse: [ ^ self ].
+	footnotes add: anElement.
+	node := anElement parent.
+	[ node isNil or: [ aroundFootnotes includes: node ] ] whileFalse: [
+			aroundFootnotes add: node.
+			node := node parent ]
+]
+
+{ #category : 'private - footnotes' }
+HTML5ArticleCleaner >> isFormOrPart: anElement [
+
+	^ (anElement isHTMLNamed: #form) or: [ anElement isHTMLNamed: #fieldset ]
+]
+
+{ #category : 'private - footnotes' }
+HTML5ArticleCleaner >> isHeadOfFootnotes: aNode [
+	"Answer whether this is a heading, and the next element is a footnote or a list with footnotes."
+
+	| next |
+	(aNode isElement and: [ aNode isHTML and: [ #( h1 h2 h3 h4 h5 h6 ) includes: aNode name ] ]) ifFalse: [ ^ false ].
+	next := aNode nextSibling.
+	[ next isNotNil and: [ next isText and: [ next isBlank ] ] ] whileTrue: [ next := next nextSibling ].
+	(next isNotNil and: [ next isElement ]) ifFalse: [ ^ false ].
+	(aroundFootnotes includes: next) ifTrue: [ ^ #( ol ul dl ) includes: next name ].
+	^ footnotes includes: next
 ]
 
 { #category : 'private' }
 HTML5ArticleCleaner >> judge: aCollection [
-	"From the last to the first, so that an element is judged without what was left inside it. Footnotes stay, because the text has links to them."
+	"From the last to the first, so that an element is judged without what was left inside it."
 
 	attempt cleansByCounts ifFalse: [ ^ self ].
 	aCollection reverseDo: [ :each |
 			(footnotes includes: each) ifFalse: [
-				(HTML5ArticleSuspicion on: each weight: (attempt weightOf: each)) reason ifNotNil: [ :reason |
-					self drop: each because: reason ] ] ]
+					(HTML5ArticleSuspicion on: each weight: (attempt weightOf: each)) reason ifNotNil: [ :reason |
+						self dropButFootnotes: each because: reason ] ] ]
 ]
 
 { #category : 'private' }
 HTML5ArticleCleaner >> judgeNamed: anArray [
 
 	self judge: (content elementsNamedAnyOf: anArray)
+]
+
+{ #category : 'private - footnotes' }
+HTML5ArticleCleaner >> keepFootnotesOf: anElement because: aString [
+	"Leave all that is beside the footnotes and their heading. The elements around them count as footnotes from now on, so nothing looks at them again."
+
+	| waiting |
+	(self isFormOrPart: anElement) ifTrue: [ anElement rename: 'div' ].
+	waiting := OrderedCollection with: anElement.
+	[ waiting isEmpty ] whileFalse: [
+			| element |
+			element := waiting removeLast.
+			element childrenDo: [ :each |
+					(footnotes includes: each) ifFalse: [
+							(aroundFootnotes includes: each)
+								ifTrue: [ waiting addLast: each ]
+								ifFalse: [ (self isHeadOfFootnotes: each) ifFalse: [ self dropNode: each because: aString ] ] ] ].
+			footnotes add: element ]
 ]
 
 { #category : 'private' }
@@ -203,6 +273,8 @@ HTML5ArticleCleaner >> visitForSharing: anElement in: aTop [
 	((attempt names isAboutSharing: anElement) and: [ anElement measure fullLength < 500 ]) ifFalse: [
 		^ anElement nextElementInside: aTop ].
 	next := anElement nextElementAfterMyTreeInside: aTop.
-	self drop: anElement because: 'It is there to share the page.'.
+	(aroundFootnotes includes: anElement)
+		ifTrue: [ self dropButFootnotes: anElement because: 'It is there to share the page.' ]
+		ifFalse: [ self drop: anElement because: 'It is there to share the page.' ].
 	^ next
 ]

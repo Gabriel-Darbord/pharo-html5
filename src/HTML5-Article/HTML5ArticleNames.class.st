@@ -13,6 +13,8 @@ names weightOf: (HTML5ArticleElement copyOf: text). ""25""
 
 A word counts wherever it is in the name, and capital letters do not matter. The words are in the protocol `words`. They are those of Readability and the ones for footnotes, and all are English: a page with names in another language is judged by its text.
 
+For footnotes I read the whole name, because an element with an article can say that it has some: `footnotes` and `post-footnotes` are footnotes, and `has-footnotes` is not.
+
 I remember the answer for each name, because a page uses the same ones again and again.
 "
 Class {
@@ -65,9 +67,24 @@ HTML5ArticleNames >> does: aString haveAnyOf: anArray [
 ]
 
 { #category : 'words' }
+HTML5ArticleNames >> footnoteBoxWords [
+	"What can come after the word for a footnote in the name of an element that has nothing else in it."
+
+	^ #( 'area' 'block' 'body' 'box' 'container' 'content' 'contents' 'definition' 'definitions' 'entry' 'group' 'holder' 'inner'
+	     'item' 'items' 'list' 'note' 'notes' 'section' 'text' 'wrap' 'wrapper' )
+]
+
+{ #category : 'words' }
+HTML5ArticleNames >> footnoteOwnerWords [
+	"One of these before the word for a footnote says that the element has more than footnotes, or none."
+
+	^ #( 'and' 'enable' 'has' 'have' 'hide' 'no' 'or' 'show' 'support' 'supports' 'with' 'without' )
+]
+
+{ #category : 'words' }
 HTML5ArticleNames >> footnoteWords [
 
-	^ #( 'footnote' 'endnote' )
+	^ #( 'footnote' 'footnotes' 'endnote' 'endnotes' )
 ]
 
 { #category : 'words' }
@@ -105,7 +122,7 @@ HTML5ArticleNames >> isAboutAuthor: anElement [
 
 { #category : 'testing' }
 HTML5ArticleNames >> isAboutFootnotes: anElement [
-	"Answer whether the element says that it has a footnote or more. A link to one has such a name too, but it is no block."
+	"Answer whether the element says that it is a footnote or a list of them. A link to one has such a name too, but it is no block."
 
 	(anElement isHTML and: [ #( aside div footer section ol ul dl li p table ) includes: anElement name ]) ifFalse: [ ^ false ].
 	^ #( 'role' 'class' 'id' 'epub:type' ) anySatisfy: [ :each |
@@ -122,7 +139,22 @@ HTML5ArticleNames >> isAboutSharing: anElement [
 { #category : 'private' }
 HTML5ArticleNames >> isFootnoteName: aString [
 
-	^ footnotes at: aString ifAbsentPut: [ self does: aString haveAnyOf: self footnoteWords ]
+	^ footnotes at: aString ifAbsentPut: [
+			  (aString includesSubstring: 'note' caseSensitive: false) and: [
+				  aString substrings anySatisfy: [ :each | self isFootnoteWord: each ] ] ]
+]
+
+{ #category : 'private' }
+HTML5ArticleNames >> isFootnoteWord: aString [
+	"`footnotes`, `post-footnotes` and `FootnoteList` are names of footnotes. `has-footnotes`, `text-and-footnotes` and `footnotes-enabled` are names of something else."
+
+	| parts index |
+	parts := self partsOf: aString.
+	index := parts findFirst: [ :each | self footnoteWords includes: each ].
+	index = 0 ifTrue: [ ^ false ].
+	((parts first: index - 1) includesAny: self footnoteOwnerWords) ifTrue: [ ^ false ].
+	^ (parts allButFirst: index) allSatisfy: [ :each |
+		  each size = 1 or: [ (self footnoteBoxWords includes: each) or: [ each anySatisfy: [ :character | character isDigit ] ] ] ]
 ]
 
 { #category : 'private' }
@@ -164,6 +196,21 @@ HTML5ArticleNames >> isUnlikely: anElement [
 HTML5ArticleNames >> isUnlikelyName: aString [
 
 	^ unlikely at: aString ifAbsentPut: [ self does: aString haveAnyOf: self unlikelyWords ]
+]
+
+{ #category : 'private' }
+HTML5ArticleNames >> partsOf: aString [
+	"Answer the words of a name in small letters. A capital letter after a small one starts a word."
+
+	| wasSmall |
+	wasSmall := false.
+	^ (String streamContents: [ :stream |
+			   aString do: [ :each |
+					   (wasSmall and: [ each isUppercase ]) ifTrue: [ stream space ].
+					   wasSmall := each isLowercase.
+					   stream nextPut: (each isAlphaNumeric
+							    ifTrue: [ each asLowercase ]
+							    ifFalse: [ Character space ]) ] ]) substrings
 ]
 
 { #category : 'words' }

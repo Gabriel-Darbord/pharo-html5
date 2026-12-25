@@ -14,11 +14,13 @@ HTML5ArticleMeasureTest >> assertRightIn: anElement [
 	"Count again, in the simple and slow way."
 
 	anElement elementsDo: [ :each |
-			| measure text |
+			| measure text line |
 			measure := each measure.
 			text := each text.
+			line := HTML5ArticleText oneLine: text.
 			self assert: measure fullLength equals: text size.
-			self assert: measure textLength equals: (HTML5ArticleText oneLine: text) size.
+			self assert: measure textLength equals: line size.
+			self assert: measure shortText equals: (line size > 20 ifFalse: [ line ]).
 			self assert: measure trimmedLength equals: (text trimBoth: [ :char | HTML5ArticleText isSpace: char ]) size.
 			self assert: measure plainCommas equals: (text occurrencesOf: $,).
 			self assert: measure paragraphs equals: (each elementsNamed: 'p') size.

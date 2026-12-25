@@ -16,6 +16,19 @@ HTML5ArticleNamesTest >> element: aString [
 ]
 
 { #category : 'tests' }
+HTML5ArticleNamesTest >> testFootnotes [
+
+	#( '<ol class=footnotes>' '<div class="x post-footnotes y">' '<p class=MsoFootnoteText>' '<section role=doc-endnotes>'
+	   '<aside epub:type=footnote>' '<li id=footnote-1>' '<li id="footnote_a">' '<div class=footnotes__list>'
+	   '<div class=easy-footnotes-wrapper>' '<div class="has-footnotes footnotes">' ) do: [ :each |
+		self assert: each -> (HTML5ArticleNames new isAboutFootnotes: (self element: each)) equals: each -> true ].
+	#( '<div>' '<div class=notes>' '<div class=has-footnotes>' '<div id=text-and-footnotes>' '<div class=hasFootnotes>'
+	   '<div class=footnotes-enabled>' '<div class="no-footnotes">' '<p class=footnote-ref>' '<div class=footnoted>'
+	   '<div class=weekendnotes>' '<a class=footnote>' '<div title=footnotes>' ) do: [ :each |
+		self assert: each -> (HTML5ArticleNames new isAboutFootnotes: (self element: each)) equals: each -> false ]
+]
+
+{ #category : 'tests' }
 HTML5ArticleNamesTest >> testHidden [
 
 	#( '<p hidden>' '<p hidden=x>' '<p style=display:none>' '<p style="color:red;DISPLAY: None !important">'

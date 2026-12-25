@@ -10,10 +10,11 @@ measure addText: (HTML5ArticleText with: '  One,  two ').
 measure textLength. ""8""
 measure fullLength. ""12""
 measure commas. ""1""
+measure shortText. ""'One, two'""
 measure isBlank. ""false""
 ```
 
-`textLength` is that of the text with no space at its ends and with one character for each other run of white space.
+`textLength` is that of the text with no space at its ends and with one character for each other run of white space. `shortText` is this text itself, or nil when it is longer than 20 characters.
 "
 Class {
 	#name : 'HTML5ArticleMeasure',
@@ -41,12 +42,19 @@ Class {
 		'videos',
 		'otherEmbeds',
 		'hasBlock',
-		'isPhrasing'
+		'isPhrasing',
+		'shortText'
 	],
 	#category : 'HTML5-Article-Tree',
 	#package : 'HTML5-Article',
 	#tag : 'Tree'
 }
+
+{ #category : 'constants' }
+HTML5ArticleMeasure class >> longestShortText [
+
+	^ 20
+]
 
 { #category : 'adding' }
 HTML5ArticleMeasure >> addElement: anElement [
@@ -58,7 +66,7 @@ HTML5ArticleMeasure >> addElement: anElement [
 	length := inner textLength.
 	self
 		addSumsOf: inner;
-		addLength: length between: inner spaceBefore and: inner spaceAfter.
+		addLengthOf: inner.
 	kind countIn: self.
 	kind isLink ifTrue: [ linkLength := linkLength + (length * anElement linkWeight) ].
 	kind isHeading ifTrue: [ headingLength := headingLength + length ].
@@ -75,19 +83,35 @@ HTML5ArticleMeasure >> addElement: anElement [
 ]
 
 { #category : 'private' }
-HTML5ArticleMeasure >> addLength: aLength between: before and: after [
-	"The white space at the end of what I have, and that at the start of what comes, are one run."
+HTML5ArticleMeasure >> addLengthOf: aPart [
+	"The part is a text or a measure. The white space at the end of what I have, and that at the start of what comes, are one run."
 
-	aLength = 0 ifTrue: [
+	| space |
+	space := spaceAfter + aPart spaceBefore.
+	aPart textLength = 0 ifTrue: [
 			textLength = 0
-				ifTrue: [ spaceBefore := spaceBefore + before ]
-				ifFalse: [ spaceAfter := spaceAfter + before ].
+				ifTrue: [ spaceBefore := spaceBefore + aPart spaceBefore ]
+				ifFalse: [ spaceAfter := space ].
 			^ self ].
 	textLength = 0
-		ifTrue: [ spaceBefore := spaceBefore + before ]
-		ifFalse: [ textLength := textLength + (spaceAfter + before min: 1) ].
-	textLength := textLength + aLength.
-	spaceAfter := after
+		ifTrue: [ spaceBefore := spaceBefore + aPart spaceBefore ]
+		ifFalse: [ textLength := textLength + (space min: 1) ].
+	textLength := textLength + aPart textLength.
+	spaceAfter := aPart spaceAfter.
+	self addShortTextOf: aPart after: space
+]
+
+{ #category : 'private' }
+HTML5ArticleMeasure >> addShortTextOf: aPart after: aNumber [
+	"The number is that of the white space between what I have and the part."
+
+	textLength > self class longestShortText ifTrue: [ ^ shortText := nil ].
+	shortText := shortText isEmpty
+		             ifTrue: [ aPart shortText ]
+		             ifFalse: [
+				             (aNumber > 0
+					              ifTrue: [ shortText , ' ' ]
+					              ifFalse: [ shortText ]) , aPart shortText ]
 ]
 
 { #category : 'private' }
@@ -121,7 +145,7 @@ HTML5ArticleMeasure >> addText: aText [
 	fullLength := fullLength + aText data size.
 	commas := commas + aText commas.
 	plainCommas := plainCommas + aText plainCommas.
-	self addLength: aText textLength between: aText spaceBefore and: aText spaceAfter
+	self addLengthOf: aText
 ]
 
 { #category : 'accessing' }
@@ -237,6 +261,7 @@ HTML5ArticleMeasure >> initialize [
 	linkLength := headingLength := listLength := textualLength := 0.
 	paragraphs := images := pictures := items := inputs := breaks := 0.
 	tables := tableHeads := dataTables := videos := otherEmbeds := 0.
+	shortText := ''.
 	hasBlock := false.
 	isPhrasing := true
 ]
@@ -310,6 +335,13 @@ HTML5ArticleMeasure >> plainCommas [
 	"Answer the number of commas of ASCII."
 
 	^ plainCommas
+]
+
+{ #category : 'accessing' }
+HTML5ArticleMeasure >> shortText [
+	"Answer the text on one line, or nil when it is long. Elements deep in each other can have the same few words, and to read them again for each one would take long."
+
+	^ shortText
 ]
 
 { #category : 'accessing' }

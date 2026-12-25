@@ -156,6 +156,13 @@ HTML5ArticleText >> plainCommas [
 ]
 
 { #category : 'accessing' }
+HTML5ArticleText >> shortText [
+	"Answer my characters on one line. An `HTML5ArticleMeasure` asks for them when they are few."
+
+	^ self class oneLine: self data
+]
+
+{ #category : 'accessing' }
 HTML5ArticleText >> spaceAfter [
 
 	textLength ifNil: [ self count ].

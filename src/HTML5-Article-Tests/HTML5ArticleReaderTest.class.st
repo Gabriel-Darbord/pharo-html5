@@ -162,6 +162,28 @@ HTML5ArticleReaderTest >> testKeepsFootnotes [
 ]
 
 { #category : 'tests - cleaning' }
+HTML5ArticleReaderTest >> testKeepsOnlyFootnotes [
+	"What is beside the footnotes goes, wherever it is. Their heading stays."
+
+	self
+		assert:
+			'<footer><p>Copyright 2026 The News.</p><ul><li><a href=/>Home</a><li><a href=/about>About us</a></ul><ol class=footnotes><li id=n1>The note.</ol></footer>'
+		becomes: '<footer><ol><li id="n1">The note.</li></ol></footer>';
+		assert:
+			'<footer>Us<div><p>And you</p><h3>About us</h3><p>Us</p><h3>Notes</h3> <ol class=footnotes><li id=n1>The note.</ol><p>More</p></div></footer>'
+		becomes: '<footer><div><h3>Notes</h3><ol><li id="n1">The note.</li></ol></div></footer>';
+		assert: '<aside><aside>More to read</aside><section class=endnotes><p>One</p></section><footer>Us</footer></aside>'
+		becomes: '<aside><section><p>One</p></section></aside>';
+		assert:
+			'<div><a href=/>Home</a> <a href=/shop>Our shop</a><ol class=footnotes><li id=n1><a href=/book>A book about it</a></ol></div>'
+		becomes: '<div><ol><li id="n1"><a href="https://example.org/book">A book about it</a></li></ol></div>';
+		assert: '<form><input><input>Search<ol class=footnotes><li id=n1>The note.</ol></form>'
+		becomes: '<div><ol><li id="n1">The note.</li></ol></div>';
+		assert: '<div class=share><a href=/send>Send</a><ol class=footnotes><li id=n1>The note.</ol></div>'
+		becomes: '<div><ol><li id="n1">The note.</li></ol></div>'
+]
+
+{ #category : 'tests - cleaning' }
 HTML5ArticleReaderTest >> testKeepsPartsOfText [
 
 	self
@@ -316,6 +338,25 @@ HTML5ArticleReaderTest >> testLooserRules [
 	self assert: explanation rules equals: 'Too little was found, so names did not exclude an element.'
 ]
 
+{ #category : 'tests - cleaning' }
+HTML5ArticleReaderTest >> testNamesWithFootnotes [
+	"An element that has the text and says something about footnotes is cleaned as any other."
+
+	| beside |
+	beside := '<aside><p>Buy our book now</p></aside><div><a href=/>One</a> <a href=/b>Two</a></div><form><p>Your address<input></form><footer>Copyright</footer>'.
+	#( '<div class=post>' '<div class="post has-footnotes">' '<div id=text-and-footnotes>' '<section class=footnotes-enabled>'
+	   '<div class="post footnotes">' ) do: [ :each |
+			| article |
+			article := reader read: (HTML5Parser parse: each , self words , beside , self words).
+			self assert: each -> article content text equals: each -> (self contentOf: '') text ].
+	self
+		assert: '<section class=has-footnotes><p>One, two and three.</p>' , beside , '</section>'
+		becomes: '<section><p>One, two and three.</p></section>'.
+	self
+		assert: '<div class=footnotes><p>The note.</p><form><p>Your address<input></form></div>'
+		becomes: '<div><p>The note.</p></div>'
+]
+
 { #category : 'tests - finding' }
 HTML5ArticleReaderTest >> testNoArticle [
 
@@ -421,11 +462,21 @@ HTML5ArticleReaderTest >> testVideos [
 
 { #category : 'tests - videos' }
 HTML5ArticleReaderTest >> testVideosInObjects [
+	"The film of an object is in `data` or in one of two `param` elements. The other ones do not count."
 
-	self assertKept: '<object><param name="movie" value="https://youtube.com/v/x"><embed src="https://youtube.com/v/x"></object>'.
 	self
-		assert: '<object data=/x><embed src=https://youtube.com/v/x></object>' becomes: '';
-		assert: '<object><embed src=https://ads.example/x></object>' becomes: ''
+		assertKept: '<object><param name="movie" value="https://youtube.com/v/x"><embed src="https://youtube.com/v/x"></object>';
+		assertKept: '<object><param name="Movie" value="https://youtube.com/v/x"></object>';
+		assertKept: '<object><param name="src" value="https://youtube.com/v/x"></object>';
+		assertKept: '<object><param name="movie" value=""><embed src="https://youtube.com/v/x"></object>'.
+	#( '<object data=/x><embed src=https://youtube.com/v/x></object>' '<object><embed src=https://ads.example/x></object>'
+	   '<object><param name=x value=https://youtube.com/v/x></object>'
+	   '<object><param name=x value=https://youtube.com/v/x><param name=movie value=https://evil.example/x.swf></object>'
+	   '<object><param name=src value=https://youtube.com/v/x><param name=movie value=https://evil.example/x.swf></object>'
+	   '<object title=https://youtube.com/v/x><param name=movie value=https://evil.example/x.swf></object>'
+	   '<object><param name=movie value=https://evil.example/x.swf><embed src=https://youtube.com/v/x></object>'
+	   '<object data=https://youtube.com/v/x><param name=movie value=https://evil.example/x.swf></object>' ) do: [ :each |
+		self assert: each -> (self contentOf: each) html equals: each -> (self contentOf: '') html ]
 ]
 
 { #category : 'tests - videos' }

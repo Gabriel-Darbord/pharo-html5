@@ -53,13 +53,14 @@ HTML5ArticleReader >> address: aString [
 
 { #category : 'testing' }
 HTML5ArticleReader >> allowsVideo: anElement [
-	"Answer whether the element shows something from an allowed host. Some pages keep the address in another attribute until a script needs it, so the others count when the element has no address of its own. An old object has it in an element inside."
+	"Answer whether the element shows something from an allowed host. Some pages keep the address in another attribute until a script needs it, so the others count when the element has no address of its own. An old object can also have it in an embed inside."
 
-	(self ownAddressOf: anElement) ifNotNil: [ :value | ^ self isVideoAddress: value ].
+	| addresses |
+	addresses := self ownAddressesOf: anElement.
+	addresses ifNotEmpty: [ ^ addresses allSatisfy: [ :each | self isVideoAddress: each ] ].
 	anElement attributesDo: [ :each | (self isVideoAddress: each value) ifTrue: [ ^ true ] ].
 	^ (anElement isHTMLNamed: #object) and: [
-			  anElement childElements anySatisfy: [ :each |
-				  ((each isHTMLNamed: #param) or: [ each isHTMLNamed: #embed ]) and: [ self allowsVideo: each ] ] ]
+		  anElement childElements anySatisfy: [ :each | (each isHTMLNamed: #embed) and: [ self allowsVideo: each ] ] ]
 ]
 
 { #category : 'private' }
@@ -97,6 +98,13 @@ HTML5ArticleReader >> initialize [
 	leastLength := 500.
 	keptClasses := #(  ).
 	videoHosts := self class usualVideoHosts
+]
+
+{ #category : 'private' }
+HTML5ArticleReader >> isEmptyAddress: aString [
+	"The page `about:blank` is empty, and stands for the one that a script brings."
+
+	^ #( '' 'about:blank' ) includes: (HTML5Characters lowercase: aString trimBoth)
 ]
 
 { #category : 'reading' }
@@ -137,17 +145,26 @@ HTML5ArticleReader >> leastLength: aNumber [
 ]
 
 { #category : 'private' }
-HTML5ArticleReader >> ownAddressOf: anElement [
-	"Answer the address of what the element shows, or nil. The page `about:blank` is empty, and stands for the one that a script brings."
+HTML5ArticleReader >> namesFilm: anElement [
 
-	| value |
-	value := anElement attributeAt: ((anElement isHTMLNamed: #object)
-			          ifTrue: [ 'data' ]
-			          ifFalse: [ 'src' ]).
-	value ifNil: [ ^ nil ].
-	^ (#( '' 'about:blank' ) includes: (HTML5Characters lowercase: value trimBoth))
-		  ifTrue: [ nil ]
-		  ifFalse: [ value ]
+	| name |
+	(anElement isHTMLNamed: #param) ifFalse: [ ^ false ].
+	name := anElement attributeAt: 'name'.
+	^ name isNotNil and: [ #( 'movie' 'src' ) includes: (HTML5Characters lowercase: name trimBoth) ]
+]
+
+{ #category : 'private' }
+HTML5ArticleReader >> ownAddressesOf: anElement [
+	"Answer the addresses of what the element shows. An object can name its film twice: in `data`, and in a `param`."
+
+	| values |
+	values := OrderedCollection new.
+	(anElement isHTMLNamed: #object)
+		ifTrue: [
+				values addLast: (anElement attributeAt: 'data').
+				anElement childElements do: [ :each | (self namesFilm: each) ifTrue: [ values addLast: (each attributeAt: 'value') ] ] ]
+		ifFalse: [ values addLast: (anElement attributeAt: 'src') ].
+	^ values reject: [ :each | each isNil or: [ self isEmptyAddress: each ] ]
 ]
 
 { #category : 'reading' }
