@@ -145,15 +145,6 @@ HTML5ArticleReader >> leastLength: aNumber [
 ]
 
 { #category : 'private' }
-HTML5ArticleReader >> namesFilm: anElement [
-
-	| name |
-	(anElement isHTMLNamed: #param) ifFalse: [ ^ false ].
-	name := anElement attributeAt: 'name'.
-	^ name isNotNil and: [ #( 'movie' 'src' ) includes: (HTML5Characters lowercase: name trimBoth) ]
-]
-
-{ #category : 'private' }
 HTML5ArticleReader >> ownAddressesOf: anElement [
 	"Answer the addresses of what the element shows. An object can name its film twice: in `data`, and in a `param`."
 
@@ -162,7 +153,7 @@ HTML5ArticleReader >> ownAddressesOf: anElement [
 	(anElement isHTMLNamed: #object)
 		ifTrue: [
 				values addLast: (anElement attributeAt: 'data').
-				anElement childElements do: [ :each | (self namesFilm: each) ifTrue: [ values addLast: (each attributeAt: 'value') ] ] ]
+				anElement childElements do: [ :each | each namesFilm ifTrue: [ values addLast: (each attributeAt: 'value') ] ] ]
 		ifFalse: [ values addLast: (anElement attributeAt: 'src') ].
 	^ values reject: [ :each | each isNil or: [ self isEmptyAddress: each ] ]
 ]

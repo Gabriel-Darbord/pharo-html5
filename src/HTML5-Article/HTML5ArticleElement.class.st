@@ -327,6 +327,16 @@ HTML5ArticleElement >> name: aString namespace: aSymbol attributes: anHTML5Attri
 	kind := HTML5ArticleKind named: (aSymbol == #html ifTrue: [ aString ])
 ]
 
+{ #category : 'testing' }
+HTML5ArticleElement >> namesFilm [
+	"Answer whether I am the `param` with the address of what an old object shows."
+
+	| parameter |
+	(self isHTMLNamed: #param) ifFalse: [ ^ false ].
+	parameter := self attributeAt: 'name'.
+	^ parameter isNotNil and: [ #( 'movie' 'src' ) includes: (HTML5Characters lowercase: parameter trimBoth) ]
+]
+
 { #category : 'enumerating' }
 HTML5ArticleElement >> nextElementAfterMyTreeInside: aNode [
 	"Answer the element after me and after all that is in me, or nil."
@@ -405,6 +415,19 @@ HTML5ArticleElement >> score [
 HTML5ArticleElement >> score: aNumber [
 
 	score := aNumber
+]
+
+{ #category : 'changing' }
+HTML5ArticleElement >> takeAttributesOf: aCollection [
+	"The collection has the elements around me, from the nearest one on. For a name that more than one of us has, the last one wins."
+
+	| all |
+	aCollection isEmpty ifTrue: [ ^ self ].
+	all := OrderedDictionary new.
+	self attributesDo: [ :each | all at: each name put: each ].
+	aCollection do: [ :element | element attributesDo: [ :each | all at: each name put: each ] ].
+	attributes := HTML5Attributes new.
+	all do: [ :each | attributes add: each ]
 ]
 
 { #category : 'private' }

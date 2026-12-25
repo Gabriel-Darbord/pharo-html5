@@ -60,11 +60,14 @@ HTML5ArticleReaderTest >> testAddresses [
 
 { #category : 'tests - repairing' }
 HTML5ArticleReaderTest >> testAddressesOfVideos [
+	"An old object can have the address of its video in a `param`."
 
 	self
 		assert: '<iframe src=//youtube.com/embed/x></iframe>' becomes: '<iframe src="https://youtube.com/embed/x"></iframe>';
 		assert: '<embed src=//youtube.com/v/x>' becomes: '<embed src="https://youtube.com/v/x">';
-		assert: '<object data=//youtube.com/v/x></object>' becomes: '<object data="https://youtube.com/v/x"></object>'
+		assert: '<object data=//youtube.com/v/x></object>' becomes: '<object data="https://youtube.com/v/x"></object>';
+		assert: '<object><param name=Movie value=//youtube.com/v/x><param name=title value=//x></object>'
+		becomes: '<object><param name="Movie" value="https://youtube.com/v/x"><param name="title" value="//x"></object>'
 ]
 
 { #category : 'tests - finding' }
@@ -74,6 +77,15 @@ HTML5ArticleReaderTest >> testArticleIsTable [
 	page := HTML5Parser parse: '<table><tr><th>Name<th>Words<tr><td>A<td>' , self words , '<tr><td>B<td>' , self words , '</table>'.
 	self assert: ((reader read: page) content elementsNamed: 'th') size equals: 2.
 	self assert: (reader read: page) content firstChild name equals: 'table'
+]
+
+{ #category : 'tests - leaving' }
+HTML5ArticleReaderTest >> testAttributesOfBoxes [
+	"Of boxes with only one box in each, one stays, with the attributes of all. The first one wins."
+
+	self
+		assert: '<div id=a title=one><div lang=fr title=two dir=ltr><div id=c dir=rtl><p>One</p><p>Two</p></div></div></div>'
+		becomes: '<div id="a" dir="ltr" lang="fr" title="one"><p>One</p><p>Two</p></div>'
 ]
 
 { #category : 'tests - repairing' }
@@ -435,6 +447,18 @@ HTML5ArticleReaderTest >> testTextWithoutSpaces [
 		           read: page.
 	self assert: article text lines size equals: 8.
 	self assert: article text lines first equals: line , line
+]
+
+{ #category : 'tests - leaving' }
+HTML5ArticleReaderTest >> testTitleInHeading [
+	"A heading that repeats the title leaves, also from inside a heading with more words. That one stays, as an `h2`."
+
+	| page |
+	page := HTML5Parser parse: '<title>Bees in the garden</title><article>' , self words
+		        , '<h1>Our long news of today about<div><h2>Bees in the garden</h2></div></h1>' , self words , '</article>'.
+	self
+		assert: (((reader read: page) content elementsNamed: #h2) collect: [ :each | each html ]) asArray
+		equals: #( '<h2>Our long news of today about</h2>' )
 ]
 
 { #category : 'tests - videos' }

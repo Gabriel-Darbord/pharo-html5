@@ -23,7 +23,7 @@ Class {
 		'scored',
 		'looksForTitle',
 		'visibility',
-		'comparedHeadings'
+		'comparedAround'
 	],
 	#category : 'HTML5-Article-Steps',
 	#package : 'HTML5-Article',
@@ -50,7 +50,7 @@ HTML5ArticleSifter >> initialize [
 	super initialize.
 	visibility := HTML5ArticleVisibility new.
 	scored := OrderedCollection new.
-	comparedHeadings := IdentitySet new.
+	comparedAround := IdentityDictionary new.
 	looksForTitle := true
 ]
 
@@ -84,15 +84,18 @@ HTML5ArticleSifter >> makeParagraphFrom: aNode in: aDiv [
 ]
 
 { #category : 'private - leaving' }
-HTML5ArticleSifter >> noteComparedFrom: aHeading [
-	"The headings inside this one that have all of its text need no look. So the text of headings deep in each other is not read for each of them."
+HTML5ArticleSifter >> mostHeadingsAround [
+	"The text of a heading is a part of that of each heading around it. With a limit it is read only so many times. No page needs headings that deep in each other."
 
-	| length element |
-	length := aHeading measure textLength.
-	element := aHeading.
-	[ element isNil ] whileFalse: [
-			(self isTopHeading: element) ifTrue: [ comparedHeadings add: element ].
-			element := element childElements detect: [ :each | each measure textLength = length ] ifNone: [ nil ] ]
+	^ 5
+]
+
+{ #category : 'private - leaving' }
+HTML5ArticleSifter >> noteCompared: aHeading [
+	"Count for each heading in this one how many headings around it were compared with the title."
+
+	aHeading elementsDo: [ :each |
+		(self isTopHeading: each) ifTrue: [ comparedAround at: each put: (comparedAround at: each ifAbsent: [ 0 ]) + 1 ] ]
 ]
 
 { #category : 'private - leaving' }
@@ -117,9 +120,9 @@ HTML5ArticleSifter >> repeatsTitle: anElement [
 	looksForTitle ifFalse: [ ^ false ].
 	(self isTopHeading: anElement) ifFalse: [ ^ false ].
 	(anElement measure textLength between: 1 and: attempt title size * 4) ifFalse: [ ^ false ].
-	(comparedHeadings includes: anElement) ifTrue: [ ^ false ].
+	(comparedAround at: anElement ifAbsent: [ 0 ]) >= self mostHeadingsAround ifTrue: [ ^ false ].
 	(attempt titleWords areRepeatedIn: anElement text) ifFalse: [
-			self noteComparedFrom: anElement.
+			self noteCompared: anElement.
 			^ false ].
 	looksForTitle := false.
 	^ true

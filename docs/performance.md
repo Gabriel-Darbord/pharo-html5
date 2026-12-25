@@ -135,11 +135,14 @@ the page.
 | Rows of a table | 6 ms | 63 ms | 546 ms |
 | Items of a list | 2 ms | 15 ms | 184 ms |
 | Empty elements | 5 ms | 62 ms | 573 ms |
+| Elements `time` without a date | 2 ms | 27 ms | 199 ms |
+| Attributes of two `div`, one in the other | 2 ms | 7 ms | 93 ms |
 | Nested `div` | 5 ms | 59 ms | 480 ms |
 | Nested `div`, each with a text | 9 ms | 72 ms | 767 ms |
 | Nested `div` around a menu and a text | 2 ms | 15 ms | 156 ms |
 | Nested `div` around one word | 2 ms | 14 ms | 160 ms |
 | Nested `h1` and `div` around one word | 4 ms | 41 ms | 363 ms |
+| Nested `h1` and `div`, each with a letter, and as many words in the title | 5 ms | 57 ms | 514 ms |
 | Nested `aside` around footnotes | 2 ms | 17 ms | 192 ms |
 | Nested `div`, each with a link, around footnotes | 5 ms | 52 ms | 562 ms |
 | Nested `span` | 3 ms | 39 ms | 412 ms |

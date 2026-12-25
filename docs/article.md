@@ -274,8 +274,8 @@ The answers differ in these points:
 - A video stays only when its own address is on an allowed site. Another attribute
   counts only while the element has no address, or has `about:blank`. The address
   of an `object` is in `data` and in the `param` elements `movie` and `src`. When it
-  has more than one, all must be on allowed sites. The address of a video becomes
-  absolute.
+  has more than one, all must be on allowed sites. All these addresses become
+  absolute. An address in another attribute, such as `data-src`, stays as it is.
 - Footnotes in an aside or a footer stay.
 
 [Tests](testing.md#articles) says how the two are compared.

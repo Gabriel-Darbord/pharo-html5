@@ -98,7 +98,8 @@ HTML5ArticleFinisher >> completeAddresses [
 			#( 'src' 'poster' ) do: [ :name | self complete: name of: each ].
 			(each attributeAt: 'srcset') ifNotNil: [ :value | each attributeAt: 'srcset' put: (self absoluteSet: value) ] ].
 	(content elementsNamedAnyOf: #( iframe embed )) do: [ :each | self complete: 'src' of: each ].
-	(content elementsNamedAnyOf: #( object )) do: [ :each | self complete: 'data' of: each ]
+	(content elementsNamedAnyOf: #( object )) do: [ :each | self complete: 'data' of: each ].
+	(content elementsNamedAnyOf: #( param )) do: [ :each | each namesFilm ifTrue: [ self complete: 'value' of: each ] ]
 ]
 
 { #category : 'private - addresses' }
@@ -237,7 +238,7 @@ HTML5ArticleFinisher >> simplify: aBox [
 	[ (next := self onlyBoxIn: last) isNil ] whileFalse: [
 			boxes addFirst: last.
 			last := next ].
-	boxes do: [ :each | each attributes do: [ :attribute | last attributeAt: attribute name put: attribute value ] ].
+	last takeAttributesOf: boxes.
 	last == aBox ifFalse: [ aBox replaceWith: last ].
 	last isWithoutContent ifFalse: [ ^ last nextElementInside: content ].
 	next := last nextElementAfterMyTreeInside: content.

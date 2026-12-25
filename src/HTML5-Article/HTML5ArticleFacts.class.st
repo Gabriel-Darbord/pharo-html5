@@ -175,11 +175,14 @@ HTML5ArticleFacts >> published [
 HTML5ArticleFacts >> publishedInText [
 	"The first element that says it has the date of the article is the best. Without it, the first time in the page is taken."
 
-	| times |
-	times := document elementsSelect: [ :each | (each isHTMLNamed: #time) or: [ (each attributeAt: 'itemprop') = 'datePublished' ] ].
-	times := (times reject: [ :each | (each attributeAt: 'itemprop') = 'datePublished' or: [ each includesAttribute: 'pubdate' ] ])
-		         in: [ :others | (times difference: others) , others ].
-	times do: [ :each |
+	| sure others |
+	sure := OrderedCollection new.
+	others := OrderedCollection new.
+	document elementsDo: [ :each |
+			((each attributeAt: 'itemprop') = 'datePublished' or: [ (each isHTMLNamed: #time) and: [ each includesAttribute: 'pubdate' ] ])
+				ifTrue: [ sure addLast: each ]
+				ifFalse: [ (each isHTMLNamed: #time) ifTrue: [ others addLast: each ] ] ].
+	sure , others do: [ :each |
 			#( 'datetime' 'content' ) do: [ :name |
 				(each attributeAt: name) ifNotNil: [ :value | value trimBoth ifNotEmpty: [ :date | ^ date ] ] ] ].
 	^ nil
