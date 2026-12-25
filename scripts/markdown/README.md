@@ -1,0 +1,39 @@
+# There and back
+
+These scripts check the Markdown of `HTML5MarkdownWriter` with readers that others wrote.
+A page is written as Markdown, a reader makes HTML of it again, and the two pages must have the same tree.
+
+```sh
+npm ci --ignore-scripts
+node cases.mjs cache/cases.json 5000 1
+# In Pharo, HTML5MarkdownCases writes cache/written.json: see docs/testing.md.
+node compare.mjs cache/cases.json cache/written.json
+```
+
+`cases.mjs` takes the HTML of every example of the CommonMark specification 0.31.2, and makes random pages from a seed.
+The random pages have text that looks like Markdown on purpose, such as `1. a`, `*b*`, `# c` and `<d>`.
+
+The readers are commonmark.js 0.31.2 for CommonMark, and micromark with its extensions for the tables, the strikethrough and the task lists of GitHub.
+`package.json` and `package-lock.json` pin them.
+
+## What counts as the same
+
+parse5 reads both pages, the one that went in and the one that came back.
+Then these rules apply to both. They were written before the first comparison.
+
+1. Outside `pre` and `textarea`, white space of any length is one space.
+2. There is no space at the start and at the end of a block, and none next to a `br`.
+3. A space at the edge of an inline element is outside of it: `a<em> b</em>` is the same as `a <em>b</em>`. The same holds for a no-break space and a `br` at the edge of `em`, `strong` and `del`.
+4. A `br` at the end of a block is not there, as a browser shows nothing for it.
+5. White space in the attributes `alt` and `title` is one space, and none at their edges.
+6. The addresses in `href` and `src` are compared after the percent-encoding of commonmark.js.
+7. Text, and inline elements, that stand directly in the body are in a `p`. Markdown has no text outside a paragraph.
+8. The order of attributes does not count.
+
+Everything else counts: each element, each attribute, each character of the text, and whether an item of a list has a `p` in it.
+
+## Three kinds of Markdown
+
+- With `keepAllHTML`, the trees must be the same. What the writer reports as lost is counted, and only comments and scripts in the middle of a text can be.
+- With the default and with `keepNoHTML`, some elements change on purpose. There, all words of the page must come back in the same order, and all addresses of links and images.
+- Three writers with a fault on purpose: one forgets a backslash, one ends a list too early, and one makes a fence too short. The comparison must find each of them.
