@@ -58,6 +58,15 @@ HTML5ArticleReaderTest >> testAddresses [
 	self assertKept: '<p>See <a href="../b">this page</a> of the site.</p>'
 ]
 
+{ #category : 'tests - repairing' }
+HTML5ArticleReaderTest >> testAddressesOfVideos [
+
+	self
+		assert: '<iframe src=//youtube.com/embed/x></iframe>' becomes: '<iframe src="https://youtube.com/embed/x"></iframe>';
+		assert: '<embed src=//youtube.com/v/x>' becomes: '<embed src="https://youtube.com/v/x">';
+		assert: '<object data=//youtube.com/v/x></object>' becomes: '<object data="https://youtube.com/v/x"></object>'
+]
+
 { #category : 'tests - finding' }
 HTML5ArticleReaderTest >> testArticleIsTable [
 
@@ -109,6 +118,15 @@ HTML5ArticleReaderTest >> testDocumentMessages [
 ]
 
 { #category : 'tests - finding' }
+HTML5ArticleReaderTest >> testJoinsFootnotes [
+
+	| page |
+	page := HTML5Parser parse: '<main><div>' , self words , self words
+		        , '</div><aside role=doc-endnotes><p>One note</p></aside><aside><p>One advertisement</p></aside></main>'.
+	self assert: (reader read: page) text lines last equals: 'One note'
+]
+
+{ #category : 'tests - finding' }
 HTML5ArticleReaderTest >> testJoinsNeighbours [
 	"Some sites put each part of the text into an element of its own."
 
@@ -124,6 +142,23 @@ HTML5ArticleReaderTest >> testJoinsNeighbours [
 HTML5ArticleReaderTest >> testKeepsFigures [
 
 	self assertKept: '<figure><img src="https://example.org/a.png" alt="A cat"><figcaption>A cat</figcaption></figure>'
+]
+
+{ #category : 'tests - cleaning' }
+HTML5ArticleReaderTest >> testKeepsFootnotes [
+	"The text has links to them, wherever the page puts them."
+
+	self
+		assertKept: '<p>One<a href="#n1">1</a></p><aside id="n1" role="doc-footnote"><p>The note.</p></aside>';
+		assert: '<aside class=footnote-list><aside id=n1><p>The note.</p></aside></aside>'
+		becomes: '<aside><aside id="n1"><p>The note.</p></aside></aside>';
+		assert: '<footer class="footer footnotes"><ol><li id=n1>The note.</ol></footer>'
+		becomes: '<footer><ol><li id="n1">The note.</li></ol></footer>';
+		assert: '<footer><div class=footnotes><ol><li id=n1>The note.</ol></div></footer>'
+		becomes: '<footer><div><ol><li id="n1">The note.</li></ol></div></footer>';
+		assert: '<div class=footnotes><p id=n1><a href=https://example.org/book>A book</a></p></div>'
+		becomes: '<div><p id="n1"><a href="https://example.org/book">A book</a></p></div>';
+		assert: '<aside>More to read<a class=footnote-ref href=#n1>1</a></aside><footer>Us</footer>' becomes: ''
 ]
 
 { #category : 'tests - cleaning' }
@@ -260,6 +295,16 @@ HTML5ArticleReaderTest >> testLinksToScripts [
 	self assert: '<p>Do <a href=" JavaScript:go()">this</a> or that.</p>' becomes: '<p>Do this or that.</p>'
 ]
 
+{ #category : 'tests - repairing' }
+HTML5ArticleReaderTest >> testLinksWithHiddenScripts [
+	"A browser takes no notice of line breaks and tabs in an address, nor of control characters before it."
+
+	#( 'java&#10;script:go()' 'java&#9;script:go()' '&#1; JAVASCRIPT:go()' ' javascript&#13;:go()' ) do: [ :each |
+		self assert: '<p>Go <a href="' , each , '">there</a>.</p>' becomes: '<p>Go there.</p>' ].
+	reader address: nil.
+	self assert: '<p>Go <a href="java&#10;script:go()">there</a>.</p>' becomes: '<p>Go there.</p>'
+]
+
 { #category : 'tests - finding' }
 HTML5ArticleReaderTest >> testLooserRules [
 	"The only text of the page has the class of a sidebar."
@@ -310,6 +355,17 @@ HTML5ArticleReaderTest >> testRemovesLooks [
 	self
 		assert: '<p align=center style="color: red" class=x>Text</p>' becomes: '<p>Text</p>';
 		assert: '<p><font color=red>Text</font></p>' becomes: '<p><span color="red">Text</span></p>'
+]
+
+{ #category : 'tests - finding' }
+HTML5ArticleReaderTest >> testSummaryIsTheFirstParagraphWithText [
+
+	| article |
+	article := reader read:
+		           (HTML5Parser parse:
+			            '<article><p><img src=a.png></p><p>Some words here, and more words.</p>' , self words , '</article>').
+	self assert: article summary equals: 'Some words here, and more words.'.
+	self assert: article picture equals: 'https://example.org/a/a.png'
 ]
 
 { #category : 'tests - finding' }
@@ -364,12 +420,24 @@ HTML5ArticleReaderTest >> testVideos [
 ]
 
 { #category : 'tests - videos' }
+HTML5ArticleReaderTest >> testVideosInObjects [
+
+	self assertKept: '<object><param name="movie" value="https://youtube.com/v/x"><embed src="https://youtube.com/v/x"></object>'.
+	self
+		assert: '<object data=/x><embed src=https://youtube.com/v/x></object>' becomes: '';
+		assert: '<object><embed src=https://ads.example/x></object>' becomes: ''
+]
+
+{ #category : 'tests - videos' }
 HTML5ArticleReaderTest >> testVideosInOtherAttributes [
 	"What the page shows counts. Another attribute counts only when there is no address yet."
 
+	#( '<iframe src=https://ads.example/x data-x=https://youtube.com/x></iframe>'
+	   '<iframe src=/x title=https://www.youtube.com/x></iframe>' '<iframe src="javascript:go()" data-x=https://youtube.com/x></iframe>'
+	   '<object data=/x title=https://www.youtube.com/x></object>' ) do: [ :each | self assert: each becomes: '' ].
 	self
-		assert: '<iframe src=https://ads.example/x data-x=https://youtube.com/x></iframe>' becomes: '';
-		assertKept: '<iframe data-src="https://youtube.com/embed/x"></iframe>'
+		assertKept: '<iframe data-src="https://youtube.com/embed/x"></iframe>';
+		assertKept: '<iframe src="about:blank" data-src="https://youtube.com/embed/x"></iframe>'
 ]
 
 { #category : 'private' }

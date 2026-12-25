@@ -70,9 +70,12 @@ HTML5ArticleFactsTest >> testAuthorWithAddress [
 
 { #category : 'tests' }
 HTML5ArticleFactsTest >> testEntities [
-	"Some programs escape a text twice."
+	"Some programs escape a text twice. A name that they do not write can be what the text is about."
 
-	self assert: (self factsOf: '<meta name=author content="A &amp;amp; B">') author equals: 'A & B'
+	self assert: (self factsOf: '<meta name=author content="A &amp;amp; B &amp;#38; C">') author equals: 'A & B & C'.
+	self
+		assert: (self factsOf: '<meta name=description content="When to use &amp;nbsp; in &amp;lt;p>">') summary
+		equals: 'When to use &nbsp; in <p>'
 ]
 
 { #category : 'tests - order' }

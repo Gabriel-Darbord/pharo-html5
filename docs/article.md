@@ -58,7 +58,7 @@ found.
 | `published` | the date as the page writes it |
 | `publishedDate` | the same as a `DateAndTime`, when it is in the form of ISO 8601 |
 | `siteName` | the name of the site |
-| `summary` | what the page says that it is about, or the first paragraph |
+| `summary` | what the page says that it is about, or the first paragraph with text |
 | `picture` | the address of the picture that stands for the article |
 | `language` | the language, such as `en` or `pt-BR` |
 | `direction` | `ltr` or `rtl`, when the page says it |
@@ -129,7 +129,7 @@ A reader has no state of a page, so you can use it again for the next one.
 4. **Choose.** The element with the most points is the article. An element around
    it takes its place when the text is in several parts of that one.
 5. **Join.** The neighbours of the best element come too, when they have enough
-   points or read like text.
+   points, read like text or have the footnotes.
 6. **Clean.** See [below](#what-is-cleaned).
 7. **Try again.** When there is less text than `leastLength:`, the reader starts
    again. The second time, no name leaves out an element. The third time, names
@@ -155,16 +155,20 @@ These stay: headings, paragraphs, lists, quotations, code, figures with their
 captions, tables of data, footnotes with the links to them, and videos from the
 allowed sites.
 
-These go: forms and their controls, asides, footers, buttons to share the page,
-lists of links, empty elements, frames from other sites, comments, and the
+Footnotes stay in an aside or a footer too. They are known by the word `footnote`
+or `endnote` in a class, an id, a `role` or an `epub:type`. When a page gives them
+another name and has them in an aside or a footer, they go with it.
+
+These go: forms and their controls, other asides and footers, buttons to share the
+page, lists of links, empty elements, frames from other sites, comments, and the
 attributes that only say how something looks.
 
 These are repaired:
 
 - **Images that a script loads later.** The address is taken from another
   attribute, such as `data-src`, or from the `noscript` element after the image.
-- **Addresses.** They become absolute, as a browser completes them. A link that
-  runs a script becomes text.
+- **Addresses.** They become absolute, as a browser completes them. An `a` element
+  whose address runs a script becomes text.
 - **Names of elements.** An `h1` becomes an `h2`, because the title is not in the
   content. A `font` becomes a `span`.
 
@@ -189,7 +193,7 @@ The reader looks in these places. The first one that has the fact wins.
 | author | JSON-LD; `dc:creator`, `dcterm:creator`, `dcterms:creator`; `author`; `parsely-author`; `article:author`, when it is not an address; the text; a property that is only called `author` |
 | date | JSON-LD; `article:published_time`; `parsely-pub-date`; `og:published_time`; `dc:date`, `dc:date:issued`; `dcterms:date`, `dcterms:issued`, `dcterms:created`; `date`, `pubdate`, `publishdate`; the element with the `itemprop` `datePublished`; a `time` element with `pubdate`; the first `time` element |
 | site | the publisher in JSON-LD; `og:site_name` |
-| summary | JSON-LD; `dc:description`, `dcterm:description`, `dcterms:description`; `og:description`; `weibo:article:description`, `weibo:webpage:description`; `description`; `twitter:description`; the first paragraph |
+| summary | JSON-LD; `dc:description`, `dcterm:description`, `dcterms:description`; `og:description`; `weibo:article:description`, `weibo:webpage:description`; `description`; `twitter:description`; the first paragraph with text |
 | picture | JSON-LD; `og:image`, `og:image:url`, `og:image:secure_url`; `twitter:image`, `twitter:image:src`; the link `image_src`; the first image of the article |
 | language | the attribute `lang` of the page, then `xml:lang`; the `http-equiv` `content-language`; JSON-LD; `dc:language`, `dcterms:language`; `og:locale` |
 
@@ -256,7 +260,9 @@ The answers differ in these points:
 - Text in Chinese or Japanese passes the fast test when it is shorter.
 - In a table for layout, a cell with a menu goes.
 - A video stays only when its own address is on an allowed site. Another attribute
-  counts only while the element has no address.
+  counts only while the element has no address, or has `about:blank`. The address
+  of a video becomes absolute.
+- Footnotes in an aside or a footer stay.
 
 [Tests](testing.md#articles) says how the two are compared.
 

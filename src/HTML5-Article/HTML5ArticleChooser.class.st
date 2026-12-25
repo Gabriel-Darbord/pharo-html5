@@ -5,7 +5,7 @@ I give points to the elements of the body and take the best one, with the neighb
 2. An element starts with the points of its name, such as 5 for a `div` and -3 for a list, and with those that `HTML5ArticleNames` gives to its class and id.
 3. The points are lowered by the part of the text that is in links.
 4. The best element can be too small. An element around it takes its place when three others of the best five are in that one too, when its points are higher, or when it has nothing else in it.
-5. A neighbour comes too when it has a fifth of the points of the best one, or when it is a paragraph that reads like text.
+5. A neighbour comes too when it has a fifth of the points of the best one, when it is a paragraph that reads like text, or when its name says that it has the footnotes.
 6. A row or a cell of a table with heads stands for the whole table, because that is a table of data. Of a table without heads, which is there for the layout, only the best part is taken.
 
 When nothing has points, or the body has the most, all that is in the body is taken.
@@ -174,6 +174,7 @@ HTML5ArticleChooser >> reasonToTake: anElement [
 	score := anElement score ifNotNil: [ :points | points + (self bonusOf: anElement) ].
 	(score isNotNil and: [ score >= (top score * 0.2 max: 10) ]) ifTrue: [ ^ 'It is beside the best element and has enough points.' ].
 	(self isParagraphOfText: anElement) ifTrue: [ ^ 'It is beside the best element and reads like text.' ].
+	(attempt names isAboutFootnotes: anElement) ifTrue: [ ^ 'It has the footnotes.' ].
 	^ nil
 ]
 

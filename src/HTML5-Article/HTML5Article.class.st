@@ -80,12 +80,19 @@ HTML5Article >> firstImage [
 
 { #category : 'private' }
 HTML5Article >> firstParagraph [
+	"Answer the text of the first paragraph that has one, or nil. An article often starts with a paragraph that has only an image."
 
-	| line |
-	line := HTML5ArticleText oneLine: ((content firstElementNamed: 'p') ifNil: [ ^ nil ]) text.
-	^ line isEmpty
-		  ifTrue: [ nil ]
-		  ifFalse: [ line ]
+	| node |
+	node := content firstChild.
+	[ node isNil ] whileFalse: [
+			node := (node isElement and: [ node isHTMLNamed: #p ])
+				        ifTrue: [
+						        | line |
+						        line := HTML5ArticleText oneLine: node text.
+						        line isEmpty ifFalse: [ ^ line ].
+						        node nextNodeAfterMyTreeInside: content ]
+				        ifFalse: [ node nextNodeInside: content ] ].
+	^ nil
 ]
 
 { #category : 'accessing' }

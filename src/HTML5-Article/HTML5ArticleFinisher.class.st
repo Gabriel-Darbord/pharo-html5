@@ -96,15 +96,16 @@ HTML5ArticleFinisher >> completeAddresses [
 	(content elementsNamedAnyOf: #( a )) do: [ :each | self completeLink: each ].
 	(content elementsNamedAnyOf: #( img picture figure video audio source )) do: [ :each |
 			#( 'src' 'poster' ) do: [ :name | self complete: name of: each ].
-			(each attributeAt: 'srcset') ifNotNil: [ :value | each attributeAt: 'srcset' put: (self absoluteSet: value) ] ]
+			(each attributeAt: 'srcset') ifNotNil: [ :value | each attributeAt: 'srcset' put: (self absoluteSet: value) ] ].
+	(content elementsNamedAnyOf: #( iframe embed )) do: [ :each | self complete: 'src' of: each ].
+	(content elementsNamedAnyOf: #( object )) do: [ :each | self complete: 'data' of: each ]
 ]
 
 { #category : 'private - addresses' }
 HTML5ArticleFinisher >> completeLink: aLink [
 
-	| address |
-	address := (aLink attributeAt: 'href') ifNil: [ ^ self ].
-	(address trimBoth beginsWith: 'javascript:' caseSensitive: false) ifFalse: [ ^ self complete: 'href' of: aLink ].
+	((aLink attributeAt: 'href') ifNil: [ ^ self ] ifNotNil: [ :address | self isScript: address ]) ifFalse: [
+		^ self complete: 'href' of: aLink ].
 	(aLink firstChild isNotNil and: [ aLink firstChild == aLink lastChild and: [ aLink firstChild isText ] ]) ifTrue: [
 		^ aLink replaceWith: aLink firstChild ].
 	aLink rename: 'span'.
@@ -133,6 +134,14 @@ HTML5ArticleFinisher >> initialize [
 HTML5ArticleFinisher >> isBox: anElement [
 
 	^ (anElement isHTMLNamed: #div) or: [ anElement isHTMLNamed: #section ]
+]
+
+{ #category : 'private - addresses' }
+HTML5ArticleFinisher >> isScript: aString [
+	"The address is read first, because a browser takes no notice of a line break in the word `javascript`."
+
+	(aString includes: $:) ifFalse: [ ^ false ].
+	^ (self addressFrom: aString) ifNil: [ false ] ifNotNil: [ :address | address scheme = 'javascript' ]
 ]
 
 { #category : 'accessing' }

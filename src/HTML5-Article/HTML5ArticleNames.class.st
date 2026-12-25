@@ -11,7 +11,7 @@ names isUnlikely: (HTML5ArticleElement copyOf: text). ""false""
 names weightOf: (HTML5ArticleElement copyOf: text). ""25""
 ```
 
-A word counts wherever it is in the name, and capital letters do not matter. The words are in the protocol `words`. They are those of Readability, and like those they are English: a page with names in another language is judged by its text.
+A word counts wherever it is in the name, and capital letters do not matter. The words are in the protocol `words`. They are those of Readability and the ones for footnotes, and all are English: a page with names in another language is judged by its text.
 
 I remember the answer for each name, because a page uses the same ones again and again.
 "
@@ -21,7 +21,8 @@ Class {
 	#instVars : [
 		'unlikely',
 		'promising',
-		'weights'
+		'weights',
+		'footnotes'
 	],
 	#category : 'HTML5-Article-Steps',
 	#package : 'HTML5-Article',
@@ -64,6 +65,12 @@ HTML5ArticleNames >> does: aString haveAnyOf: anArray [
 ]
 
 { #category : 'words' }
+HTML5ArticleNames >> footnoteWords [
+
+	^ #( 'footnote' 'endnote' )
+]
+
+{ #category : 'words' }
 HTML5ArticleNames >> goodWords [
 
 	^ #( 'article' 'body' 'content' 'entry' 'hentry' 'h-entry' 'main' 'page' 'pagination' 'post' 'text' 'blog' 'story' )
@@ -81,7 +88,8 @@ HTML5ArticleNames >> initialize [
 	super initialize.
 	unlikely := Dictionary new.
 	promising := Dictionary new.
-	weights := Dictionary new
+	weights := Dictionary new.
+	footnotes := Dictionary new
 ]
 
 { #category : 'testing' }
@@ -96,10 +104,25 @@ HTML5ArticleNames >> isAboutAuthor: anElement [
 ]
 
 { #category : 'testing' }
+HTML5ArticleNames >> isAboutFootnotes: anElement [
+	"Answer whether the element says that it has a footnote or more. A link to one has such a name too, but it is no block."
+
+	(anElement isHTML and: [ #( aside div footer section ol ul dl li p table ) includes: anElement name ]) ifFalse: [ ^ false ].
+	^ #( 'role' 'class' 'id' 'epub:type' ) anySatisfy: [ :each |
+		  (anElement attributeAt: each) ifNil: [ false ] ifNotNil: [ :name | self isFootnoteName: name ] ]
+]
+
+{ #category : 'testing' }
 HTML5ArticleNames >> isAboutSharing: anElement [
 	"Answer whether the element is made of buttons that send the page to others."
 
 	^ (self isSharingName: (self classOf: anElement)) or: [ self isSharingName: (self idOf: anElement) ]
+]
+
+{ #category : 'private' }
+HTML5ArticleNames >> isFootnoteName: aString [
+
+	^ footnotes at: aString ifAbsentPut: [ self does: aString haveAnyOf: self footnoteWords ]
 ]
 
 { #category : 'private' }

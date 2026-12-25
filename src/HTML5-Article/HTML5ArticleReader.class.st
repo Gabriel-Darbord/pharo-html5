@@ -53,12 +53,13 @@ HTML5ArticleReader >> address: aString [
 
 { #category : 'testing' }
 HTML5ArticleReader >> allowsVideo: anElement [
-	"Answer whether the element shows something from an allowed host. Some pages keep the address in another attribute until a script needs it."
+	"Answer whether the element shows something from an allowed host. Some pages keep the address in another attribute until a script needs it, so the others count when the element has no address of its own. An old object has it in an element inside."
 
-	#( 'src' 'data' ) do: [ :each |
-		(anElement attributeAt: each) ifNotNil: [ :value | (value includesSubstring: '//') ifTrue: [ ^ self isVideoAddress: value ] ] ].
+	(self ownAddressOf: anElement) ifNotNil: [ :value | ^ self isVideoAddress: value ].
 	anElement attributesDo: [ :each | (self isVideoAddress: each value) ifTrue: [ ^ true ] ].
-	^ false
+	^ (anElement isHTMLNamed: #object) and: [
+			  anElement childElements anySatisfy: [ :each |
+				  ((each isHTMLNamed: #param) or: [ each isHTMLNamed: #embed ]) and: [ self allowsVideo: each ] ] ]
 ]
 
 { #category : 'private' }
@@ -133,6 +134,20 @@ HTML5ArticleReader >> leastLength [
 HTML5ArticleReader >> leastLength: aNumber [
 
 	leastLength := aNumber
+]
+
+{ #category : 'private' }
+HTML5ArticleReader >> ownAddressOf: anElement [
+	"Answer the address of what the element shows, or nil. The page `about:blank` is empty, and stands for the one that a script brings."
+
+	| value |
+	value := anElement attributeAt: ((anElement isHTMLNamed: #object)
+			          ifTrue: [ 'data' ]
+			          ifFalse: [ 'src' ]).
+	value ifNil: [ ^ nil ].
+	^ (#( '' 'about:blank' ) includes: (HTML5Characters lowercase: value trimBoth))
+		  ifTrue: [ nil ]
+		  ifFalse: [ value ]
 ]
 
 { #category : 'reading' }

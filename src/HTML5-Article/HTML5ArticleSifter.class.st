@@ -83,7 +83,7 @@ HTML5ArticleSifter >> reasonToLeave: anElement [
 	(self isDialog: anElement) ifTrue: [ ^ 'It is a dialog over the page.' ].
 	(self takesAuthorFrom: anElement) ifTrue: [ ^ 'It has the name of the author.' ].
 	(self repeatsTitle: anElement) ifTrue: [ ^ 'It repeats the title.' ].
-	attempt leavesUnlikelyNames ifTrue: [
+	(attempt leavesUnlikelyNames and: [ (attempt names isAboutFootnotes: anElement) not ]) ifTrue: [
 			(self hasUnlikelyName: anElement) ifTrue: [ ^ 'Its class or its id is that of something beside an article.' ].
 			(self hasUnlikelyRole: anElement) ifTrue: [ ^ 'Its role is that of something beside an article.' ] ].
 	(anElement kind isLeftWhenEmpty and: [ anElement isWithoutContent ]) ifTrue: [ ^ 'It is empty.' ].

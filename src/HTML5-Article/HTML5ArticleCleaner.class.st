@@ -1,5 +1,5 @@
 "
-I leave what is inside the best element and does not belong to the text: forms and their controls, footers, asides, buttons to share the page, embedded pages, lists of links. Videos stay when they come from a place that the program allows.
+I leave what is inside the best element and does not belong to the text: forms and their controls, footers, asides, buttons to share the page, embedded pages, lists of links. Videos stay when they come from a place that the program allows. Footnotes stay wherever they are, also in an aside or a footer, because the text has links to them.
 
 I keep tables of data and all that is in them. `HTML5ArticleTables` tells them from tables that only lay out the page. A cell of such a table goes when it holds a menu.
 
@@ -16,7 +16,9 @@ Class {
 	#name : 'HTML5ArticleCleaner',
 	#superclass : 'HTML5ArticleStep',
 	#instVars : [
-		'content'
+		'content',
+		'footnotes',
+		'aroundFootnotes'
 	],
 	#category : 'HTML5-Article-Steps',
 	#package : 'HTML5-Article',
@@ -45,10 +47,12 @@ HTML5ArticleCleaner >> clean: anElement [
 	self removeStyles.
 	HTML5ArticleTables new markIn: content.
 	HTML5ArticleImages new repairIn: content.
+	self findFootnotes.
 	self judgeNamed: #( form ).
 	self judgeNamed: #( fieldset ).
 	self dropEmbeds: #( object embed ).
-	self dropNamed: #( footer link aside ) because: 'It is something beside the text.'.
+	self dropNamed: #( link ) because: 'It is something beside the text.'.
+	self dropBesideText.
 	self dropSharing.
 	self dropEmbeds: #( iframe ).
 	self dropNamed: #( input textarea select button ) because: 'It is a control of a form.'.
@@ -59,6 +63,15 @@ HTML5ArticleCleaner >> clean: anElement [
 	self removeEmptyParagraphs.
 	self removeBreaksBeforeParagraphs.
 	(content elementsNamedAnyOf: #( table )) do: [ :each | self unwrapSingleCellOf: each ]
+]
+
+{ #category : 'private' }
+HTML5ArticleCleaner >> dropBesideText [
+	"Some pages have their footnotes in an aside or in the footer of the article."
+
+	(content elementsNamedAnyOf: #( footer aside )) do: [ :each |
+			((footnotes includes: each) or: [ aroundFootnotes includes: each ]) ifFalse: [
+				self drop: each because: 'It is something beside the text.' ] ]
 ]
 
 { #category : 'private' }
@@ -92,12 +105,33 @@ HTML5ArticleCleaner >> dropSharing [
 ]
 
 { #category : 'private' }
+HTML5ArticleCleaner >> findFootnotes [
+	"The elements in a footnote belong to it."
+
+	footnotes := IdentitySet new.
+	aroundFootnotes := IdentitySet new.
+	content elementsDo: [ :each |
+			(footnotes includes: each parent)
+				ifTrue: [ footnotes add: each ]
+				ifFalse: [
+						(attempt names isAboutFootnotes: each) ifTrue: [
+								| node |
+								footnotes add: each.
+								node := each parent.
+								[ node isNil or: [ aroundFootnotes includes: node ] ] whileFalse: [
+										aroundFootnotes add: node.
+										node := node parent ] ] ] ]
+]
+
+{ #category : 'private' }
 HTML5ArticleCleaner >> judge: aCollection [
-	"From the last to the first, so that an element is judged without what was left inside it."
+	"From the last to the first, so that an element is judged without what was left inside it. Footnotes stay, because the text has links to them."
 
 	attempt cleansByCounts ifFalse: [ ^ self ].
 	aCollection reverseDo: [ :each |
-		(HTML5ArticleSuspicion on: each weight: (attempt weightOf: each)) reason ifNotNil: [ :reason | self drop: each because: reason ] ]
+			(footnotes includes: each) ifFalse: [
+				(HTML5ArticleSuspicion on: each weight: (attempt weightOf: each)) reason ifNotNil: [ :reason |
+					self drop: each because: reason ] ] ]
 ]
 
 { #category : 'private' }

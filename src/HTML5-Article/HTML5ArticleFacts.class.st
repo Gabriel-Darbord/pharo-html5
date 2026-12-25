@@ -80,6 +80,13 @@ HTML5ArticleFacts >> first: aValue orMeta: anArray [
 ]
 
 { #category : 'private' }
+HTML5ArticleFacts >> isEscapeIn: aString at: anIndex [
+	"Answer whether the ampersand here starts one of the escapes that programs write. A name such as `&nbsp;` can be what a text is about."
+
+	^ #( '#' 'amp;' 'lt;' 'gt;' 'quot;' 'apos;' ) anySatisfy: [ :each | aString includesSubstring: each at: anIndex + 1 ]
+]
+
+{ #category : 'private' }
 HTML5ArticleFacts >> keysOf: aMeta [
 	"Answer the names of what the element says."
 
@@ -235,9 +242,15 @@ HTML5ArticleFacts >> titleOfLinkedData [
 HTML5ArticleFacts >> withoutEntities: aString [
 	"Many sites escape their texts twice, so that `&amp;` is left after the page was parsed."
 
-	^ (aString includes: $&)
-		  ifTrue: [ (HTML5Parser parseFragment: (aString copyReplaceAll: '<' with: '&lt;') in: 'div') text ]
-		  ifFalse: [ aString ]
+	| text |
+	(aString includes: $&) ifFalse: [ ^ aString ].
+	text := String streamContents: [ :stream |
+			        aString doWithIndex: [ :each :index |
+					        each == $<
+						        ifTrue: [ stream nextPutAll: '&lt;' ]
+						        ifFalse: [ stream nextPut: each ].
+					        (each == $& and: [ (self isEscapeIn: aString at: index) not ]) ifTrue: [ stream nextPutAll: 'amp;' ] ] ].
+	^ (HTML5Parser parseFragment: text in: 'div') text
 ]
 
 { #category : 'private' }
