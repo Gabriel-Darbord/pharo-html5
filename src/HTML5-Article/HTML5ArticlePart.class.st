@@ -28,6 +28,13 @@ Class {
 	#tag : 'Explanation'
 }
 
+{ #category : 'accessing' }
+HTML5ArticlePart class >> longestStart [
+	"Answer how many characters the first words have at most."
+
+	^ 80
+]
+
 { #category : 'enumerating' }
 HTML5ArticlePart >> allPartsDo: aBlock [
 	"Visit me and all the parts in me, in the order of the page."
@@ -55,13 +62,15 @@ HTML5ArticlePart >> element [
 ]
 
 { #category : 'initialization' }
-HTML5ArticlePart >> element: anElement points: aNumber [
-	"The element is a copy of the one of the page, without what is not for a reader."
+HTML5ArticlePart >> element: anElement points: aNumber start: aString [
+	"The element is a copy of the one of the page, without what is not for a reader. The string has the first words, and at least one character more than I show when there is more."
 
 	element := anElement original.
 	length := anElement measure textLength.
 	points := aNumber.
-	start := self startOf: anElement
+	start := aString size > self class longestStart
+		         ifTrue: [ (aString first: self class longestStart - 3) trimRight , '...' ]
+		         ifFalse: [ aString ]
 ]
 
 { #category : 'initialization' }
@@ -128,21 +137,6 @@ HTML5ArticlePart >> start [
 	"Answer the first words of the part, on one line."
 
 	^ start
-]
-
-{ #category : 'private' }
-HTML5ArticlePart >> startOf: anElement [
-	"Read no more than is needed, because the parts around this one read the same text."
-
-	| node line |
-	node := anElement.
-	line := ''.
-	[ node isNil or: [ line size > 80 ] ] whileFalse: [
-			node isText ifTrue: [ line := HTML5ArticleText oneLine: line , ' ' , (node data first: (node data size min: 1000)) ].
-			node := node nextNodeInside: anElement ].
-	^ line size > 80
-		  ifTrue: [ (line first: 77) trimRight , '...' ]
-		  ifFalse: [ line ]
 ]
 
 { #category : 'accessing' }

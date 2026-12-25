@@ -92,6 +92,19 @@ HTML5ArticleExplanationTest >> testSameArticle [
 ]
 
 { #category : 'tests' }
+HTML5ArticleExplanationTest >> testStart [
+	"A part shows its first words on one line, and says when there are more."
+
+	| parts words |
+	words := String new: 100 withAll: $b.
+	parts := (HTML5ArticleReader new explain: (HTML5Parser parse: '<div class=menu> A
+ <b>list</b><!-- no --><p></p>of <i>' , words , '</i></div><article><p>' , (String new: 600 withAll: $a) , '</p></article>')) left.
+	self assert: parts first start equals: 'A list of ' , (words first: 67) , '...'.
+	parts := (HTML5ArticleReader new explain: (HTML5Parser parse: '<p> </p>')) left.
+	self assert: parts first start equals: ''
+]
+
+{ #category : 'tests' }
 HTML5ArticleExplanationTest >> testStates [
 
 	| explanation |

@@ -31,7 +31,7 @@ HTML5ArticleGrowthTest >> defaultTimeLimit [
 
 { #category : 'private' }
 HTML5ArticleGrowthTest >> pages [
-	"Each block makes the HTML of a page with so many repetitions."
+	"Each block makes the HTML of a page with so many repetitions. The menu is ten times deeper, because in a page of 4,000 a walk to the bottom from each element is still fast."
 
 	| nested |
 	nested := [ :start :end |
@@ -50,6 +50,12 @@ HTML5ArticleGrowthTest >> pages [
 		  (#nestedDivs -> (nested value: '<div>' value: '</div>')).
 		  (#nestedDivsWithText -> (nested value: '<div>Some words, and more.' value: '</div>')).
 		  (#nestedSpans -> (nested value: '<span>' value: '</span>')).
+		  (#nestedDivsAroundMenu
+		   -> [ :count |
+			   | text |
+			   text := self repeat: '<p>Some words, and more words.</p>' times: 60.
+			   '<article>' , text , (self repeat: '<div>' times: count * 10) , '<div class=sidebar>' , (self repeat: 'Some words ' times: 20)
+			   , '</div>' , text , (self repeat: '</div>' times: count * 10) , text ]).
 		  (#nestedLists -> (nested value: '<ul><li>Some words, and more.' value: '</ul>')).
 		  (#nestedTables -> (nested value: '<table><tr><td>Some words, and more.' value: '</table>')) }
 ]

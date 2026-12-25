@@ -137,13 +137,15 @@ the page.
 | Empty elements | 5 ms | 62 ms | 573 ms |
 | Nested `div` | 5 ms | 59 ms | 480 ms |
 | Nested `div`, each with a text | 9 ms | 72 ms | 767 ms |
+| Nested `div` around a menu and a text | 2 ms | 15 ms | 156 ms |
 | Nested `span` | 3 ms | 39 ms | 412 ms |
 | Nested lists | 3 ms | 33 ms | 346 ms |
 | Nested tables | 8 ms | 60 ms | 883 ms |
 
 A quadratic search would take 100 times longer in each next column.
-`HTML5ArticleGrowthTest` checks this with 400 and 4,000, also for the explanation,
-the fast test and the text.
+To explain the page with the menu takes 3, 21 and 211 ms. `HTML5ArticleGrowthTest`
+checks all these pages with 400 and 4,000, also for the explanation, the fast test
+and the text.
 
 The 311 pages of the [tests](testing.md#articles) have 57 million characters. To
 parse them takes 3.1 seconds, to read their articles 2.0 seconds, to explain them

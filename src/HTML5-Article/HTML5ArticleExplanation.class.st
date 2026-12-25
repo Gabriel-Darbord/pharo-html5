@@ -21,7 +21,8 @@ Class {
 		'attempt',
 		'log',
 		'body',
-		'ways'
+		'ways',
+		'starts'
 	],
 	#category : 'HTML5-Article-Explanation',
 	#package : 'HTML5-Article',
@@ -59,6 +60,7 @@ HTML5ArticleExplanation >> article: anArticle search: aSearch [
 	attempt := aSearch bestAttempt.
 	log := attempt log.
 	copy := HTML5ArticlePreparation new readableCopyOf: aSearch document body.
+	self findStartsIn: copy.
 	article ifNotNil: [ ^ self explain: copy ].
 	body := self partOf: copy.
 	body be: #left because: 'Nothing in it is an article.'
@@ -95,6 +97,22 @@ HTML5ArticleExplanation >> explain: aCopy [
 						for: element
 						isInKept: pair value isKept
 						waiting: waiting ] ]
+]
+
+{ #category : 'private' }
+HTML5ArticleExplanation >> findStartsIn: aCopy [
+	"Give each element the first words of its text. From the last node to the first, all that is in an element is known before the element itself, so each text is read once."
+
+	| nodes |
+	starts := IdentityDictionary new.
+	nodes := OrderedCollection new.
+	aCopy descendantsDo: [ :each | nodes addLast: each ].
+	nodes reverseDo: [ :each |
+			| line |
+			line := each isText
+				        ifTrue: [ HTML5ArticleText oneLine: each data ]
+				        ifFalse: [ self startOf: each ].
+			line isEmpty ifFalse: [ starts at: each parent put: (self start: line before: (self startOf: each parent)) ] ]
 ]
 
 { #category : 'private' }
@@ -161,7 +179,7 @@ HTML5ArticleExplanation >> needsAnswer: anElement in: aPart [
 HTML5ArticleExplanation >> partOf: anElement [
 
 	^ HTML5ArticlePart new
-		  element: anElement points: (log scoreOf: anElement original);
+		  element: anElement points: (log scoreOf: anElement original) start: (self startOf: anElement);
 		  yourself
 ]
 
@@ -193,4 +211,21 @@ HTML5ArticleExplanation >> rules [
 	attempt weighsNames ifTrue: [ ^ 'Too little was found, so names did not exclude an element.' ].
 	attempt cleansByCounts ifTrue: [ ^ 'Too little was found, so names did not count at all.' ].
 	^ 'Too little was found, so names did not count, and nothing was left out for its links or its little text.'
+]
+
+{ #category : 'private' }
+HTML5ArticleExplanation >> start: aString before: another [
+	"Answer no more than a part shows, and one character to say that there is more."
+
+	| line |
+	line := (aString size > HTML5ArticlePart longestStart or: [ another isEmpty ])
+		        ifTrue: [ aString ]
+		        ifFalse: [ aString , ' ' , another ].
+	^ line first: (line size min: HTML5ArticlePart longestStart + 1)
+]
+
+{ #category : 'private' }
+HTML5ArticleExplanation >> startOf: anElement [
+
+	^ starts at: anElement ifAbsent: [ '' ]
 ]
