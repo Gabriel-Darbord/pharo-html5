@@ -15,20 +15,12 @@ Class {
 	#name : 'HTML5TextWriter',
 	#superclass : 'HTML5OutlineWriter',
 	#instVars : [
-		'width',
-		'bullet',
-		'linkStyle'
+		'width'
 	],
 	#category : 'HTML5-Markdown-Writing',
 	#package : 'HTML5-Markdown',
 	#tag : 'Writing'
 }
-
-{ #category : 'accessing - style' }
-HTML5TextWriter >> bullet [
-
-	^ bullet
-]
 
 { #category : 'accessing - style' }
 HTML5TextWriter >> bullet: aString [
@@ -50,12 +42,6 @@ HTML5TextWriter >> initialize [
 	width := 72.
 	bullet := '- '.
 	linkStyle := #notes
-]
-
-{ #category : 'accessing - style' }
-HTML5TextWriter >> linkStyle [
-
-	^ linkStyle
 ]
 
 { #category : 'accessing - style' }

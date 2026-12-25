@@ -74,7 +74,7 @@ HTML5TextGrid >> textsOf: aRow [
 { #category : 'accessing' }
 HTML5TextGrid >> width [
 
-	^ sizes sum + (sizes size - 1 * 2)
+	^ sizes sum + ((sizes size - 1) * 2)
 ]
 
 { #category : 'private' }

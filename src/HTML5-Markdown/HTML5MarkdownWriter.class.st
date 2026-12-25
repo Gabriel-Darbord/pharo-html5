@@ -19,7 +19,6 @@ Class {
 		'markupMode',
 		'isGitHub',
 		'headingStyle',
-		'bullet',
 		'numberMark',
 		'codeStyle',
 		'fence',
@@ -27,7 +26,6 @@ Class {
 		'strongMark',
 		'ruleMark',
 		'lineBreakStyle',
-		'linkStyle',
 		'preservesSpacesInCode'
 	],
 	#category : 'HTML5-Markdown-Writing',
@@ -41,12 +39,6 @@ HTML5MarkdownWriter >> builderClass [
 	^ self isFaithful
 		  ifTrue: [ HTML5FaithfulBuilder ]
 		  ifFalse: [ HTML5OutlineBuilder ]
-]
-
-{ #category : 'accessing - style' }
-HTML5MarkdownWriter >> bullet [
-
-	^ bullet
 ]
 
 { #category : 'accessing - style' }
@@ -165,7 +157,7 @@ HTML5MarkdownWriter >> isGitHub: aBoolean [
 	isGitHub := aBoolean
 ]
 
-{ #category : 'accessing' }
+{ #category : 'markup' }
 HTML5MarkdownWriter >> keepAllHTML [
 	"Write as HTML whatever Markdown would change, and leave nothing out: a reader gets the same tree back."
 
@@ -185,14 +177,14 @@ HTML5MarkdownWriter >> keepAsHTML: aSelector [
 				markup markupOf: element ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'markup' }
 HTML5MarkdownWriter >> keepMeaningfulHTML [
 	"Write as HTML what says something that Markdown cannot say. It is so when I am new."
 
 	markupMode := #meaningful
 ]
 
-{ #category : 'accessing' }
+{ #category : 'markup' }
 HTML5MarkdownWriter >> keepNoHTML [
 	"Write text for what Markdown cannot say. What is lost is in my losses. A line break in a cell or a small heading becomes a space, and that is not among them."
 
@@ -217,12 +209,6 @@ HTML5MarkdownWriter >> lineBreakStyle: aSymbol [
 
 	self check: aSymbol in: #( #backslash #spaces ).
 	lineBreakStyle := aSymbol
-]
-
-{ #category : 'accessing - style' }
-HTML5MarkdownWriter >> linkStyle [
-
-	^ linkStyle
 ]
 
 { #category : 'accessing - style' }

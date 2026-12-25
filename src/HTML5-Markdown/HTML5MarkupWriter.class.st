@@ -153,7 +153,7 @@ HTML5MarkupWriter >> writeBlank: aString from: start to: stop [
 		ifFalse: [ stream nextPut: Space ]
 ]
 
-{ #category : 'writing' }
+{ #category : 'nodes' }
 HTML5MarkupWriter >> writeComment: aComment [
 	"An empty line in a comment would end the block."
 
@@ -163,7 +163,7 @@ HTML5MarkupWriter >> writeComment: aComment [
 	isLineStart := false
 ]
 
-{ #category : 'writing' }
+{ #category : 'nodes' }
 HTML5MarkupWriter >> writeElement: anElement [
 
 	| name |
@@ -196,7 +196,7 @@ HTML5MarkupWriter >> writeStartTagOf: anElement [
 	stream nextPut: $>
 ]
 
-{ #category : 'writing' }
+{ #category : 'nodes' }
 HTML5MarkupWriter >> writeText: aText [
 
 	| data index |

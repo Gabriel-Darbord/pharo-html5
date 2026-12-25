@@ -22,7 +22,9 @@ Class {
 		'base',
 		'pageBase',
 		'rules',
-		'losses'
+		'losses',
+		'bullet',
+		'linkStyle'
 	],
 	#category : 'HTML5-Markdown-Writing',
 	#package : 'HTML5-Markdown',
@@ -63,6 +65,12 @@ HTML5OutlineWriter >> base: aString [
 HTML5OutlineWriter >> builderClass [
 
 	^ HTML5OutlineBuilder
+]
+
+{ #category : 'accessing' }
+HTML5OutlineWriter >> bullet [
+
+	^ bullet
 ]
 
 { #category : 'private' }
@@ -128,6 +136,12 @@ HTML5OutlineWriter >> leaveOut: aSelector [
 	self
 		on: aSelector
 		do: [ :element | '' ]
+]
+
+{ #category : 'accessing' }
+HTML5OutlineWriter >> linkStyle [
+
+	^ linkStyle
 ]
 
 { #category : 'private' }

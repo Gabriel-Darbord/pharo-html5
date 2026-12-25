@@ -14,7 +14,7 @@ Class {
 	#tag : 'Suites'
 }
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 HTML5MarkdownCasesTest >> defaultTimeLimit [
 	"A slow computer needs more than the ten seconds of SUnit."
 

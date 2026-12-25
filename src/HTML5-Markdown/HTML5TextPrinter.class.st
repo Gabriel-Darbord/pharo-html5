@@ -67,13 +67,13 @@ HTML5TextPrinter >> wrapLine: aString to: anInteger into: aCollection [
 	start <= aString size ifTrue: [ aCollection add: (aString copyFrom: start to: aString size) ]
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5TextPrinter >> writeCode: aCode [
 
 	aCode lines do: [ :each | lines line: each ]
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5TextPrinter >> writeHeading: aHeading [
 	"The two first levels have a line under them."
 
@@ -95,7 +95,7 @@ HTML5TextPrinter >> writeIndented: aBlock [
 	self open: aBlock isLoose: true ending: [ lines outdentTo: size ]
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5TextPrinter >> writeItem: anItem [
 
 	| list isLoose mark size |
@@ -109,7 +109,7 @@ HTML5TextPrinter >> writeItem: anItem [
 	self open: anItem isLoose: isLoose ending: [ lines outdentTo: size ]
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5TextPrinter >> writeList: aList [
 
 	self open: aList isLoose: aList showsParagraphs ending: [ ]
@@ -140,13 +140,13 @@ HTML5TextPrinter >> writeRowsOf: aTable [
 					self writeRow: row header: aTable header ] ]
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5TextPrinter >> writeRule: aRule [
 
 	lines line: (String new: (self room min: 72) withAll: $-)
 ]
 
-{ #category : 'writing tables' }
+{ #category : 'writing' }
 HTML5TextPrinter >> writeTable: aTable [
 
 	| grid |

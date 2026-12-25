@@ -72,9 +72,10 @@ HTML5MarkdownCases >> writeTo: aFileReference [
 	aFileReference ensureDelete.
 	aFileReference writeStreamDo: [ :stream |
 			stream nextPut: $[.
-			cases
-				do: [ :each | stream nextPutAll: (STONJSON toString: (self textsOf: each)) ]
-				separatedBy: [ stream nextPutAll: ',' , String lf ].
+			cases do: [ :each | stream nextPutAll: (STONJSON toString: (self textsOf: each)) ] separatedBy: [
+					stream
+						nextPut: $,;
+						nextPut: Character lf ].
 			stream nextPut: $] ]
 ]
 

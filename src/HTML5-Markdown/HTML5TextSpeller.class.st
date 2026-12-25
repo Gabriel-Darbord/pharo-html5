@@ -43,7 +43,7 @@ HTML5TextSpeller >> definitions [
 
 { #category : 'testing' }
 HTML5TextSpeller >> is: anAddress shownFrom: anInteger [
-	"Answer whether the text of the link is its address, or that of a mailbox."
+	"Answer whether the text of the link is its address, or that of a mailbox. Only the text of the link is copied: a paragraph can have many of them."
 
 	| size start |
 	size := stream position - anInteger.
@@ -51,7 +51,7 @@ HTML5TextSpeller >> is: anAddress shownFrom: anInteger [
 		         ifTrue: [ 8 ]
 		         ifFalse: [ 1 ].
 	(size = anAddress size or: [ size = (anAddress size - start + 1) ]) ifFalse: [ ^ false ].
-	^ anAddress endsWith: (stream contents last: size)
+	^ anAddress endsWith: (stream originalContents copyFrom: anInteger + 1 to: stream position)
 ]
 
 { #category : 'accessing' }

@@ -11,22 +11,23 @@ Class {
 
 { #category : 'private' }
 HTML5MarkdownGrowthTest >> assertSteadyOn: aBlock [
-	"The block makes the HTML of a page of about so many elements. The large page has twenty times those of the small one: a time that grows with the square is 400 times as long."
+	"The block makes the HTML of a page of about so many elements. The large page has twenty times those of the small one. So it takes as long as the small one twenty times, or twenty times as long as that when the time grows with the square. The clock is too coarse for the small page alone."
 
 	| small large |
 	small := HTML5Parser parse: (aBlock value: 1000).
 	large := HTML5Parser parse: (aBlock value: 20000).
 	self writings do: [ :each |
-			| shortest |
-			shortest := [ :page | ((1 to: 3) collect: [ :time | [ each value value: page ] timeToRunWithoutGC ]) min ].
-			self assert: each key -> ((shortest value: large) <= (100 * ((shortest value: small) max: 1))) equals: each key -> true ]
+			| usual shortest |
+			usual := [ 20 timesRepeat: [ each value value: small ] ] timeToRunWithoutGC.
+			shortest := ((1 to: 3) collect: [ :time | [ each value value: large ] timeToRunWithoutGC ]) min.
+			self assert: each key -> (shortest <= (4 * (usual max: 5))) equals: each key -> true ]
 ]
 
 { #category : 'accessing' }
 HTML5MarkdownGrowthTest >> defaultTimeLimit [
 	"A slow computer needs more than the ten seconds of SUnit."
 
-	^ 2 minutes
+	^ 5 minutes
 ]
 
 { #category : 'private' }
@@ -70,8 +71,9 @@ HTML5MarkdownGrowthTest >> testEmptyPages [
 { #category : 'tests - growth' }
 HTML5MarkdownGrowthTest >> testManyElements [
 
-	#( '<p>a <b>b</b>' '<li>a' 'a<br>' '<b>a</b> ' '*a [' '<a href=x>a</a> ' '<pre>a</pre>' '<ul><li>a</ul>' '<sub>a</sub>'
-	   '<h2>a</h2>' '<blockquote>a</blockquote>' ) do: [ :each | self assertSteadyOn: [ :size | self repeat: each times: size ] ]
+	#( '<p>a <b>b</b>' '<li>a' 'a<br>' '<b>a</b> ' '*a [' '<a href=x>a</a> ' '<a href="a:b">a:b</a> ' '<img src=x alt=a> '
+	   '<code>`</code> ' '<pre>a</pre>' '<ul><li>a</ul>' '<sub>a</sub>' '<h2>a</h2>' '<blockquote>a</blockquote>'
+	   '&amp;a_1. ' ) do: [ :each | self assertSteadyOn: [ :size | self repeat: each times: size ] ]
 ]
 
 { #category : 'tests - growth' }

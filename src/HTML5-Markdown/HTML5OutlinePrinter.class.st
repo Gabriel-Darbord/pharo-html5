@@ -80,16 +80,40 @@ HTML5OutlinePrinter >> textOf: aContainer and: aCollection [
 	^ text ifNotEmpty: [ text allButLast ]
 ]
 
+{ #category : 'writing' }
+HTML5OutlinePrinter >> writeCode: aBlock [
+
+	self subclassResponsibility
+]
+
 { #category : 'writing blocks' }
 HTML5OutlinePrinter >> writeContainer: aContainer [
 
 	self open: aContainer isLoose: true ending: [ ]
 ]
 
+{ #category : 'writing' }
+HTML5OutlinePrinter >> writeHeading: aHeading [
+
+	self subclassResponsibility
+]
+
 { #category : 'writing blocks' }
 HTML5OutlinePrinter >> writeIndented: aContainer [
 
 	self writeContainer: aContainer
+]
+
+{ #category : 'writing' }
+HTML5OutlinePrinter >> writeItem: anItem [
+
+	self subclassResponsibility
+]
+
+{ #category : 'writing' }
+HTML5OutlinePrinter >> writeList: aList [
+
+	self subclassResponsibility
 ]
 
 { #category : 'writing blocks' }
@@ -105,6 +129,18 @@ HTML5OutlinePrinter >> writeQuote: aQuote [
 HTML5OutlinePrinter >> writeRaw: aBlock [
 
 	lines lines: aBlock contents
+]
+
+{ #category : 'writing' }
+HTML5OutlinePrinter >> writeRule: aRule [
+
+	self subclassResponsibility
+]
+
+{ #category : 'writing' }
+HTML5OutlinePrinter >> writeTable: aTable [
+
+	self subclassResponsibility
 ]
 
 { #category : 'writing blocks' }

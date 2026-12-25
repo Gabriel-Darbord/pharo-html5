@@ -115,7 +115,7 @@ HTML5MarkdownPrinter >> signFor: aList [
 		  ifFalse: [ writer bullet first ]
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5MarkdownPrinter >> writeCode: aCode [
 
 	| line |
@@ -142,7 +142,7 @@ HTML5MarkdownPrinter >> writeElementBlock: aBlock [
 				line: endTag ]
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5MarkdownPrinter >> writeHeading: aHeading [
 	"A line under the text needs an empty line before the text, or it would be under that before it too."
 
@@ -153,7 +153,7 @@ HTML5MarkdownPrinter >> writeHeading: aHeading [
 	lines line: ((String new: aHeading level withAll: $#) , ' ' , aHeading contents) trimRight
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5MarkdownPrinter >> writeItem: anItem [
 
 	| list mark size |
@@ -170,7 +170,7 @@ HTML5MarkdownPrinter >> writeItem: anItem [
 	self open: anItem isLoose: list isLoose ending: [ lines outdentTo: size ]
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5MarkdownPrinter >> writeList: aList [
 
 	aList sign: (self signFor: aList).
@@ -188,7 +188,7 @@ HTML5MarkdownPrinter >> writeRow: aRow size: anInteger [
 						 stream nextPutAll: ' |' ] ])
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5MarkdownPrinter >> writeRule: aRule [
 
 	lines line: ((self isRuleConflict: writer ruleMark first)
@@ -196,7 +196,7 @@ HTML5MarkdownPrinter >> writeRule: aRule [
 			 ifFalse: [ writer ruleMark ])
 ]
 
-{ #category : 'writing blocks' }
+{ #category : 'writing' }
 HTML5MarkdownPrinter >> writeTable: aTable [
 
 	| size |

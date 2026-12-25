@@ -143,7 +143,7 @@ HTML5FaithfulBuilder >> isBlockPlace [
 	^ run isNil and: [ mode isNil and: [ isParagraph not and: [ spans isEmpty ] ] ]
 ]
 
-{ #category : 'visiting' }
+{ #category : 'testing' }
 HTML5FaithfulBuilder >> isHidden: anElement [
 
 	^ false
@@ -233,7 +233,7 @@ HTML5FaithfulBuilder >> visitEmphasis: anElement [
 	self visit: anElement asSpan: #emphasis
 ]
 
-{ #category : 'visiting' }
+{ #category : 'visiting - inlines' }
 HTML5FaithfulBuilder >> visitForeign: anElement [
 
 	self openRun addRaw: (inlineMarkup markupOf: anElement)
@@ -370,7 +370,7 @@ HTML5FaithfulBuilder >> visitRule: anElement [
 		ifFalse: [ self addMarkupOf: anElement ]
 ]
 
-{ #category : 'visiting - inlines' }
+{ #category : 'building' }
 HTML5FaithfulBuilder >> visitSpan: aSpan [
 
 	self openSpan: aSpan.
@@ -391,7 +391,7 @@ HTML5FaithfulBuilder >> visitStrong: anElement [
 	self visit: anElement asSpan: #strong
 ]
 
-{ #category : 'visiting - blocks' }
+{ #category : 'visiting - tables' }
 HTML5FaithfulBuilder >> visitTable: anElement [
 
 	<elements: #( table )>
@@ -407,7 +407,7 @@ HTML5FaithfulBuilder >> visitTablePart: anElement [
 	self perform: (HTML5OutlineBuilder handlers at: anElement name) with: anElement
 ]
 
-{ #category : 'visiting' }
+{ #category : 'visiting - blocks' }
 HTML5FaithfulBuilder >> visitUnknown: anElement [
 	"All elements that are not in the methods of the other categories."
 
