@@ -23,13 +23,37 @@ Class {
 HTML5ArticleImages >> addAddressesOf: anImage to: aNewImage [
 	"An old address can be that of a better picture, so it is not lost."
 
+	| all |
+	all := aNewImage attributesByName.
 	anImage attributesDo: [ :each |
 			| name |
 			name := each name.
 			((#( 'src' 'srcset' ) includes: name) or: [ self hasImageName: each value ]) ifTrue: [
-					(each value isEmpty or: [ (aNewImage attributeAt: name) = each value ]) ifFalse: [
-							(aNewImage includesAttribute: name) ifTrue: [ name := 'data-old-' , name ].
-							aNewImage attributeAt: name put: each value ] ] ]
+					(each value isEmpty or: [ (all at: name ifPresent: [ :other | other value ] ifAbsent: [ nil ]) = each value ]) ifFalse: [
+							(all includesKey: name) ifTrue: [ name := 'data-old-' , name ].
+							all at: name put: (each copyNamed: name value: each value) ] ] ].
+	aNewImage attributesByName: all
+]
+
+{ #category : 'private' }
+HTML5ArticleImages >> addImageTo: aFigure [
+	"A figure without an image gets one."
+
+	aFigure measure hasPictures ifTrue: [ ^ self ].
+	self addressesOf: aFigure do: [ :name :address |
+			| image |
+			image := HTML5ArticleElement named: 'img'.
+			image attributeAt: name put: address.
+			^ aFigure link: image before: nil ]
+]
+
+{ #category : 'private' }
+HTML5ArticleImages >> addressesOf: anElement do: aBlock [
+	"Evaluate the block with `src` or `srcset`, and with the value, for each other attribute that says where a picture is."
+
+	anElement attributesDo: [ :each |
+			(#( 'src' 'srcset' 'alt' ) includes: each name) ifFalse: [
+				(self attributeForAddress: each value) ifNotNil: [ :name | aBlock value: name value: each value ] ] ]
 ]
 
 { #category : 'private' }
@@ -115,34 +139,24 @@ HTML5ArticleImages >> removePlaceholderOf: anImage [
 
 { #category : 'private' }
 HTML5ArticleImages >> repair: anElement [
+	"When more than one attribute has an address, the last one wins."
 
-	| isImage |
+	| isImage found |
+	(anElement isHTMLNamed: #figure) ifTrue: [ ^ self addImageTo: anElement ].
 	isImage := anElement isHTMLNamed: #img.
 	isImage ifTrue: [ self removePlaceholderOf: anElement ].
 	(isImage and: [
 		 (self showsPicture: anElement) and: [ (anElement classAttribute includesSubstring: 'lazy' caseSensitive: false) not ] ])
 		ifTrue: [ ^ self ].
-	anElement attributes asArray do: [ :each |
-			(#( 'src' 'srcset' 'alt' ) includes: each name) ifFalse: [
-				(self attributeForAddress: each value) ifNotNil: [ :name | self showPictureAt: each value as: name in: anElement ] ] ]
+	found := OrderedDictionary new.
+	self addressesOf: anElement do: [ :name :address | found at: name put: address ].
+	found keysAndValuesDo: [ :name :address | anElement attributeAt: name put: address ]
 ]
 
 { #category : 'repairing' }
 HTML5ArticleImages >> repairIn: anElement [
 
 	(anElement elementsNamedAnyOf: #( img picture figure )) do: [ :each | self repair: each ]
-]
-
-{ #category : 'private' }
-HTML5ArticleImages >> showPictureAt: anAddress as: aName in: anElement [
-	"A figure without an image gets one."
-
-	| image |
-	(anElement isHTMLNamed: #figure) ifFalse: [ ^ anElement attributeAt: aName put: anAddress ].
-	anElement measure hasPictures ifTrue: [ ^ self ].
-	image := HTML5ArticleElement named: 'img'.
-	image attributeAt: aName put: anAddress.
-	anElement link: image before: nil
 ]
 
 { #category : 'private' }

@@ -137,6 +137,7 @@ the page.
 | Empty elements | 5 ms | 62 ms | 573 ms |
 | Elements `time` without a date | 2 ms | 27 ms | 199 ms |
 | Attributes of two `div`, one in the other | 2 ms | 7 ms | 93 ms |
+| Attributes of an image, each with an address | 2 ms | 9 ms | 85 ms |
 | Nested `div` | 5 ms | 59 ms | 480 ms |
 | Nested `div`, each with a text | 9 ms | 72 ms | 767 ms |
 | Nested `div` around a menu and a text | 2 ms | 15 ms | 156 ms |

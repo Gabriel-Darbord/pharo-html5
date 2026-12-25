@@ -23,13 +23,16 @@ HTML5ArticleGrowthTest >> assertSteady: aBlock [
 ]
 
 { #category : 'private' }
-HTML5ArticleGrowthTest >> attributes: aNumber [
-	"Answer so many attributes with different names."
+HTML5ArticleGrowthTest >> attributes: aNumber value: aString [
+	"Answer so many attributes with different names and the same value."
 
 	^ String streamContents: [ :stream |
 			  1 to: aNumber do: [ :index |
 					  stream nextPutAll: ' data-a'.
-					  index printOn: stream ] ]
+					  index printOn: stream.
+					  stream
+						  nextPut: $=;
+						  nextPutAll: aString ] ]
 ]
 
 { #category : 'running' }
@@ -42,7 +45,7 @@ HTML5ArticleGrowthTest >> defaultTimeLimit [
 { #category : 'private' }
 HTML5ArticleGrowthTest >> pages [
 
-	^ self pagesInRow , self pagesInDepth , self pagesAroundText
+	^ self pagesInRow , self pagesInDepth , self pagesAroundText , self pagesWithAttributes
 ]
 
 { #category : 'private' }
@@ -103,11 +106,28 @@ HTML5ArticleGrowthTest >> pagesInRow [
 		  (#rows -> [ :count | '<table>' , (self repeat: '<tr><td>Some words<td>and more, and more' times: count) , '</table>' ]).
 		  (#items -> [ :count | '<ul>' , (self repeat: '<li>Some words, and more, and more' times: count) , '</ul>' ]).
 		  (#emptyElements -> [ :count | self repeat: '<div><p></p></div>' times: count ]).
-		  (#times -> [ :count | text , '<div hidden>' , (self repeat: '<time></time>' times: count * 8) ]).
-		  (#attributes -> [ :count |
+		  (#times -> [ :count | text , '<div hidden>' , (self repeat: '<time></time>' times: count * 8) ]) }
+]
+
+{ #category : 'private' }
+HTML5ArticleGrowthTest >> pagesWithAttributes [
+	"One element has many attributes."
+
+	| text page |
+	text := self repeat: '<p>Some words, and more words.</p>' times: 60.
+	page := [ :start :value :end | [ :count | text , start , (self attributes: count * 8 value: value) , end , text ] ].
+	^ {
+		  (#attributesOfBoxes -> [ :count |
 			   | box |
-			   box := '<div' , (self attributes: count * 8) , '>'.
-			   box , box , text ]) }
+			   box := '<div' , (self attributes: count * 8 value: 'x') , '>'.
+			   box , box , text ]).
+		  (#attributesOfImage -> (page value: '<p><img' value: 'a.png' value: '></p>')).
+		  (#attributesOfPicture -> (page value: '<picture' value: 'a.png' value: '><img src=b.png></picture>')).
+		  (#attributesOfImagesAroundNoscript -> [ :count |
+			   | names |
+			   names := self attributes: count * 4 value: 'b.png'.
+			   text , '<p><img' , (self attributes: count * 4 value: 'a.png') , '><noscript><img src=b.png' , names
+			   , (names copyReplaceAll: 'data' with: 'data-old-data') , '></noscript></p>' , text ]) }
 ]
 
 { #category : 'private' }

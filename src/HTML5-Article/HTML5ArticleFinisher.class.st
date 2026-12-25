@@ -110,7 +110,7 @@ HTML5ArticleFinisher >> completeLink: aLink [
 	(aLink firstChild isNotNil and: [ aLink firstChild == aLink lastChild and: [ aLink firstChild isText ] ]) ifTrue: [
 		^ aLink replaceWith: aLink firstChild ].
 	aLink rename: 'span'.
-	aLink attributes asArray do: [ :each | aLink removeAttribute: each name ]
+	aLink removeAttributes
 ]
 
 { #category : 'running' }

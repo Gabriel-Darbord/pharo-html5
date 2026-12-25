@@ -83,6 +83,23 @@ HTML5ArticleElement >> addTo: aMeasure [
 	aMeasure addElement: self
 ]
 
+{ #category : 'accessing' }
+HTML5ArticleElement >> attributesByName [
+	"Answer my attributes by their names, in their order. To change many of them there and to give them back is faster than to change each one here."
+
+	| all |
+	all := OrderedDictionary new.
+	self attributesDo: [ :each | all at: each name put: each ].
+	^ all
+]
+
+{ #category : 'accessing' }
+HTML5ArticleElement >> attributesByName: aDictionary [
+
+	attributes := HTML5Attributes new.
+	aDictionary valuesDo: [ :each | attributes add: each ]
+]
+
 { #category : 'changing' }
 HTML5ArticleElement >> beDataTable [
 
@@ -388,6 +405,12 @@ HTML5ArticleElement >> original: anElement [
 ]
 
 { #category : 'changing' }
+HTML5ArticleElement >> removeAttributes [
+
+	attributes := nil
+]
+
+{ #category : 'changing' }
 HTML5ArticleElement >> rename: aString [
 	"I keep my attributes and my children."
 
@@ -423,11 +446,9 @@ HTML5ArticleElement >> takeAttributesOf: aCollection [
 
 	| all |
 	aCollection isEmpty ifTrue: [ ^ self ].
-	all := OrderedDictionary new.
-	self attributesDo: [ :each | all at: each name put: each ].
+	all := self attributesByName.
 	aCollection do: [ :element | element attributesDo: [ :each | all at: each name put: each ] ].
-	attributes := HTML5Attributes new.
-	all do: [ :each | attributes add: each ]
+	self attributesByName: all
 ]
 
 { #category : 'private' }

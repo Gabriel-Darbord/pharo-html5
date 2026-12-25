@@ -129,6 +129,31 @@ HTML5ArticleReaderTest >> testDocumentMessages [
 	self assert: (HTML5Parser parse: '') article equals: nil
 ]
 
+{ #category : 'tests - repairing' }
+HTML5ArticleReaderTest >> testFigureWithManyAddresses [
+	"A figure without an image gets one, with the first address."
+
+	self
+		assert: '<figure data-a=a.png data-b=b.png>Some words</figure>'
+		becomes: '<figure data-a="a.png" data-b="b.png">Some words<img src="https://example.org/a/a.png"></figure>'
+]
+
+{ #category : 'tests - repairing' }
+HTML5ArticleReaderTest >> testImageWithManyAddresses [
+	"The last address wins, also over that of a picture that waits. An image of a noscript keeps the old addresses beside its own."
+
+	self
+		assert: '<p><img data-a=a.png data-b="c.png 1x, d.png 2x" data-c=b.png></p>'
+		becomes: '<p><img data-a="a.png" data-b="c.png 1x, d.png 2x" data-c="b.png" src="https://example.org/a/b.png" '
+			, 'srcset="https://example.org/a/c.png 1x, https://example.org/a/d.png 2x"></p>';
+		assert: '<p><img src=wait.gif class=lazy data-a=a.png data-b=b.png></p>'
+		becomes: '<p><img src="https://example.org/a/b.png" data-a="a.png" data-b="b.png"></p>';
+		assert:
+			'<p><img src=a.gif data-a=a.png data-b=b.png><noscript><img src=/c.png data-a=d.png data-old-data-a=e.png></noscript></p>'
+		becomes:
+			'<p><img src="https://example.org/c.png" data-a="d.png" data-old-data-a="a.png" data-old-src="a.gif" data-b="b.png"></p>'
+]
+
 { #category : 'tests - finding' }
 HTML5ArticleReaderTest >> testJoinsFootnotes [
 
