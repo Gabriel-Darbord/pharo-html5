@@ -64,7 +64,7 @@ HTML5OutlineSurvey >> isComplex: aTable [
 { #category : 'testing' }
 HTML5OutlineSurvey >> isComplexPart: aName [
 
-	^ #( table ul ol menu dir dl pre listing xmp plaintext blockquote hr details h1 h2 h3 h4 h5 h6 ) includes: aName
+	^ #( table ul ol menu dir li dl pre listing xmp plaintext blockquote hr details h1 h2 h3 h4 h5 h6 ) includes: aName
 ]
 
 { #category : 'testing' }

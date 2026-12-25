@@ -357,7 +357,6 @@ HTML5FaithfulBuilder >> visitRawText: anElement [
 
 	<elements: #( script style template title noembed noframes noscript iframe xmp plaintext )>
 	(self isBlockPlace and: [ anElement name ~~ #iframe ]) ifTrue: [ ^ self addMarkupOf: anElement ].
-	(anElement text allSatisfy: [ :each | each isAlphaNumeric or: [ each == Space ] ]) ifFalse: [ writer lose: anElement ].
 	self openRun addRaw: (inlineMarkup markupOf: anElement)
 ]
 

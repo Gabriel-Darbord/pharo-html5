@@ -26,7 +26,8 @@ Class {
 		'run',
 		'spans',
 		'openKinds',
-		'table'
+		'table',
+		'isInEmptyCode'
 	],
 	#pools : [
 		'HTML5Characters'
@@ -243,6 +244,21 @@ HTML5OutlineBuilder >> blocksOf: aNode [
 ]
 
 { #category : 'building' }
+HTML5OutlineBuilder >> checkTaskOf: anItem [
+	"GitHub takes [ ] for a box only when some text follows in the same line. Without it the box is an element as any other."
+
+	| following |
+	(anItem task isNotNil and: [ writer needsTextAfterBox ]) ifFalse: [ ^ self ].
+	(anItem blocks isNotEmpty and: [ anItem firstBlock isTextBlock ]) ifTrue: [ ^ self ].
+	anItem removeTask.
+	writer keepsMarkup ifFalse: [ ^ writer lose: anItem box ].
+	following := anItem removeBlocks.
+	self openRun addRaw: (inlineMarkup markupOf: anItem box).
+	self endRun.
+	following do: [ :each | anItem add: each ]
+]
+
+{ #category : 'building' }
 HTML5OutlineBuilder >> closeSpan [
 
 	| span |
@@ -296,7 +312,9 @@ HTML5OutlineBuilder >> endContainer: aBlock [
 	(aBlock isElementBlock and: [ aBlock isPart and: [ aBlock isEmpty ] ]) ifTrue: [
 		self closedRun ifNotNil: [ :ended | aBlock line: ((HTML5MarkupSpeller for: writer) markupOf: ended) ] ].
 	self endRun.
-	aBlock isItem ifFalse: [ aBlock finish ]
+	aBlock isItem
+		ifTrue: [ self checkTaskOf: aBlock ]
+		ifFalse: [ aBlock finish ]
 ]
 
 { #category : 'building' }
@@ -331,6 +349,7 @@ HTML5OutlineBuilder >> initialize [
 	nodes := OrderedCollection new.
 	ends := OrderedCollection new.
 	results := IdentityDictionary new.
+	isInEmptyCode := false.
 	self startPart
 ]
 
@@ -385,7 +404,10 @@ HTML5OutlineBuilder >> loseHeadersIn: aTable [
 { #category : 'visiting - blocks' }
 HTML5OutlineBuilder >> loseMarkupIn: anElement [
 
-	anElement elementsDo: [ :each | (#( br code div font p samp span tt ) includes: each name) ifFalse: [ writer lose: each ] ]
+	anElement elementsDo: [ :each |
+			(self isHidden: each)
+				ifTrue: [ self skip: each ]
+				ifFalse: [ (#( br code div font p samp span tt ) includes: each name) ifFalse: [ writer lose: each ] ] ]
 ]
 
 { #category : 'building' }
@@ -477,6 +499,21 @@ HTML5OutlineBuilder >> startPart [
 	table := nil
 ]
 
+{ #category : 'visiting' }
+HTML5OutlineBuilder >> textOfCode: anElement [
+	"Answer the text on the screen when something is hidden or a line break is in the code, with the white space at the edges."
+
+	| text shown |
+	text := anElement text.
+	(anElement firstElementSelect: [ :each | (self isHidden: each) or: [ each name == #br ] ]) ifNil: [ ^ text ].
+	shown := HTML5InnerText new textInside: anElement.
+	(text isEmpty or: [ shown isEmpty ]) ifTrue: [ ^ shown ].
+	^ String streamContents: [ :stream |
+			  (Whitespace includes: text first) ifTrue: [ stream space ].
+			  stream nextPutAll: shown.
+			  (Whitespace includes: text last) ifTrue: [ stream space ] ]
+]
+
 { #category : 'visiting - inlines' }
 HTML5OutlineBuilder >> titleOf: anElement [
 
@@ -563,10 +600,10 @@ HTML5OutlineBuilder >> visitCode: anElement [
 	"Code in Markdown is only text."
 
 	<elements: #( code tt samp )>
-	(self hasMarkup: anElement) ifFalse: [ ^ self addInlineCode: anElement text ].
-	writer keepsMarkup ifTrue: [ ^ self visitSpan: (HTML5InlineSpan kind: #html element: anElement) ].
+	((self hasMarkup: anElement) and: [ writer keepsMarkup ]) ifTrue: [
+		^ self visitSpan: (HTML5InlineSpan kind: #html element: anElement) ].
 	self loseMarkupIn: anElement.
-	self addInlineCode: anElement text
+	self addInlineCode: (self textOfCode: anElement)
 ]
 
 { #category : 'visiting' }
@@ -621,11 +658,11 @@ HTML5OutlineBuilder >> visitElementBlock: anElement [
 
 { #category : 'visiting - blocks' }
 HTML5OutlineBuilder >> visitElementPart: anElement [
-	"One line of text goes between the tags as HTML."
+	"One line of text goes between the tags as HTML. In a cell of a table there is no place for them."
 
 	<elements: #( summary dt dd )>
 	| part |
-	container isElementBlock ifFalse: [ ^ self visitPartAsText: anElement ].
+	(container isElementBlock and: [ mode ~~ #cell ]) ifFalse: [ ^ self visitPartAsText: anElement ].
 	part := HTML5ElementBlock new.
 	part startTag: (blockMarkup startTagOf: anElement).
 	self blockBoundary.
@@ -646,6 +683,16 @@ HTML5OutlineBuilder >> visitEmphasis: anElement [
 
 	<elements: #( em i cite dfn var )>
 	self visitSpan: (HTML5InlineSpan kind: #emphasis element: anElement)
+]
+
+{ #category : 'visiting' }
+HTML5OutlineBuilder >> visitEmptyCode: anElement [
+	"An image or a field in it is still something to see. Code in it is empty too, and I do not look for its text again."
+
+	isInEmptyCode := true.
+	self visitChildrenOf: anElement then: [
+			self plainBoundary.
+			isInEmptyCode := false ]
 ]
 
 { #category : 'visiting - inlines' }
@@ -694,9 +741,11 @@ HTML5OutlineBuilder >> visitInput: anElement [
 	| type |
 	type := HTML5Characters lowercase: (anElement attributeAt: 'type' ifAbsent: [ '' ]).
 	(type = 'checkbox' and: [ self isPlaceForTask ]) ifFalse: [ ^ self visitEmbedded: anElement ].
-	container task: ((anElement includesAttribute: 'checked')
-			 ifTrue: [ #done ]
-			 ifFalse: [ #open ])
+	container
+		task: ((anElement includesAttribute: 'checked')
+				 ifTrue: [ #done ]
+				 ifFalse: [ #open ])
+		of: anElement
 ]
 
 { #category : 'visiting - blocks' }
@@ -799,14 +848,15 @@ HTML5OutlineBuilder >> visitPlain: anElement [
 
 { #category : 'visiting - blocks' }
 HTML5OutlineBuilder >> visitPreformatted: anElement [
-	"The text of the code is that on the screen, and has no emphasis or links."
+	"The text of the code is that on the screen, and has no emphasis or links. A reader takes a carriage return for the end of a line."
 
 	<elements: #( pre listing xmp plaintext )>
 	| text |
+	isInEmptyCode ifTrue: [ ^ self visitPlain: anElement ].
 	self blockBoundary.
-	text := HTML5InnerText new textInside: anElement.
+	text := (HTML5InnerText new textInside: anElement) withUnixLineEndings.
 	(text endsWith: String lf) ifTrue: [ text := text allButLast ].
-	text ifEmpty: [ ^ self ].
+	text ifEmpty: [ ^ self visitEmptyCode: anElement ].
 	self loseMarkupIn: anElement.
 	self addCode: text of: anElement
 ]

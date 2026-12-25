@@ -9,6 +9,14 @@ Class {
 	#tag : 'Units'
 }
 
+{ #category : 'tests' }
+HTML5MarkdownTest >> testCarriageReturns [
+	"A reader takes one for the end of a line."
+
+	self assert: '<ul><li><pre>a&#13;b</pre></ul>' gives: '- ```¶  a¶  b¶  ```'.
+	self assert: '<blockquote><pre>a&#13;&#10;b</pre></blockquote>' gives: '> ```¶> a¶> b¶> ```'
+]
+
 { #category : 'tests - blocks' }
 HTML5MarkdownTest >> testCodeBlocks [
 
@@ -73,6 +81,14 @@ HTML5MarkdownTest >> testLineBreaks [
 	self assert: '<p>a<br>b<br>' gives: 'a\¶b'.
 	self assert: '<p>a<br><br>b' gives: 'a\¶\¶b'.
 	self assert: '<p><b>a<br></b>b' gives: '**a**\¶b'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTest >> testLineBreaksInCode [
+
+	self assert: '<code>a<br>b</code>' gives: '<code>a\¶b</code>'.
+	writer keepNoHTML.
+	self assert: '<code>a<br>b</code>' gives: '`a b`'
 ]
 
 { #category : 'tests - inlines' }

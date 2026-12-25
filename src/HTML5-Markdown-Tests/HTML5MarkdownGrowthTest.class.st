@@ -54,7 +54,8 @@ HTML5MarkdownGrowthTest >> testDeepElements [
 	"Lists and quotes are not here: each level puts its sign before each line inside it, so their Markdown itself grows with the square."
 
 	#( '<div>' '<span>' '<b><i>' '<sub>' '<div><b>' ) do: [ :each |
-		self assertSteadyOn: [ :size | (self repeat: each times: size) , 'a' ] ]
+		self assertSteadyOn: [ :size | (self repeat: each times: size) , 'a' ] ].
+	self assertSteadyOn: [ :size | (self repeat: '<pre>' times: size) , '<img src=x alt=a>' ]
 ]
 
 { #category : 'tests - pages' }
@@ -73,7 +74,16 @@ HTML5MarkdownGrowthTest >> testManyElements [
 
 	#( '<p>a <b>b</b>' '<li>a' 'a<br>' '<b>a</b> ' '*a [' '<a href=x>a</a> ' '<a href="a:b">a:b</a> ' '<img src=x alt=a> '
 	   '<code>`</code> ' '<pre>a</pre>' '<ul><li>a</ul>' '<sub>a</sub>' '<h2>a</h2>' '<blockquote>a</blockquote>'
-	   '&amp;a_1. ' ) do: [ :each | self assertSteadyOn: [ :size | self repeat: each times: size ] ]
+	   '&amp;a_1. ' '<li><input type=checkbox>' '<button><b hidden>a</b></button>' ) do: [ :each |
+		self assertSteadyOn: [ :size | self repeat: each times: size ] ]
+]
+
+{ #category : 'tests' }
+HTML5MarkdownGrowthTest >> testManySigns [
+	"Signs without a space between them."
+
+	#( '`' '*' '_' '~' '[' ']' '\' '<' '&' '|' '#' '!' '<b>`</b>' ) do: [ :each |
+		self assertSteadyOn: [ :size | 'a' , (self repeat: each times: size) ] ]
 ]
 
 { #category : 'tests - growth' }

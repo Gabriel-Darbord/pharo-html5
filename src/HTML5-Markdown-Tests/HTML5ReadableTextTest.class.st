@@ -16,6 +16,12 @@ HTML5ReadableTextTest >> newWriter [
 ]
 
 { #category : 'tests' }
+HTML5ReadableTextTest >> testAddressWithLineEnds [
+
+	self assert: '<a href="x&#10;y&#13;z">a</a>' gives: 'a [1]¶¶[1] xyz'
+]
+
+{ #category : 'tests' }
 HTML5ReadableTextTest >> testCode [
 
 	self assert: '<pre>a  b¶  c</pre><code>d</code>' gives: 'a  b¶  c¶¶d'
@@ -103,6 +109,13 @@ HTML5ReadableTextTest >> testTableThatIsTooWide [
 	self
 		assert: '<table><tr><th>Name<th>What<tr><td>Something<td>Something else<tr><td>a<td>b</table>'
 		gives: 'Name:¶Something¶What:¶Something¶else¶¶Name: a¶What: b'
+]
+
+{ #category : 'tests' }
+HTML5ReadableTextTest >> testTaskWithoutText [
+	"A person sees the box also without a text."
+
+	self assert: '<ul><li><input type=checkbox checked></ul>' gives: '- [x]' losing: #(  )
 ]
 
 { #category : 'tests' }

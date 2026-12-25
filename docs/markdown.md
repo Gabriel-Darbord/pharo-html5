@@ -115,8 +115,10 @@ among [the losses](#what-is-lost).
 | `ul`, `menu`, `dir` | `- a` | the same | the same |
 | `ol` | `1. a`, from the number of `start`; `reversed`, `type` and the `value` of an item are lost | the same | the same |
 | `li` with a check box at its start | `- [x] a` | the same | the same |
+| such a box without a text after it in its line | HTML, because GitHub takes `- [x]` alone for a text | lost | `- [x]` |
 | `blockquote` | `> a` | the same | the same |
 | `pre`, `listing`, `xmp` | code between fences, with the language of a class such as `language-st` | the same | the lines as they are |
+| `pre` without a text | the images and fields in it, as outside of it | the same | the same |
 | `hr` | `***` | the same | a line of dashes |
 | `table` | a table, if Markdown can say it, and else HTML | a table, or the texts of its cells below each other; what is lost is in the losses | columns, or a line for each cell |
 | `caption` | a paragraph before the table | the same | the same |
@@ -172,8 +174,9 @@ strikethrough and task lists are then things that Markdown cannot say.
 ## What is lost
 
 After `textOf:`, the `losses` of a writer say which elements the text does not
-show, in the order of the page. A loss has the `element`, and the `attribute`
-when only that one is lost.
+show, in the order of the page. An element that is lost because of what is in it or
+after it, such as a link without a text, comes a little later. A loss has the
+`element`, and the `attribute` when only that one is lost.
 
 ```smalltalk
 | writer |
@@ -194,7 +197,8 @@ These are not among the losses:
 - What only changes how the text looks: `font`, `small`, `center`.
 - In text for people, an emphasis, and the address of an image or of a link with
   the style `#none`.
-- With `keepNoHTML`, a line break in a cell or in a heading, which becomes a space.
+- With `keepNoHTML`, a line break in a cell, in a heading or in the code of a line, which
+  becomes a space.
 
 The text is **not safe HTML**. It has the addresses of the page, also
 `javascript:`, and HTML from the page can be in it. Use a sanitizer after the
@@ -252,8 +256,9 @@ it matches. Both writers have these messages:
 
 The block gets the element. If it has two arguments, it also gets the text of what
 is in the element. The string that it answers goes into the text without
-backslashes. When it answers nil, the element is written as without a rule. Of two
-rules for an element, the later one counts.
+backslashes. Its lines can end with a line feed, a carriage return or both. When the
+block answers nil, the element is written as without a rule. Of two rules for an
+element, the later one counts.
 
 ```smalltalk
 | writer page |

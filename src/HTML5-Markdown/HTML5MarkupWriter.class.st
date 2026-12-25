@@ -98,6 +98,13 @@ HTML5MarkupWriter >> isLeftOut: anElement [
 				  (anElement isHTMLNamed: #input) not ] ]
 ]
 
+{ #category : 'writing' }
+HTML5MarkupWriter >> leaveOut: anElement [
+	"As everywhere, what an attribute hides is a loss, and what is never shown is none."
+
+	(HTML5Display isNeverShown: anElement) ifFalse: [ writer lose: anElement ]
+]
+
 { #category : 'accessing' }
 HTML5MarkupWriter >> markupOf: aNode [
 
@@ -167,7 +174,7 @@ HTML5MarkupWriter >> writeComment: aComment [
 HTML5MarkupWriter >> writeElement: anElement [
 
 	| name |
-	(self isLeftOut: anElement) ifTrue: [ ^ self ].
+	(self isLeftOut: anElement) ifTrue: [ ^ self leaveOut: anElement ].
 	name := anElement name.
 	self writeStartTagOf: anElement.
 	isLineStart := false.
@@ -177,6 +184,15 @@ HTML5MarkupWriter >> writeElement: anElement [
 			(anElement firstChild isNotNil and: [ anElement firstChild isText and: [ anElement firstChild data beginsWith: String lf ] ])
 				ifTrue: [ stream nextPutAll: '&#10;' ] ].
 	self writeContentOfElement: anElement end: name
+]
+
+{ #category : 'writing' }
+HTML5MarkupWriter >> writeRaw: aText [
+	"No sign of such a text can be a reference. In a paragraph a reader takes them for Markdown, so there only words can stay. What is in an iframe is never shown."
+
+	(isInline not or: [ aText data allSatisfy: [ :each | each isAlphaNumeric or: [ each == Space ] ] ]) ifTrue: [
+		^ stream nextPutAll: aText data ].
+	(writer isFaithful or: [ aText parent name ~~ #iframe ]) ifTrue: [ writer lose: aText parent ]
 ]
 
 { #category : 'private' }
@@ -201,7 +217,7 @@ HTML5MarkupWriter >> writeText: aText [
 
 	| data index |
 	data := aText data.
-	(self isRawIn: aText parent) ifTrue: [ ^ isInline ifFalse: [ stream nextPutAll: data ] ].
+	(self isRawIn: aText parent) ifTrue: [ ^ self writeRaw: aText ].
 	preserved > 0 ifTrue: [ ^ self writeEscaped: data inAttribute: false ].
 	index := 1.
 	[ index <= data size ] whileTrue: [

@@ -73,8 +73,11 @@ const inlines = (depth, inLink, github) => times(1, depth ? 3 : 5, () => inline(
 const codeLines = () => times(0, 4, () => pick(['', '  ', 'a', '    b', '\tc', '```', '````', '~~~', '`````', '- d', '> e', ' ```', '<f>', '&amp;', '*g*', '\\', 'x', 'y y'])).map(line => escaped(line) + '\n').join('')
 const item = (depth, github, kind) => {
   if (chance(0.05)) return `<li></li>`
-  const task = github && kind !== 'p' && chance(0.15) ? `<input type="checkbox" disabled=""${chance(0.5) ? ' checked=""' : ''}> word ` : ''
-  const first = kind === 'p' ? `<p>${inlines(0, false, github)}</p>` : task + inlines(0, false, github)
+  const box = github && kind !== 'p' && chance(0.15) ? `<input type="checkbox" disabled=""${chance(0.5) ? ' checked=""' : ''}>` : ''
+  // For GitHub, a box without a text after it is no task.
+  const isBare = box && chance(0.3)
+  const line = isBare ? box : (box && `${box} word `) + inlines(0, false, github)
+  const first = kind === 'p' ? `<p>${inlines(0, false, github)}</p>` : line
   const more = depth < 4 && chance(0.4) ? times(1, 2, () => block(depth + 1, github, kind === 'p' ? 'any' : 'closed')).join('') : ''
   if (chance(0.08) && more) return `<li>${more}</li>`
   return `<li>${first}${more}</li>`
@@ -115,6 +118,7 @@ const block = (depth, github, place = 'any') => {
   if (kind < 0.97) return '<p></p>'
   if (kind < 0.98) return `<!--${pick([' c ', 'two\n\nlines'])}-->`
   if (kind < 0.99) return `<pre>${escaped(pick(signs))}\n\n  ${escaped(pick(signs))}</pre>`
+  if (kind < 0.993) return '<pre><img src="/a" alt="word"></pre>'
   return `<div>${text()}<p>${text()}</p></div>`
 }
 const blocks = (depth, github) => times(1, depth ? 3 : 5, () => block(depth, github)).join(chance(0.5) ? '\n' : '')

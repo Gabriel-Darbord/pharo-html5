@@ -5,12 +5,20 @@ Class {
 	#name : 'HTML5ItemBlock',
 	#superclass : 'HTML5ContainerBlock',
 	#instVars : [
-		'task'
+		'task',
+		'box'
 	],
 	#category : 'HTML5-Markdown-Blocks',
 	#package : 'HTML5-Markdown',
 	#tag : 'Blocks'
 }
+
+{ #category : 'accessing' }
+HTML5ItemBlock >> box [
+	"Answer the input element that my task is from."
+
+	^ box
+]
 
 { #category : 'initialization' }
 HTML5ItemBlock >> finish [
@@ -29,6 +37,22 @@ HTML5ItemBlock >> isItem [
 ]
 
 { #category : 'accessing' }
+HTML5ItemBlock >> removeBlocks [
+	"Answer the blocks that were in me."
+
+	| removed |
+	removed := blocks.
+	blocks := OrderedCollection new.
+	^ removed
+]
+
+{ #category : 'adding' }
+HTML5ItemBlock >> removeTask [
+
+	task := nil
+]
+
+{ #category : 'accessing' }
 HTML5ItemBlock >> sign [
 
 	^ task == #done
@@ -43,9 +67,10 @@ HTML5ItemBlock >> task [
 ]
 
 { #category : 'accessing' }
-HTML5ItemBlock >> task: aSymbol [
+HTML5ItemBlock >> task: aSymbol of: anElement [
 
-	task := aSymbol
+	task := aSymbol.
+	box := anElement
 ]
 
 { #category : 'writing' }

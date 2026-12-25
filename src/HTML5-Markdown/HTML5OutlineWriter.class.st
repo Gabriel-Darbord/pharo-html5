@@ -33,12 +33,13 @@ Class {
 
 { #category : 'accessing' }
 HTML5OutlineWriter >> addressOf: aString [
-	"Answer the address as it stands in the text: absolute, when there is a base."
+	"Answer the address as it stands in the text: absolute, when there is a base. A browser takes the ends of lines and the tabs out of an address."
 
 	| address |
 	address := self isFaithful
 		           ifTrue: [ aString ]
-		           ifFalse: [ aString trimBoth: [ :each | each asInteger <= 32 ] ].
+		           ifFalse: [
+		           (aString trimBoth: [ :each | each asInteger <= 32 ]) reject: [ :each | #( 9 10 13 ) includes: each asInteger ] ].
 	^ pageBase ifNil: [ address ] ifNotNil: [ pageBase resolve: address ]
 ]
 
@@ -158,9 +159,16 @@ HTML5OutlineWriter >> lose: anElement attribute: aStringOrNil [
 
 { #category : 'accessing' }
 HTML5OutlineWriter >> losses [
-	"Answer what the last text does not say, in the order of the page."
+	"Answer what the last text does not say, in the order of the page. An element that shows nothing because of what is in it or after it comes later than that."
 
 	^ losses
+]
+
+{ #category : 'testing' }
+HTML5OutlineWriter >> needsTextAfterBox [
+	"Answer whether the box of a task means nothing when no text follows it in its line."
+
+	^ false
 ]
 
 { #category : 'rules' }

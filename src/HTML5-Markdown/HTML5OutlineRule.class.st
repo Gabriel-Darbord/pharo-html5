@@ -56,9 +56,11 @@ HTML5OutlineRule >> selector: aSelector action: aBlock [
 
 { #category : 'evaluating' }
 HTML5OutlineRule >> textFor: anElement content: aStringOrNil [
-	"Answer the text for the element, or nil when it is to be treated as if I were not there."
+	"Answer the text for the element, or nil when it is to be treated as if I were not there. A block can end its lines as Pharo does, with a carriage return, but each line must get the signs of the lists and quotes around it."
 
-	^ self needsContent
-		  ifTrue: [ action value: anElement value: aStringOrNil ]
-		  ifFalse: [ action cull: anElement ]
+	| text |
+	text := self needsContent
+		        ifTrue: [ action value: anElement value: aStringOrNil ]
+		        ifFalse: [ action cull: anElement ].
+	^ text ifNotNil: [ text withUnixLineEndings ]
 ]

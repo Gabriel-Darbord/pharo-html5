@@ -104,6 +104,22 @@ HTML5OutlineRuleTest >> testRuleWithContent [
 ]
 
 { #category : 'tests' }
+HTML5OutlineRuleTest >> testRuleWithOtherLineEnds [
+	"The lines of Pharo end with a carriage return."
+
+	{
+		String cr.
+		String crlf.
+		String lf } do: [ :end |
+			writer := self newWriter.
+			writer
+				on: 'div'
+				do: [ :element | 'a' , end , 'b' , end , 'c' ].
+			self assert: '<ul><li><div></div></ul>' gives: '- a¶  b¶  c'.
+			self assert: '<blockquote><div></div></blockquote>' gives: '> a¶> b¶> c' ]
+]
+
+{ #category : 'tests' }
 HTML5OutlineRuleTest >> testWrongSelector [
 
 	self should: [ writer leaveOut: 'b[' ] raise: HTML5SelectorError

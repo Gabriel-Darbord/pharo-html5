@@ -41,6 +41,17 @@ HTML5MarkdownTablesTest >> testEmptyTable [
 ]
 
 { #category : 'tests' }
+HTML5MarkdownTablesTest >> testItemsInCells [
+	"An item is a block also without the list around it. A term or a summary is only a text then."
+
+	self assert: '<table><tr><td><li>a</table>' gives: '<table><tbody><tr><td><li>a</li></td></tr></tbody></table>' losing: #(  ).
+	self assert: '<table><tr><td>a<dd>b</table>' gives: '|  |¶| --- |¶| a<br>b |' losing: #(  ).
+	self assert: '<table><tr><td><summary>a</summary></table>' gives: '|  |¶| --- |¶| a |' losing: #(  ).
+	writer keepNoHTML.
+	self assert: '<table><tr><td><li>a</table>' gives: '- a' losing: #( '<table>' )
+]
+
+{ #category : 'tests' }
 HTML5MarkdownTablesTest >> testLinesInCells [
 
 	self assert: '<table><tr><th>a<tr><td>b<br>c<tr><td><p>d<p>e</table>' gives: '| a |¶| --- |¶| b<br>c |¶| d<br>e |'.
@@ -93,6 +104,20 @@ HTML5MarkdownTablesTest >> testTaskList [
 
 	self assert: '<ul><li><input type=checkbox checked>a<li><input type=checkbox> b</ul>' gives: '- [x] a¶- [ ] b'.
 	self assert: 'a<input type=checkbox>' gives: 'a<input type="checkbox">'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testTaskWithoutText [
+	"For GitHub it is no task when no text follows in the same line."
+
+	self assert: '<ul><li><input type=checkbox checked></ul>' gives: '- <input type="checkbox" checked="">' losing: #(  ).
+	self assert: '<ul><li><input type=checkbox><pre>a</pre></ul>' gives: '- <input type="checkbox">¶¶  ```¶  a¶  ```' losing: #(  ).
+	self assert: '<ul><li><input type=checkbox><ul><li>a</ul></ul>' gives: '- <input type="checkbox">¶¶  - a' losing: #(  ).
+	self assert: '<ul><li><input type=checkbox><h2>a</h2></ul>' gives: '- <input type="checkbox">¶¶  ## a' losing: #(  ).
+	writer keepNoHTML.
+	self assert: '<ul><li><input type=checkbox></ul>' gives: '-' losing: #( '<input>' ).
+	self assert: '<ul><li><input type=checkbox><h2>a</h2></ul>' gives: '- ## a' losing: #( '<input>' ).
+	self assert: '<ul><li><input type=checkbox>a</ul>' gives: '- [ ] a' losing: #(  )
 ]
 
 { #category : 'tests' }

@@ -49,7 +49,7 @@ cases.forEach((each, index) => {
   for (const mode of ['default', 'keepNoHTML']) {
     const html = read(each, texts[mode])
     const words = wordsOf(each.html, mode === 'default')
-    const found = wordsOf(html)
+    const found = wordsOf(html, mode === 'default')
     if (words.words !== found.words || words.addresses !== found.addresses) {
       failures[mode].push({ each, markdown: texts[mode], html, expected: [words.words, words.addresses], found: [found.words, found.addresses] })
     }

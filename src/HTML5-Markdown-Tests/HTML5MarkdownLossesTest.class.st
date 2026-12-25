@@ -27,6 +27,18 @@ HTML5MarkdownLossesTest >> testAttributesOfLists [
 ]
 
 { #category : 'tests' }
+HTML5MarkdownLossesTest >> testCodeWithoutText [
+
+	self assert: '<pre><img src=x alt=a></pre>' gives: '![a](x)' losing: #(  ).
+	self assert: '<pre><input value=a></pre>' gives: '<input value="a">' losing: #(  ).
+	self assert: '<pre><svg><circle/></svg></pre>' gives: '' losing: #( '<svg>' ).
+	self assert: '<pre></pre>' gives: '' losing: #(  ).
+	writer keepNoHTML.
+	self assert: '<pre><img src=x alt=a></pre>' gives: '![a](x)' losing: #(  ).
+	self assert: '<pre><textarea>b</textarea></pre>' gives: '' losing: #( '<textarea>' )
+]
+
+{ #category : 'tests' }
 HTML5MarkdownLossesTest >> testElementOfALoss [
 
 	| page |
@@ -36,6 +48,18 @@ HTML5MarkdownLossesTest >> testElementOfALoss [
 	self assert: writer losses size equals: 1.
 	self assert: writer losses first element identicalTo: (page querySelector: 'sub').
 	self deny: writer losses first isAttribute
+]
+
+{ #category : 'tests' }
+HTML5MarkdownLossesTest >> testHiddenElements [
+	"They are losses also in an element that stays HTML, or in code."
+
+	self assert: 'a<p hidden>b</p>' gives: 'a' losing: #( '<p>' ).
+	self assert: '<button>a<b hidden>b</b></button>' gives: '<button>a</button>' losing: #( '<b>' ).
+	self assert: '<button>a<script>b</script></button>' gives: '<button>a</button>' losing: #(  ).
+	self assert: '<code>a<span hidden>b</span></code>' gives: '`a`' losing: #( '<span>' ).
+	self assert: '<pre>a<p hidden>b</pre>' gives: '```¶a¶```' losing: #( '<p>' ).
+	self assert: '<pre>a<script>b</script></pre>' gives: '```¶a¶```' losing: #(  )
 ]
 
 { #category : 'tests' }
@@ -72,6 +96,16 @@ HTML5MarkdownLossesTest >> testNoHTML [
 	self assert: '<dl><dt>a<dd>b</dl>' gives: 'a¶¶b' losing: #( '<dl>' ).
 	self assert: '<ruby>a<rt>b</rt></ruby>' gives: 'a(b)' losing: #( '<ruby>' ).
 	self assert: '<details><summary>a</summary>b</details>' gives: 'a¶¶b' losing: #( '<details>' )
+]
+
+{ #category : 'tests' }
+HTML5MarkdownLossesTest >> testScriptInALine [
+	"Its signs would be Markdown there, and no reference can stand for them."
+
+	writer keepAllHTML.
+	self assert: 'a <script>b</script>' gives: 'a <script>b</script>' losing: #(  ).
+	self assert: 'a <script>b*</script>' gives: 'a <script></script>' losing: #( '<script>' ).
+	self assert: 'a <button><script>b*</script></button>' gives: 'a <button><script></script></button>' losing: #( '<script>' )
 ]
 
 { #category : 'tests' }

@@ -144,18 +144,6 @@ HTML5MarkdownDraft >> is: aString allFrom: start to: stop [
 ]
 
 { #category : 'escaping' }
-HTML5MarkdownDraft >> isAfterCode: anInteger [
-	"Answer whether the backticks before this one are the end of code."
-
-	| index |
-	index := anInteger - 1.
-	[ index > 0 and: [ (text at: index) == $` ] ] whileTrue: [
-			(self isTextAt: index) ifFalse: [ ^ true ].
-			index := index - 1 ].
-	^ false
-]
-
-{ #category : 'escaping' }
 HTML5MarkdownDraft >> isBackslashAt: anInteger [
 	"Answer whether a backslash here would do something to the next character."
 
@@ -292,16 +280,20 @@ HTML5MarkdownDraft >> linesDo: aBlock [
 
 { #category : 'escaping' }
 HTML5MarkdownDraft >> markBackticks [
-	"A backtick starts code when there is another one later."
+	"A backtick starts code when there is another one later. One that directly follows the end of code would make that end longer."
 
-	| last index |
+	| last index previous isAfterCode |
 	last := text size.
 	[ (text at: last) == $` ] whileFalse: [ last := last - 1 ].
 	[ last > 1 and: [ (text at: last - 1) == $` and: [ (self isTextAt: last) = (self isTextAt: last - 1) ] ] ] whileTrue: [
 		last := last - 1 ].
+	isAfterCode := false.
+	previous := -1.
 	index := 0.
 	[ (index := text indexOf: $` startingAt: index + 1) > 0 ] whileTrue: [
-		((self isTextAt: index) and: [ index < last or: [ self isAfterCode: index ] ]) ifTrue: [ self escape: index ] ]
+			isAfterCode := previous + 1 = index and: [ isAfterCode or: [ (self isTextAt: previous) not ] ].
+			((self isTextAt: index) and: [ index < last or: [ isAfterCode ] ]) ifTrue: [ self escape: index ].
+			previous := index ]
 ]
 
 { #category : 'escaping' }

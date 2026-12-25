@@ -236,6 +236,12 @@ HTML5MarkdownWriter >> marksFor: aSymbol [
 		  ifFalse: [ #(  ) ]
 ]
 
+{ #category : 'testing' }
+HTML5MarkdownWriter >> needsTextAfterBox [
+
+	^ true
+]
+
 { #category : 'accessing - style' }
 HTML5MarkdownWriter >> numberMark [
 
