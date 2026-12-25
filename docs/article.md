@@ -168,6 +168,8 @@ the footnotes can go:
 - The page gives them another name, and has them in an aside or a footer.
 - They are in an element whose own name is unlikely, such as
   `<footer class="site-footer">`. It goes in step 2, with all that is in it.
+- They are in an aside or a footer beside the best element of step 4, and not in
+  it. Only a neighbour that says itself that it has footnotes comes too.
 
 These go: forms and their controls, other asides and footers, buttons to share the
 page, lists of links, empty elements, frames from other sites, comments, and the
