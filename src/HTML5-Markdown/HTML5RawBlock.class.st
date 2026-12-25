@@ -30,13 +30,14 @@ HTML5RawBlock >> canFollow: aBlock [
 
 { #category : 'accessing' }
 HTML5RawBlock >> contents [
-	"The HTML of an element is written when I am, as a block around me can still become HTML as a whole. Most elements start a block only with their tag in a line of its own."
+	"The HTML of an element is written when I am, as a block around me can still become HTML as a whole. Most elements start a block only with their tag in a line of its own. An empty line after the tag would end that block, so I add no second line feed."
 
 	| text size |
 	contents ifNotNil: [ ^ contents ].
 	text := markup markupOf: element.
 	startState == #block ifTrue: [ ^ text ].
 	size := (markup startTagOf: element) size.
+	(text at: size + 1 ifAbsent: [ nil ]) == Character lf ifTrue: [ ^ text ].
 	^ (text copyFrom: 1 to: size) , String lf , (text copyFrom: size + 1 to: text size)
 ]
 

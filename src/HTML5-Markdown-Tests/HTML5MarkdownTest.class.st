@@ -157,6 +157,18 @@ HTML5MarkdownTest >> testQuotes [
 	self assert: '<ul><li>a<blockquote>b' gives: '- a¶  > b'
 ]
 
+{ #category : 'tests' }
+HTML5MarkdownTest >> testRuleAfterANumberAndABullet [
+	"After the number, bullets with a line of the same sign are only a line for a reader."
+
+	self assert: '<ol><li><ul><li><hr></ul></ol>' gives: '1. - ***'.
+	writer ruleMark: '---'.
+	self assert: '<ol><li><ul><li><hr></ul></ol>' gives: '1. - ___'.
+	self assert: '<blockquote><ul><li><hr></ul></blockquote>' gives: '> - ___'.
+	self assert: '<ul><li><ol><li><hr></ol></ul>' gives: '- 1. ---'.
+	self assert: '<ol><li><ul><li><ul><li><ul><li></ul></ul></ul></ol>' gives: '1. - - *'
+]
+
 { #category : 'tests - blocks' }
 HTML5MarkdownTest >> testRules [
 

@@ -48,12 +48,28 @@ HTML5MarkupStart class >> endOfTagIn: aLine from: anInteger [
 	^ 0
 ]
 
+{ #category : 'testing' }
+HTML5MarkupStart class >> endsAtEndTag: aName [
+	"Answer whether a block that starts with this tag goes on over empty lines. It ends with the first line that has the end tag of any of these four."
+
+	^ #( 'pre' 'script' 'style' 'textarea' ) includes: aName
+]
+
 { #category : 'private' }
 HTML5MarkupStart class >> endsName: aLine at: anInteger [
 
 	anInteger > aLine size ifTrue: [ ^ true ].
 	^ (aLine at: anInteger) == $> or: [
 		  (aLine at: anInteger) == Character space or: [ (aLine allButFirst: anInteger - 1) beginsWith: '/>' ] ]
+]
+
+{ #category : 'testing' }
+HTML5MarkupStart class >> hasEndTagIn: aString [
+	"Answer whether the string has an end tag that ends such a block."
+
+	| text |
+	text := HTML5Characters lowercase: aString.
+	^ #( '</pre>' '</script>' '</style>' '</textarea>' ) anySatisfy: [ :each | text includesSubstring: each ]
 ]
 
 { #category : 'testing' }

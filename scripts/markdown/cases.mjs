@@ -96,6 +96,25 @@ const table = () => {
   const rows = times(0, 3, () => row('td')).join('')
   return `<table><thead>${row('th')}</thead>${rows && `<tbody>${rows}</tbody>`}</table>`
 }
+// Nothing in these is shown, but an empty line in them can end a block of HTML.
+const hidden = () => pick(['<script>a</script>', '<script>a\n*b*</script>', '<script>\n\n*a*</script>', '<style>a\n\n*b*</style>', '<!--a\nb-->', '<!--a\n \n*b*-->'])
+// An inline element with a block in it. HTML allows that for a link, and browsers for all.
+const inlineWithBlock = () => {
+  const name = pick(['a', 'a', 'span', 'label', 'b', 'ins', 'button', 'object', 'em', 'code', 'del'])
+  const space = () => pick(['', ' ', '\n', '\n', '\n\n', '\n  '])
+  const part = () => pick([
+    text, text, text,
+    () => `<p>${space()}${text()}</p>`,
+    () => `<div>${space()}${text()}${space()}</div>`,
+    () => `<ul><li>${text()}</li></ul>`,
+    () => `<h2>${text()}</h2>`,
+    () => `<pre>${escaped(pick(signs))}\n\n${escaped(pick(signs))}</pre>`,
+    () => `<i>${space()}${text()}</i>`,
+    () => '<hr>',
+    hidden,
+  ])()
+  return `<${name}${name === 'a' ? attribute('href', pick(addresses)) : ''}${maybeClass()}>${space()}${times(1, 3, part).join(space())}<p>${text()}</p>${space()}</${name}>`
+}
 const block = (depth, github, place = 'any') => {
   const kind = random()
   if (depth > 4) return `<p>${inlines(0, false, github)}</p>`
@@ -107,6 +126,8 @@ const block = (depth, github, place = 'any') => {
     if (kind < 0.85) return `<blockquote>${blocks(depth + 1, github)}</blockquote>`
     return '<hr>'
   }
+  if (kind < 0.03) return inlineWithBlock()
+  if (kind < 0.04) return `<div>${times(1, 3, () => pick([inlineWithBlock, inlineWithBlock, () => hidden(), text])()).join(pick(['', '\n']))}</div>`
   if (kind < 0.4) return `<p${maybeClass()}>${inlines(0, false, github)}</p>`
   if (kind < 0.5) { const level = 1 + Math.floor(random() * 6); return `<h${level}>${chance(0.05) ? '' : inlines(0, false, github)}</h${level}>` }
   if (kind < 0.66) return list(depth, github)

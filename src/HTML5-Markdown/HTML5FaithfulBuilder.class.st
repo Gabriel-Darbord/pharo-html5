@@ -55,14 +55,28 @@ HTML5FaithfulBuilder >> endContainer: aBlock [
 ]
 
 { #category : 'testing' }
+HTML5FaithfulBuilder >> hasInlinesTogether: anElement [
+	"Answer whether two inline elements with blocks in them stand next to each other. The line feed between two blocks would be a space there."
+
+	| isAfterInline |
+	isAfterInline := false.
+	anElement contentNode children do: [ :each |
+			each isText ifTrue: [ isAfterInline := false ].
+			(each isElement and: [ (self isHiddenPart: each) not ]) ifTrue: [
+					| isInline |
+					isInline := (HTML5Display isBlock: each) not.
+					(isInline and: [ isAfterInline ]) ifTrue: [ ^ true ].
+					isAfterInline := isInline ] ].
+	^ false
+]
+
+{ #category : 'testing' }
 HTML5FaithfulBuilder >> hasOnlyBlocks: anElement [
 
-	^ anElement contentNode children allSatisfy: [ :each |
-			  each isElement
-				  ifTrue: [
-					  each isHTML and: [
-						  (self isBlockLevel: each) or: [ #( script style template title link meta base noframes ) includes: each name ] ] ]
-				  ifFalse: [ each isText not or: [ each isBlank ] ] ]
+	^ (anElement contentNode children allSatisfy: [ :each |
+			   each isElement
+				   ifTrue: [ each isHTML and: [ (self isBlockLevel: each) or: [ self isHiddenPart: each ] ] ]
+				   ifFalse: [ each isText not or: [ each isBlank ] ] ]) and: [ (self hasInlinesTogether: anElement) not ]
 ]
 
 { #category : 'testing' }
@@ -77,7 +91,8 @@ HTML5FaithfulBuilder >> hasOnlyItems: aList [
 	| items |
 	items := aList childElements.
 	^ items isNotEmpty and: [
-			  (items allSatisfy: [ :each | (each isHTMLNamed: #li) and: [ self isBare: each ] ]) and: [
+			  (items allSatisfy: [ :each |
+				   (each isHTMLNamed: #li) and: [ (self isBare: each) and: [ (self hasInlinesTogether: each) not ] ] ]) and: [
 				  aList children allSatisfy: [ :each | each isElement or: [ each isText and: [ each isBlank ] ] ] ] ]
 ]
 
@@ -150,8 +165,13 @@ HTML5FaithfulBuilder >> isHidden: anElement [
 ]
 
 { #category : 'testing' }
+HTML5FaithfulBuilder >> isHiddenPart: anElement [
+
+	^ #( script style template title link meta base noframes ) includes: anElement name
+]
+
+{ #category : 'testing' }
 HTML5FaithfulBuilder >> isUsualCode: anElement [
-	"A reader leaves the spaces out of an empty line in an item of a list."
 
 	| text name |
 	text := anElement text.
@@ -161,8 +181,7 @@ HTML5FaithfulBuilder >> isUsualCode: anElement [
 	name := anElement attributeAt: 'class' ifAbsent: [ 'language-c' ].
 	((name beginsWith: 'language-') and: [
 		 name size > 9 and: [ name noneSatisfy: [ :each | each asInteger <= 32 or: [ '\&~`' includes: each ] ] ] ]) ifFalse: [ ^ false ].
-	^ ((text splitOn: LineFeed) noneSatisfy: [ :each | each isNotEmpty and: [ each trimBoth isEmpty ] ]) or: [
-		  anElement ancestors noneSatisfy: [ :each | each isElement and: [ each isHTMLNamed: #li ] ] ]
+	^ (blockMarkup hasLostSpaces: text in: anElement) not
 ]
 
 { #category : 'testing' }
@@ -212,16 +231,19 @@ HTML5FaithfulBuilder >> visitCode: anElement [
 
 { #category : 'visiting' }
 HTML5FaithfulBuilder >> visitComment: aComment [
-	"An empty line in a comment would end the paragraph, and some signs at the start of a line too."
+	"An empty line in a comment would end the paragraph, and some signs at the start of a line too. A heading and a cell have only one line."
 
 	| text lines |
 	text := aComment html.
 	self isBlockPlace ifTrue: [
+			(blockMarkup hasLostSpaces: text in: aComment) ifTrue: [ ^ writer lose: aComment ].
 			^ container add: (HTML5RawBlock new
 					   contents: text startState: #block endState: #closed;
 					   yourself) ].
 	lines := text splitOn: LineFeed.
-	(lines allButFirst allSatisfy: [ :each | each isNotEmpty and: [ HTML5BaseAddress isASCIILetter: each first ] ]) ifFalse: [
+	(lines size = 1 or: [
+		 mode isNil and: [
+			 lines allButFirst allSatisfy: [ :each | each isNotEmpty and: [ HTML5BaseAddress isASCIILetter: each first ] ] ] ]) ifFalse: [
 		^ writer lose: aComment ].
 	self openRun addRaw: text
 ]

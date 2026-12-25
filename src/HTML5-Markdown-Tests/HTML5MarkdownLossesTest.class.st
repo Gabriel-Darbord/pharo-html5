@@ -39,6 +39,14 @@ HTML5MarkdownLossesTest >> testCodeWithoutText [
 ]
 
 { #category : 'tests' }
+HTML5MarkdownLossesTest >> testCommentInOneLine [
+
+	writer keepAllHTML.
+	self assert: '<p>a<!--b¶c--></p>' gives: 'a<!--b¶c-->' losing: #(  ).
+	self assert: '<h1>a<!--b¶c--></h1>' gives: '# a' losing: { ('<!--b¶c-->' copyReplaceAll: '¶' with: String lf) }
+]
+
+{ #category : 'tests' }
 HTML5MarkdownLossesTest >> testElementOfALoss [
 
 	| page |
@@ -51,6 +59,20 @@ HTML5MarkdownLossesTest >> testElementOfALoss [
 ]
 
 { #category : 'tests' }
+HTML5MarkdownLossesTest >> testEmptyLinesInHTML [
+	"No reference can stand for a line feed in a script or a comment. An empty line ends the HTML around them, but not a script of its own."
+
+	writer keepAllHTML.
+	self assert: '<p>x</p><script>a¶¶*b*</script>' gives: 'x¶¶<script>a¶¶*b*</script>' losing: #(  ).
+	self assert: '<div>a<script>b¶*c*</script></div>' gives: '<div>a<script>b¶*c*</script></div>' losing: #(  ).
+	self assert: '<div>a<script>b¶¶*c*</script></div>' gives: '<div>a<script></script></div>' losing: #( '<script>' ).
+	self
+		assert: '<div>a<!--b¶ ¶*c*--></div>'
+		gives: '<div>a</div>'
+		losing: { ('<!--b¶ ¶*c*-->' copyReplaceAll: '¶' with: String lf) }
+]
+
+{ #category : 'tests' }
 HTML5MarkdownLossesTest >> testHiddenElements [
 	"They are losses also in an element that stays HTML, or in code."
 
@@ -60,6 +82,41 @@ HTML5MarkdownLossesTest >> testHiddenElements [
 	self assert: '<code>a<span hidden>b</span></code>' gives: '`a`' losing: #( '<span>' ).
 	self assert: '<pre>a<p hidden>b</pre>' gives: '```¶a¶```' losing: #( '<p>' ).
 	self assert: '<pre>a<script>b</script></pre>' gives: '```¶a¶```' losing: #(  )
+]
+
+{ #category : 'tests' }
+HTML5MarkdownLossesTest >> testInlineElementsTogether [
+	"An empty line between them would be a space."
+
+	writer keepAllHTML.
+	self assert: '<div><i><p>a</p>b</i><i>c<p>d</p></i></div>' gives: '<div><i><p>a</p>b</i><i>c<p>d</p></i></div>' losing: #(  ).
+	self
+		assert: '<ul><li><i><p>a</p>b</i><i>c<p>d</p></i></li></ul>'
+		gives: '<ul>¶¶<li><i><p>a</p>b</i><i>c<p>d</p></i></li>¶¶</ul>'
+		losing: #(  ).
+	self assert: '<div><i><p>a</p></i> <i><p>b</p></i></div>' gives: '<div>¶¶<i>¶¶a¶¶</i>¶¶<i>¶¶b¶¶</i>¶¶</div>' losing: #(  )
+]
+
+{ #category : 'tests' }
+HTML5MarkdownLossesTest >> testLineFeedAfterAnInlineTag [
+	"A second line feed would end the HTML there, and the text after it would be Markdown."
+
+	writer keepAllHTML.
+	self assert: '<a href=x>¶1. a<p>b</p></a>' gives: '<a href="x">¶1. a<p>b</p></a>' losing: #(  ).
+	self assert: '<a href=x>¶¶[k]: /u<p>b</p></a>' gives: '<a href="x">¶[k]: /u<p>b</p></a>' losing: #(  ).
+	self assert: '<span>*a*<div>b</div></span>' gives: '<span>¶*a*<div>b</div></span>' losing: #(  )
+]
+
+{ #category : 'tests' }
+HTML5MarkdownLossesTest >> testLinesAfterAnEndTag [
+	"The end tag of a script ends the HTML of a pre as well."
+
+	writer keepAllHTML.
+	self
+		assert: '<pre><b>a</b><script>b</script><script>c¶*d*</script></pre>'
+		gives: '<pre><b>a</b><script>b</script><script></script></pre>'
+		losing: #( '<script>' ).
+	self assert: '<div><style>a</pre>¶¶*b*</style></div>' gives: '<div>¶¶<style></style>¶¶</div>' losing: #( '<style>' )
 ]
 
 { #category : 'tests' }
@@ -106,6 +163,18 @@ HTML5MarkdownLossesTest >> testScriptInALine [
 	self assert: 'a <script>b</script>' gives: 'a <script>b</script>' losing: #(  ).
 	self assert: 'a <script>b*</script>' gives: 'a <script></script>' losing: #( '<script>' ).
 	self assert: 'a <button><script>b*</script></button>' gives: 'a <button><script></script></button>' losing: #( '<script>' )
+]
+
+{ #category : 'tests' }
+HTML5MarkdownLossesTest >> testSpacesInAnEmptyLine [
+	"A reader leaves them out in an item."
+
+	writer keepAllHTML.
+	self assert: '<p>x</p><!--a¶ ¶b-->' gives: 'x¶¶<!--a¶ ¶b-->' losing: #(  ).
+	self
+		assert: '<ul><li><p>c</p><!--a¶ ¶b--></li><li><p>d</p></li></ul>'
+		gives: '- c¶¶- d'
+		losing: { ('<!--a¶ ¶b-->' copyReplaceAll: '¶' with: String lf) }
 ]
 
 { #category : 'tests' }

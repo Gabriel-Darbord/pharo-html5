@@ -67,17 +67,11 @@ HTML5MarkdownPrinter >> indentFor: aMark [
 ]
 
 { #category : 'private' }
-HTML5MarkdownPrinter >> is: aString only: aCharacter [
-
-	^ aString allSatisfy: [ :each | each == aCharacter or: [ each == Space ] ]
-]
-
-{ #category : 'private' }
 HTML5MarkdownPrinter >> isRuleConflict: aCharacter [
 	"Answer whether a line of these signs would be more of the bullets before it, or the line under a heading."
 
 	(isAfterText and: [ aCharacter == $- ]) ifTrue: [ ^ true ].
-	^ lines isInOpenedLine and: [ self is: lines openedText only: aCharacter ]
+	^ lines isInOpenedLine and: [ (self numberOf: aCharacter atEndOf: lines openedText) > 0 ]
 ]
 
 { #category : 'private' }
@@ -91,6 +85,19 @@ HTML5MarkdownPrinter >> markOf: anItem in: aList at: anInteger [
 	^ aList isOrdered
 		  ifTrue: [ (aList numberAt: anInteger) printString , mark ]
 		  ifFalse: [ mark ]
+]
+
+{ #category : 'private' }
+HTML5MarkdownPrinter >> numberOf: aCharacter atEndOf: aString [
+	"Answer how often the character is at the end, with only spaces between. A number or a quote sign before it starts a new line for a reader."
+
+	| count |
+	count := 0.
+	aString reverseDo: [ :each |
+			each == aCharacter
+				ifTrue: [ count := count + 1 ]
+				ifFalse: [ each == Space ifFalse: [ ^ count ] ] ].
+	^ count
 ]
 
 { #category : 'private' }
@@ -155,16 +162,15 @@ HTML5MarkdownPrinter >> writeHeading: aHeading [
 
 { #category : 'writing' }
 HTML5MarkdownPrinter >> writeItem: anItem [
+	"Three bullets with nothing after them would be a line across the page."
 
 	| list mark size |
 	list := openBlocks last block.
 	mark := self markOf: anItem in: list at: openBlocks last index.
-	(anItem isEmpty and: [ lines isInOpenedLine and: [ list isOrdered not ] ]) ifTrue: [
-			| signs |
-			signs := lines openedText , mark.
-			((self is: signs only: list sign) and: [ (signs occurrencesOf: list sign) > 2 ]) ifTrue: [
-					list sign: (self other: list sign).
-					mark := self markOf: anItem in: list at: openBlocks last index ] ].
+	(anItem isEmpty and: [
+		 lines isInOpenedLine and: [ list isOrdered not and: [ (self numberOf: list sign atEndOf: lines openedText) > 1 ] ] ]) ifTrue: [
+			list sign: (self other: list sign).
+			mark := self markOf: anItem in: list at: openBlocks last index ].
 	size := lines indent: mark then: (self indentFor: mark).
 	anItem isEmpty ifTrue: [ lines line: '' ].
 	self open: anItem isLoose: list isLoose ending: [ lines outdentTo: size ]

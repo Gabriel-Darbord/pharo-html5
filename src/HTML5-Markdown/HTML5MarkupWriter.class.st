@@ -18,7 +18,8 @@ Class {
 		'writer',
 		'isInline',
 		'preserved',
-		'isLineStart'
+		'isLineStart',
+		'blockEnd'
 	],
 	#pools : [
 		'HTML5Characters'
@@ -37,10 +38,30 @@ HTML5MarkupWriter class >> for: aWriter [
 		  yourself
 ]
 
+{ #category : 'testing' }
+HTML5MarkupWriter >> canWriteLines: aString in: aNode [
+	"Answer whether the block does not end in the string, which has no references."
+
+	(aString includes: LineFeed) ifFalse: [ ^ true ].
+	blockEnd == #line ifTrue: [ ^ false ].
+	blockEnd == #emptyLine ifTrue: [ ^ (self hasEmptyLine: aString) not ].
+	^ (HTML5MarkupStart hasEndTagIn: aString) not and: [ (self hasLostSpaces: aString in: aNode) not ]
+]
+
+{ #category : 'testing' }
+HTML5MarkupWriter >> canWriteRaw: aText [
+	"In a paragraph a reader takes the signs for Markdown, so there only words can stay."
+
+	^ (self canWriteLines: aText data in: aText) and: [
+		  isInline not or: [ aText data allSatisfy: [ :each | each isAlphaNumeric or: [ each == Space ] ] ] ]
+]
+
 { #category : 'private' }
 HTML5MarkupWriter >> closeLast [
+	"The end tag of a script in a pre ends the block of the pre too, after the line."
 
 	(self preservesSpaceIn: ends last) ifTrue: [ preserved := preserved - 1 ].
+	(blockEnd == #endTag and: [ HTML5MarkupStart endsAtEndTag: ends last ]) ifTrue: [ blockEnd := #line ].
 	super closeLast.
 	isLineStart := false
 ]
@@ -63,13 +84,32 @@ HTML5MarkupWriter >> escapedValue: aString [
 			  self writeEscaped: aString inAttribute: true ]
 ]
 
+{ #category : 'testing' }
+HTML5MarkupWriter >> hasEmptyLine: aString [
+	"The ends of the string are next to a tag."
+
+	| lines |
+	lines := aString withUnixLineEndings splitOn: LineFeed.
+	^ lines size > 2 and: [ (2 to: lines size - 1) anySatisfy: [ :index | (lines at: index) isAllSeparators ] ]
+]
+
+{ #category : 'testing' }
+HTML5MarkupWriter >> hasLostSpaces: aString in: aNode [
+	"A reader leaves the spaces out of an empty line in an item of a list."
+
+	^ ((aString splitOn: LineFeed) anySatisfy: [ :each | each isNotEmpty and: [ each isAllSeparators ] ]) and: [
+		  aNode ancestors anySatisfy: [ :each | each isElement and: [ each isHTMLNamed: #li ] ] ]
+]
+
 { #category : 'initialization' }
 HTML5MarkupWriter >> initialize [
+	"The end of the block is #emptyLine, #endTag, or #line when each line feed would end it."
 
 	super initialize.
 	isInline := false.
 	preserved := 0.
-	isLineStart := false
+	isLineStart := false.
+	blockEnd := #emptyLine
 ]
 
 { #category : 'initialization' }
@@ -108,9 +148,21 @@ HTML5MarkupWriter >> leaveOut: anElement [
 { #category : 'accessing' }
 HTML5MarkupWriter >> markupOf: aNode [
 
+	blockEnd := isInline
+		            ifTrue: [ #line ]
+		            ifFalse: [
+				            (aNode isElement and: [ aNode isHTML and: [ HTML5MarkupStart endsAtEndTag: aNode name ] ])
+					            ifTrue: [ #endTag ]
+					            ifFalse: [ #emptyLine ] ].
 	^ String streamContents: [ :output |
 			  stream := output.
 			  self write: aNode ]
+]
+
+{ #category : 'private' }
+HTML5MarkupWriter >> noteEndTagIn: aString [
+
+	(blockEnd == #endTag and: [ HTML5MarkupStart hasEndTagIn: aString ]) ifTrue: [ blockEnd := #line ]
 ]
 
 { #category : 'testing' }
@@ -162,11 +214,11 @@ HTML5MarkupWriter >> writeBlank: aString from: start to: stop [
 
 { #category : 'nodes' }
 HTML5MarkupWriter >> writeComment: aComment [
-	"An empty line in a comment would end the block."
 
 	writer isFaithful ifFalse: [ ^ self ].
-	(aComment data includesSubstring: String lf , String lf) ifTrue: [ ^ writer lose: aComment ].
+	(self canWriteLines: aComment data in: aComment) ifFalse: [ ^ writer lose: aComment ].
 	super writeComment: aComment.
+	self noteEndTagIn: aComment data.
 	isLineStart := false
 ]
 
@@ -188,10 +240,11 @@ HTML5MarkupWriter >> writeElement: anElement [
 
 { #category : 'writing' }
 HTML5MarkupWriter >> writeRaw: aText [
-	"No sign of such a text can be a reference. In a paragraph a reader takes them for Markdown, so there only words can stay. What is in an iframe is never shown."
+	"No sign of such a text can be a reference. What is in an iframe is never shown."
 
-	(isInline not or: [ aText data allSatisfy: [ :each | each isAlphaNumeric or: [ each == Space ] ] ]) ifTrue: [
-		^ stream nextPutAll: aText data ].
+	(self canWriteRaw: aText) ifTrue: [
+			self noteEndTagIn: aText data.
+			^ stream nextPutAll: aText data ].
 	(writer isFaithful or: [ aText parent name ~~ #iframe ]) ifTrue: [ writer lose: aText parent ]
 ]
 

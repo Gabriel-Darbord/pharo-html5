@@ -152,7 +152,7 @@ table. The writer has three answers:
 | --- | --- |
 | `keepMeaningfulHTML` | HTML for what says something to a reader. This is so when the writer is new |
 | `keepNoHTML` | text only. What is lost is in the `losses` |
-| `keepAllHTML` | HTML for whatever Markdown would change, also for an attribute `class` or a comment. Who reads the Markdown gets the same tree again |
+| `keepAllHTML` | HTML for whatever Markdown would change, also for an attribute `class` or a comment. Who reads the Markdown gets the same tree again, but for the losses |
 
 ```smalltalk
 | page |
@@ -161,6 +161,10 @@ page markdown. "'H<sub>2</sub>O'"
 (HTML5MarkdownWriter new keepNoHTML; textOf: page). "'H2O'"
 (HTML5MarkdownWriter new keepAllHTML; textOf: page). "'<p class=""note"">H<sub>2</sub>O</p>'"
 ```
+
+Also with `keepAllHTML`, a script, a style sheet or a comment can be lost. An empty line
+in it can end the HTML around it, and nothing else can stand for that line. Text that is
+directly in the body, without an element around it, comes back in a paragraph.
 
 A table stays as HTML when a cell goes over several columns or rows, or when a cell
 has a heading, a list, a quote, code, a line (`hr`) or another table in it. A table
