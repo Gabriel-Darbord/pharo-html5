@@ -1,0 +1,172 @@
+// Compares the articles that Pharo found in the test pages of Readability with
+// the expected ones, as test/test-readability.js of Readability does: both are
+// put through js-beautify and jsdom, and then the two trees are walked together.
+//
+//   node compare.mjs [results.json] [--plant=<fault>]
+//
+// The results are those of HTML5ArticlePages>>writePages. explained.json has the
+// pages that may differ, with the reasons. The program fails when another page
+// differs, when a page in the list does not differ any more, and when fewer
+// than 120 pages are the same.
+//
+// With --plant the program puts a fault into the results first, and fails when
+// it does not find it. The faults are half, menu and author; "all" takes each.
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { JSDOM } from 'jsdom'
+import beautify from 'js-beautify'
+import { name as isXMLName } from 'xml-name-validator'
+
+const here = import.meta.dirname
+const args = process.argv.slice(2)
+const file = args.find(each => !each.startsWith('--')) ?? join(here, 'cache', 'pages.json')
+const fault = args.find(each => each.startsWith('--plant='))?.slice('--plant='.length)
+const folder = join(here, 'cache', 'readability', 'test', 'test-pages')
+const least = 120
+
+const read = path => readFileSync(path, 'utf8')
+const oneSpace = text => text.replace(/\s+/g, ' ')
+
+// The settings of test/utils.js of Readability.
+const settings = {
+  indent_size: 4,
+  indent_char: ' ',
+  indent_level: 0,
+  indent_with_tabs: false,
+  preserve_newlines: false,
+  break_chained_methods: false,
+  eval_code: false,
+  unescape_strings: false,
+  wrap_line_length: 0,
+  wrap_attributes: 'auto',
+  wrap_attributes_indent_size: 4
+}
+
+function treeOf(html) {
+  const { document } = new JSDOM(beautify.html(html, settings), { url: 'http://fakehost/test/page.html' }).window
+  const walker = document.createTreeWalker(document, 128 /* comments */)
+  const comments = []
+  while (walker.nextNode()) comments.push(walker.currentNode)
+  comments.forEach(each => each.remove())
+  return document
+}
+
+function nextNode(node) {
+  if (node.firstChild) return node.firstChild
+  while (node && !node.nextSibling) node = node.parentNode
+  return node ? node.nextSibling : null
+}
+
+function nextFullNode(node) {
+  do node = nextNode(node)
+  while (node && node.nodeType === 3 && !node.textContent.trim())
+  return node
+}
+
+function describe(node) {
+  if (!node) return '(no node)'
+  if (node.nodeType === 3) return `text "${oneSpace(node.textContent)}"`
+  return `<${node.localName}${attributesOf(node).map(([name, value]) => ` ${name}="${value}"`).join('')}>`
+}
+
+const attributesOf = node =>
+  [...node.attributes].filter(each => isXMLName(each.name)).map(each => [each.name, each.value]).sort(([a], [b]) => (a < b ? -1 : 1))
+
+function pathOf(node) {
+  const names = []
+  for (let each = node; each?.parentNode; each = each.parentNode) names.unshift(each.localName ?? '#text')
+  return names.slice(2).join(' > ')
+}
+
+// Answers the first difference of the two trees, or null.
+function treeDifference(actual, expected) {
+  let one = actual.documentElement
+  let other = expected.documentElement
+  while (one || other) {
+    if (describe(one) !== describe(other)) {
+      return `at ${pathOf(one ?? other)}: ${describe(one).slice(0, 200)} in place of ${describe(other).slice(0, 200)}`
+    }
+    one = nextFullNode(one)
+    other = nextFullNode(other)
+  }
+  return null
+}
+
+// A fact is one line for Pharo; Readability keeps the lines of the page in some.
+const fold = fact => (typeof fact === 'string' ? oneSpace(fact).trim() : fact ?? null)
+
+// Answers what differs in the facts. The first four, and whether the page has an
+// article, are always compared; the others where the test page names them.
+function factDifferences(actual, expected) {
+  const always = ['title', 'byline', 'excerpt', 'siteName', 'readerable']
+  const named = ['dir', 'lang', 'publishedTime'].filter(each => expected[each])
+  return [...always, ...named]
+    .filter(each => fold(actual[each]) !== fold(expected[each]))
+    .map(each => `${each}: ${JSON.stringify(actual[each])} in place of ${JSON.stringify(expected[each])}`)
+}
+
+// Each fault changes one result.
+const faults = {
+  half(result) {
+    const { document } = new JSDOM(result.content).window
+    const texts = [...document.querySelectorAll('p')]
+    texts.slice(Math.ceil(texts.length / 2)).forEach(each => each.remove())
+    return { ...result, content: document.body.innerHTML }
+  },
+  menu(result) {
+    const menu = '<ul><li><a href="http://fakehost/">Home</a></li><li><a href="http://fakehost/news">News</a></li></ul>'
+    return { ...result, content: result.content.replace(/^<div[^>]*>/, tag => tag + menu) }
+  },
+  author(result) {
+    return { ...result, byline: 'Somebody Else' }
+  }
+}
+
+function differencesOf(result, page) {
+  if (!result) return ['no result']
+  if (result.content == null) return ['no article']
+  // The div around the article has no name in Pharo.
+  const content = result.content.replace(/^<div[^>]*>/, '<div id="readability-page-1" class="page">')
+  const difference = treeDifference(treeOf(content), page.tree)
+  return [...(difference ? [`tree ${difference}`] : []), ...factDifferences(result, page.facts)]
+}
+
+const results = JSON.parse(read(file))
+const explained = JSON.parse(read(join(here, 'explained.json')))
+const pages = readdirSync(folder).map(name => ({
+  name,
+  tree: treeOf(read(join(folder, name, 'expected.html')).trim()),
+  facts: JSON.parse(read(join(folder, name, 'expected-metadata.json')))
+}))
+
+if (fault) {
+  let missed = 0
+  for (const name of fault === 'all' ? Object.keys(faults) : [fault]) {
+    // Only pages that are the same without the fault can show it.
+    const same = pages.filter(page => differencesOf(results[page.name], page).length === 0)
+    const enough = same.filter(page => name !== 'half' || page.tree.querySelectorAll('p').length > 1)
+    const found = enough.filter(page => differencesOf(faults[name](results[page.name]), page).length > 0)
+    console.log(`The fault "${name}" was found in ${found.length} of ${enough.length} pages.`)
+    if (found.length < enough.length || enough.length === 0) missed++
+  }
+  process.exit(missed ? 1 : 0)
+}
+
+let same = 0
+let wrong = 0
+for (const page of pages) {
+  const differences = differencesOf(results[page.name], page)
+  const reason = explained[page.name]
+  if (differences.length === 0) {
+    same++
+    if (!reason) continue
+    wrong++
+    console.log(`${page.name}: is the same now, but is in explained.json`)
+  } else {
+    if (!reason) wrong++
+    console.log(`${page.name}: ${reason ? `explained: ${reason}` : 'DIFFERENT'}`)
+    differences.forEach(each => console.log(`    ${each}`))
+  }
+}
+console.log(`${same} of ${pages.length} pages are the same, ${pages.length - same} are different, and ${wrong} need a look.`)
+if (wrong || same < least) process.exit(1)

@@ -1,0 +1,13 @@
+{
+  "name": "check-articles",
+  "private": true,
+  "description": "Compares the articles that this library finds with the test pages of Readability, and with a benchmark of article extraction",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@mozilla/readability": "0.6.0",
+    "js-beautify": "1.14.7",
+    "jsdom": "31.3.0",
+    "xml-name-validator": "5.0.0"
+  }
+}
