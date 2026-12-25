@@ -1,7 +1,7 @@
 # Tests
 
-Load the group `Tests` and run the packages `HTML5-Tests` and
-`HTML5-Selectors-Tests`:
+Load the group `Tests` and run the packages `HTML5-Tests`, `HTML5-Selectors-Tests`
+and `HTML5-Article-Tests`:
 
 ```smalltalk
 Metacello new
@@ -122,10 +122,91 @@ Pharo with the environment variable `HTML5_SELECTOR_PAIRS`, which names
 this file by its whole path, and run `HTML5SelectorPairsTest`. Without the
 variable, these tests are skipped.
 
+## Articles
+
+Small pages in `HTML5ArticleReaderTest` and the classes next to it test one rule
+each. The real pages belong to others, so this repository does not have them.
+[`fetch.mjs`](../scripts/article/fetch.mjs) brings them, each time at the same
+commit.
+
+### The test pages of Readability
+
+[Readability](https://github.com/mozilla/readability) has 130 test pages at commit
+`ab4027a8`. Each has the expected article and the expected facts.
+[`compare.mjs`](../scripts/article/compare.mjs) compares them as the tests of
+Readability do: both articles go through js-beautify and jsdom, and then the two
+trees are walked together. White space in the facts is folded first. The program
+also compares the answer of the fast test.
+
+120 pages are the same, in the tree and in all facts. All 130 have the same tree.
+These ten have another fact, and [`explained.json`](../scripts/article/explained.json)
+names each with its reason:
+
+| Pages | Difference |
+| --- | --- |
+| `breitbart`, `ehow-1`, `ehow-2`, `firefox-nightly-blog`, `iab-1`, `medium-3`, `yahoo-4` | The expected title ends with the name of the site. Here it is left out |
+| `buzzfeed-1` | The page has `<meta property="author">`. Readability does not read it, and expects no author |
+| `tumblr` | The JSON-LD has `"author": "mcupdate"`, a text. Readability reads only an object, and expects no author |
+| `msn` | The page escapes a space twice in its summary, and `&nbsp;` is expected |
+
+The program fails when another page differs, when a page in the list does not
+differ any more, and when fewer than 120 are the same. With `--plant=all` it checks
+itself: it takes the second half of each article away, adds a menu, or changes the
+author, and it must find each of these faults.
+
+### The benchmark
+
+[article-extraction-benchmark](https://github.com/scrapinghub/article-extraction-benchmark)
+at commit `4a3bc979` has 181 pages with the text of their articles. Its own
+`evaluate.py` counts how many groups of four words are right.
+[`benchmark.mjs`](../scripts/article/benchmark.mjs) runs it on the text of this
+library and on that of `@mozilla/readability` 0.6.0 on jsdom 31.3.0. These are the
+results of December 2026, made on the same day:
+
+| | F1 | Precision | Recall |
+| --- | ---: | ---: | ---: |
+| This library | 0.952 ± 0.005 | 0.918 ± 0.008 | 0.988 ± 0.003 |
+| `@mozilla/readability` | 0.947 ± 0.005 | 0.914 ± 0.008 | 0.982 ± 0.003 |
+
+The rules are almost the same, so the difference is small. A part of it comes from
+the text: this library writes a line for each paragraph, while Readability puts the
+last word of one and the first word of the next together. These pages are a check
+only. No rule was changed because of them.
+
+### Cut pages
+
+`HTML5ArticlePagesTest` cuts each of the 311 pages at 20 places, which a seed
+chooses. Each piece must give an article or the answer that there is none, and
+never an error. The class also tests that no page is changed, and that each part
+that an explanation leaves out has a reason.
+
+### To repeat it
+
+It needs Node 24 and, for the benchmark, Python 3:
+
+```sh
+cd scripts/article
+npm ci --ignore-scripts
+node fetch.mjs
+```
+
+Start Pharo with the environment variable `HTML5_ARTICLE_PAGES`, with any value,
+and run `HTML5ArticlePagesTest`. It also writes the articles for the programs.
+Without the variable it is skipped. Then:
+
+```sh
+node compare.mjs
+node compare.mjs --plant=all
+node benchmark.mjs
+```
+
+CI does this with [`.smalltalk.article.ston`](../.smalltalk.article.ston): the test
+pages on Pharo 13 and 14, and the benchmark on Pharo 14.
+
 ## The examples
 
-`HTML5ExamplesTest` runs the examples in the class comments, in the README and in
-these pages, and compares the results that they show.
+`HTML5ExamplesTest` and `HTML5ArticleExamplesTest` run the examples in the class
+comments, in the README and in these pages, and compare the results that they show.
 
 ## Random pages
 

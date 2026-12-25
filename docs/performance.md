@@ -118,6 +118,37 @@ three.
 A quadratic search would take 100 times longer in each next column.
 `HTML5SelectorGrowthTest` checks this with 2,000 and 40,000 elements.
 
+## Articles
+
+The search for an article gives each element its numbers, such as the length of its
+text, only once. So its time grows with the length of the page. These pages have
+one thing many times. Each time is the shortest of three, without the time to parse
+the page.
+
+| Page | 300 | 3,000 | 30,000 |
+| --- | ---: | ---: | ---: |
+| Paragraphs | 3 ms | 20 ms | 207 ms |
+| Lines with breaks between them | 3 ms | 26 ms | 267 ms |
+| Links | 4 ms | 34 ms | 339 ms |
+| Images that a script loads | 5 ms | 59 ms | 673 ms |
+| Parts with the class `comment` | 12 ms | 141 ms | 1430 ms |
+| Rows of a table | 6 ms | 63 ms | 546 ms |
+| Items of a list | 2 ms | 15 ms | 184 ms |
+| Empty elements | 5 ms | 62 ms | 573 ms |
+| Nested `div` | 5 ms | 59 ms | 480 ms |
+| Nested `div`, each with a text | 9 ms | 72 ms | 767 ms |
+| Nested `span` | 3 ms | 39 ms | 412 ms |
+| Nested lists | 3 ms | 33 ms | 346 ms |
+| Nested tables | 8 ms | 60 ms | 883 ms |
+
+A quadratic search would take 100 times longer in each next column.
+`HTML5ArticleGrowthTest` checks this with 400 and 4,000, also for the explanation,
+the fast test and the text.
+
+The 311 pages of the [tests](testing.md#articles) have 57 million characters. To
+parse them takes 3.1 seconds, to read their articles 2.0 seconds, to explain them
+2.6 seconds, and the fast test 0.1 seconds.
+
 ## Where a page can still be slow
 
 In these cases the standard asks for a tree, or for a search, that grows faster
