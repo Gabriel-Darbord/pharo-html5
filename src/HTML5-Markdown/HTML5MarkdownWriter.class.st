@@ -194,7 +194,7 @@ HTML5MarkdownWriter >> keepMeaningfulHTML [
 
 { #category : 'accessing' }
 HTML5MarkdownWriter >> keepNoHTML [
-	"Write text for what Markdown cannot say. What is lost is in my losses."
+	"Write text for what Markdown cannot say. What is lost is in my losses. A line break in a cell or a small heading becomes a space, and that is not among them."
 
 	markupMode := #none
 ]
@@ -313,4 +313,10 @@ HTML5MarkdownWriter >> strongMark: aString [
 
 	self check: aString in: #( '**' '__' ).
 	strongMark := aString
+]
+
+{ #category : 'testing' }
+HTML5MarkdownWriter >> underlinesHeadings [
+
+	^ headingStyle == #setext
 ]

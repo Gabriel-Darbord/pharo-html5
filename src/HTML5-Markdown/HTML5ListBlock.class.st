@@ -70,7 +70,7 @@ HTML5ListBlock >> finish [
 	blocks do: [ :each | each finish ].
 	super finish.
 	needsEmptyLines := blocks anySatisfy: [ :each | each needsEmptyLines ].
-	isLoose := needsEmptyLines or: [ self hasParagraphs and: [ self canShowParagraphs ] ]
+	isLoose := needsEmptyLines or: [ self showsParagraphs ]
 ]
 
 { #category : 'testing' }
@@ -153,6 +153,13 @@ HTML5ListBlock >> orderedFrom: anInteger [
 
 	isOrdered := true.
 	start := anInteger
+]
+
+{ #category : 'testing' }
+HTML5ListBlock >> showsParagraphs [
+	"Answer whether the page has empty lines in me."
+
+	^ self hasParagraphs and: [ self canShowParagraphs ]
 ]
 
 { #category : 'accessing' }

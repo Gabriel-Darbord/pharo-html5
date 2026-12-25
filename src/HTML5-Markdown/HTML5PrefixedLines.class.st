@@ -121,6 +121,13 @@ HTML5PrefixedLines >> outdentTo: anInteger [
 	prefixSize := anInteger
 ]
 
+{ #category : 'accessing' }
+HTML5PrefixedLines >> prefixSize [
+	"Answer how many characters are before the text of a line."
+
+	^ prefixSize
+]
+
 { #category : 'indenting' }
 HTML5PrefixedLines >> replaceLastOpened: aString [
 	"Change the end of what only the next line starts with. It keeps its size."

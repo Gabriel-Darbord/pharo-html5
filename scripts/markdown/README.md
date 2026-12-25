@@ -44,5 +44,15 @@ micromark 4.0.3 reads these in another way than the specification says:
 ## Three kinds of Markdown
 
 - With `keepAllHTML`, the trees must be the same. What the writer reports as lost is counted, and only comments and scripts in the middle of a text can be.
-- With the default and with `keepNoHTML`, some elements change on purpose. There, all words of the page must come back in the same order, and all addresses of images and of links with something in them. The quotation marks for a `q` element do not count, and the text of an image without an address is a word. With `keepNoHTML`, the texts in a `select` and a `textarea` do not count: the writer reports them as lost.
+- With the default and with `keepNoHTML`, some elements change on purpose. There, all words of the page must come back in the same order, and all addresses of images and of links with something in them. A field such as `input`, or an `iframe`, is not something in a link here. The quotation marks for a `q` element do not count, and the text of an image without an address is a word. With `keepNoHTML`, the texts in a `select` and a `textarea` do not count: the writer reports them as lost.
 - Three writers with a fault on purpose: one forgets a backslash, one ends a list too early, and one makes a fence too short. The comparison must find each of them.
+
+## The cases of Turndown
+
+`turndown.mjs` checks the list in `tests/turndown/differences.json`, where a case has another text than Turndown writes.
+Without a reason in the list, commonmark.js must make the same page of both texts.
+With a reason, it must not.
+
+```sh
+node turndown.mjs
+```

@@ -9,6 +9,12 @@ Class {
 	#tag : 'Blocks'
 }
 
+{ #category : 'testing' }
+HTML5IndentedBlock >> isIndented [
+
+	^ true
+]
+
 { #category : 'writing' }
 HTML5IndentedBlock >> writeWith: aWriter [
 

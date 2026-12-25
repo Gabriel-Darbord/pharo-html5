@@ -36,6 +36,13 @@ HTML5OutlinePrinter >> initialize [
 	isAfterText := false
 ]
 
+{ #category : 'testing' }
+HTML5OutlinePrinter >> is: aBlock apartFrom: aPreviousBlock in: anOpenBlock [
+	"Answer whether there is an empty line between the blocks."
+
+	^ anOpenBlock isLoose or: [ (aBlock canFollow: aPreviousBlock) not ]
+]
+
 { #category : 'private' }
 HTML5OutlinePrinter >> open: aContainer isLoose: aBoolean ending: aBlock [
 
@@ -52,7 +59,7 @@ HTML5OutlinePrinter >> printNext [
 			^ open end ].
 	block := open next.
 	previous := open previous.
-	isApart := previous isNotNil and: [ open isLoose or: [ (block canFollow: previous) not ] ].
+	isApart := previous isNotNil and: [ self is: block apartFrom: previous in: open ].
 	isApart ifTrue: [ lines line: '' ].
 	isAfterText := previous isNotNil and: [ isApart not and: [ previous endState == #text ] ].
 	block writeWith: self

@@ -82,6 +82,13 @@ HTML5Block >> isElementBlock [
 ]
 
 { #category : 'testing' }
+HTML5Block >> isIndented [
+	"Answer whether I stand more to the right than what is before me."
+
+	^ false
+]
+
+{ #category : 'testing' }
 HTML5Block >> isItem [
 
 	^ false

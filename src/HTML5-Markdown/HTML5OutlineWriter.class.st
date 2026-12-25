@@ -7,7 +7,7 @@ What a program chooses for both kinds of text is here: the `base` of relative ad
 
 ```smalltalk
 | writer page |
-page := HTML5Parser parse: '<nav>Menu</nav><p>See <a href=""""b.html"""">b</a>'.
+page := HTML5Parser parse: '<nav>Menu</nav><p>See <a href=""b.html"">b</a>'.
 writer := HTML5TextWriter new.
 writer base: 'https://example.org/a.html'; leaveOut: 'nav'.
 (writer textOf: page) lines. ""#('See b [1]' '' '[1] https://example.org/b.html')""
@@ -156,6 +156,12 @@ HTML5OutlineWriter >> on: aSelector do: aBlock [
 	rules add: (HTML5OutlineRule selector: aSelector asHTML5Selector action: aBlock)
 ]
 
+{ #category : 'testing' }
+HTML5OutlineWriter >> preservesSpacesInCode [
+
+	^ false
+]
+
 { #category : 'private' }
 HTML5OutlineWriter >> printerClass [
 
@@ -166,6 +172,13 @@ HTML5OutlineWriter >> printerClass [
 HTML5OutlineWriter >> rules [
 
 	^ rules
+]
+
+{ #category : 'testing' }
+HTML5OutlineWriter >> showsImages [
+	"Answer whether a reader of the text sees the images themselves, and not only the words that stand for them."
+
+	^ true
 ]
 
 { #category : 'private' }
@@ -191,4 +204,11 @@ HTML5OutlineWriter >> textOfBlocks: aContainer [
 	"Answer the text of a part of the page, for a rule."
 
 	^ (self printerClass for: self) textOf: aContainer and: #(  )
+]
+
+{ #category : 'testing' }
+HTML5OutlineWriter >> underlinesHeadings [
+	"Answer whether the builder must keep the text of a heading for the form with a line under it."
+
+	^ false
 ]

@@ -137,7 +137,7 @@ HTML5OutlineBuilder >> addHeading: aRun [
 	heading := HTML5HeadingBlock new
 		           contents: (speller lineOf: aRun) level: mode;
 		           yourself.
-	(mode < 3 and: [ writer headingStyle == #setext or: [ aRun hasBreaks ] ]) ifTrue: [ heading underlined: (speller textOf: aRun) ].
+	(mode < 3 and: [ writer underlinesHeadings or: [ aRun hasBreaks ] ]) ifTrue: [ heading underlined: (speller textOf: aRun) ].
 	container add: heading
 ]
 
@@ -672,13 +672,13 @@ HTML5OutlineBuilder >> visitHeading: anElement [
 
 { #category : 'visiting - inlines' }
 HTML5OutlineBuilder >> visitImage: anElement [
-	"Without an address there is only the text that stands for the image."
+	"Without an address there is only the text that stands for the image. Without that text there may be nothing at all."
 
 	<elements: #( img image )>
 	| address text |
 	address := anElement attributeAt: 'src' ifAbsent: [ '' ].
 	text := self collapsed: (anElement attributeAt: 'alt' ifAbsent: [ '' ]).
-	(address allSatisfy: [ :each | Whitespace includes: each ]) ifTrue: [
+	((address allSatisfy: [ :each | Whitespace includes: each ]) or: [ text isEmpty and: [ writer showsImages not ] ]) ifTrue: [
 			writer lose: anElement.
 			text ifNotEmpty: [ self openRun addText: text ].
 			^ self ].

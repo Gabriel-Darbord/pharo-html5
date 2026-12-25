@@ -2,8 +2,7 @@
 I write the tokens of a run as HTML, in one line. That is for a text in the middle of HTML, and for a paragraph whose start a reader of Markdown would take for a block of HTML.
 
 ```smalltalk
-(HTML5Parser parse: '<p><iframe src=""a""></iframe> and <b>more</b>') markdown.
-	""'<p><iframe src=""""a""""></iframe> and <b>more</b></p>'""
+(HTML5Parser parse: '<p><iframe src=""a""></iframe> and <b>more</b>') markdown. ""'<p><iframe src=""""a""""></iframe> and <b>more</b></p>'""
 ```
 "
 Class {

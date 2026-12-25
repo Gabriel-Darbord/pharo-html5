@@ -1,0 +1,110 @@
+"
+I test the parts of the Markdown of GitHub: tables, strikethrough and task lists.
+"
+Class {
+	#name : 'HTML5MarkdownTablesTest',
+	#superclass : 'HTML5WriterTestCase',
+	#category : 'HTML5-Markdown-Tests-Units',
+	#package : 'HTML5-Markdown-Tests',
+	#tag : 'Units'
+}
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testAlignment [
+
+	self
+		assert: '<table><tr><th align=left>a<th align=center>b<th align=right>c<th>d<tr><td>1<td>2<td>3<td>4</table>'
+		gives: '| a | b | c | d |¶| :-- | :-: | --: | --- |¶| 1 | 2 | 3 | 4 |'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testCaption [
+
+	self assert: '<table><caption>t</caption><tr><th>a</table>' gives: 't¶¶| a |¶| --- |'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testCellOverColumns [
+
+	self
+		assert: '<table><tr><td>a<td colspan=2>b</table>'
+		gives: '<table><tbody><tr><td>a</td><td colspan="2">b</td></tr></tbody></table>'
+		losing: #(  ).
+	writer keepNoHTML.
+	self assert: '<table><tr><td>a<td colspan=2>b</table>' gives: '|  |  |¶| --- | --- |¶| a | b |' losing: #( '<td colspan=''2''>' )
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testEmptyTable [
+
+	self assert: '<table></table>a' gives: 'a'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testLinesInCells [
+
+	self assert: '<table><tr><th>a<tr><td>b<br>c<tr><td><p>d<p>e</table>' gives: '| a |¶| --- |¶| b<br>c |¶| d<br>e |'.
+	writer keepNoHTML.
+	self assert: '<table><tr><th>a<tr><td>b<br>c</table>' gives: '| a |¶| --- |¶| b c |'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testShortRow [
+	"A reader of GitHub adds the cells that are missing."
+
+	self assert: '<table><tr><td>a<tr><td>b<td>c</table>' gives: '|  |  |¶| --- | --- |¶| a |¶| b | c |'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testSignsInCells [
+
+	self
+		assert: '<table><tr><th>a|b<tr><td><code>c|d</code><tr><td><a href="x|y">e</a></table>'
+		gives: '| a\|b |¶| --- |¶| `c\|d` |¶| [e](x\|y) |'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testStrikethrough [
+
+	self assert: '<del>a</del>' gives: '~~a~~'.
+	self assert: 'a <s>b</s> c' gives: 'a ~~b~~ c'.
+	self assert: '<s>a</s><del>b</del>' gives: '~~a~~<del>b</del>'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testTableInTable [
+
+	self
+		assert: '<table><tr><td><table><tr><td>a</table></table>'
+		gives: '<table><tbody><tr><td><table><tbody><tr><td>a</td></tr></tbody></table></td></tr></tbody></table>'
+		losing: #(  ).
+	writer keepNoHTML.
+	self assert: '<table><tr><td><table><tr><td>a</table></table>' gives: '|  |¶| --- |¶| a |' losing: #( '<table>' )
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testTableWithoutHeader [
+
+	self assert: '<table><tr><td>a<td>b</table>' gives: '|  |  |¶| --- | --- |¶| a | b |'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testTaskList [
+
+	self assert: '<ul><li><input type=checkbox checked>a<li><input type=checkbox> b</ul>' gives: '- [x] a¶- [ ] b'.
+	self assert: 'a<input type=checkbox>' gives: 'a<input type="checkbox">'
+]
+
+{ #category : 'tests' }
+HTML5MarkdownTablesTest >> testWithoutGitHub [
+
+	writer isGitHub: false.
+	self
+		assert: '<table><tr><td>a<td>b</table><del>c</del><ul><li><input type=checkbox>d</ul>'
+		gives: '<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table>¶¶<del>c</del>¶¶- <input type="checkbox">d'.
+	writer keepNoHTML.
+	self
+		assert: '<table><tr><td>a<td>b</table><del>c</del><ul><li><input type=checkbox>d</ul>'
+		gives: 'a¶¶b¶¶c¶¶- d'
+		losing: #( '<table>' '<del>' '<input>' )
+]
