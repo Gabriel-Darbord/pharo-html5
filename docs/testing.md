@@ -156,9 +156,11 @@ So [`scripts/markdown`](../scripts/markdown/README.md) sends pages there and bac
    It compares the tree with that of the first page.
 
 The rules for white space, and the faults of the readers that we know, are in
-[the README of the scripts](../scripts/markdown/README.md). The rules were written
-before the first comparison. In December 2026, we compared the pages of the numbers
-1 to 5. All came back as they should. CI does it with the number 1.
+[the README of the scripts](../scripts/markdown/README.md). Its eight rules with a number
+were written before the first comparison. The others came after it, and most of them make
+the comparison less strict. The README lists them with their reasons. In December 2026,
+we compared the pages of the numbers 1 to 5. All came back as they should. CI does it
+with the number 1.
 
 The script also reads the texts of three writers with a fault: one forgets a
 backslash, one ends a list too early, and one makes a fence too short. It fails when
@@ -194,6 +196,10 @@ does it for the class comments of `HTML5-Markdown`.
 for which the parser moves nodes that are in the tree already, such as
 `selectedcontent` and `template for`. No page may signal an error, and each node
 must know its parent and its neighbours.
+
+`HTML5MarkdownRandomPagesTest` writes such pages as Markdown and as text for people.
+No page may signal an error. Each word, each image and each value of a field must be in
+the text or among the losses, if a browser can show it.
 
 ## Comparison with parse5
 
