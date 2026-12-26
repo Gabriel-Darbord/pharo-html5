@@ -9,24 +9,24 @@ Class {
 	#tag : 'Styles'
 }
 
-{ #category : 'tests - boxes' }
+{ #category : 'tests' }
 HTML5StylesTest >> testBoxesOfTheBrowser [
 
 	self
 		assertAll: #( '<p data-test>' true '<p hidden data-test>' false '<p hidden style="display:block" data-test>'
 			   true '<dialog data-test>' false '<div popover data-test>' false '<input type=hidden style="display:block" data-test>'
-			   false '<svg><defs><g data-test>' false '<svg display=none><g data-test>' false '<div hidden=until-found><p data-test>'
+			   false '<svg><defs><g data-test>' false '<svg display=none><g data-test>' false '<svg><g hidden data-test>' true '<svg><foreignObject><p hidden data-test>' false '<div hidden=until-found><p data-test>'
 			   false '<template><p data-test></template><p data-test>' true )
 		with: [ :node | node styles isRendered: node element ]
 ]
 
-{ #category : 'tests - reader' }
+{ #category : 'tests' }
 HTML5StylesTest >> testBrokenRules [
 	"A browser drops what it cannot read, and goes on behind it."
 
 	#( 'a { display: none' 1 'a:nothing { display: none } b { display: none }' 1 'a { display: nothing; display none; ; visibility: hidden }'
 	   1 '} a { display: none }' 0 '<!-- a { display: none } -->' 1 'a' 0 '' 0 '@charset "x"; a { display: none }'
-	   1 '@font-face { display: none } a { display: none }' 1 'a { display: var(--x) }' 0 ) pairsDo: [ :sheet :expected |
+	   1 '@font-face { display: none } a { display: none }' 1 'a { width: var(--x) }' 0 ) pairsDo: [ :sheet :expected |
 		self assert: sheet -> (HTML5StyleReader new readSheet: sheet) size equals: sheet -> expected ]
 ]
 
@@ -126,6 +126,18 @@ HTML5StylesTest >> testUnreadSheets [
 	styles at: 'a.css' putSheet: 'p { display: none }'.
 	self assert: styles unreadSheets equals: #( 'b.css' ).
 	self deny: (styles isRendered: paragraph)
+]
+
+{ #category : 'tests' }
+HTML5StylesTest >> testVariables [
+
+	self
+		assertAll: #( '<p style="--a:none; display:var(--a)" data-test>' false '<p style="--a:block; display:var(--a)" data-test>'
+			   true '<style>p { display: var(--a) } div { --a: none }</style><div><p data-test>'
+			   false '<style>p { display: var(--a) }</style><p data-test>' true '<p style="display:var(--a, none)" data-test>'
+			   false '<p style="display:var(--a, var(--b, none))" data-test>' false '<p style="--a:var(--b); --b:var(--a); display:var(--a)" data-test>'
+			   true '<p style="display:var(--a) var(--b)" data-test>' true )
+		with: [ :node | node styles isRendered: node element ]
 ]
 
 { #category : 'tests - boxes' }

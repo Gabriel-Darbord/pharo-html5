@@ -37,8 +37,9 @@ HTML5RequiredChildrenRule >> appliesTo: anAccessibleElement [
 	^ role isNotNil and: [
 			  role isOfCore and: [
 					  role ownedRoles isNotEmpty and: [
-						  (self isHTMLorSVG: anAccessibleElement) and: [
-							  anAccessibleElement isIncluded and: [ (self isBusy: anAccessibleElement) not ] ] ] ] ]
+							  (self isHTMLorSVG: anAccessibleElement) and: [
+									  anAccessibleElement isIncluded and: [
+										  (self isPlainDescriptionList: anAccessibleElement) not and: [ (self isBusy: anAccessibleElement) not ] ] ] ] ] ]
 ]
 
 { #category : 'checking' }
@@ -91,6 +92,13 @@ HTML5RequiredChildrenRule >> isBusy: anAccessibleElement [
 
 	^ (anAccessibleElement wordAt: 'aria-busy') = 'true' or: [
 		  (anAccessibleElement nearest: #busy detect: [ :each | (each wordAt: 'aria-busy') = 'true' ]) isNotNil ]
+]
+
+{ #category : 'testing' }
+HTML5RequiredChildrenRule >> isPlainDescriptionList: anAccessibleElement [
+	"HTML-AAM gives dl the role list, and dt and dd roles that may not be in a list. ARIA in HTML gives dl no role. So the page has no fault."
+
+	^ (anAccessibleElement element isHTMLNamed: 'dl') and: [ anAccessibleElement explicitRole isNil ]
 ]
 
 { #category : 'private' }

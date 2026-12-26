@@ -25,6 +25,9 @@ Class {
 		'isInReference',
 		'showsHidden'
 	],
+	#classVars : [
+		'Spaces'
+	],
 	#category : 'HTML5-Accessibility-Tree',
 	#package : 'HTML5-Accessibility',
 	#tag : 'Tree'
@@ -49,6 +52,15 @@ HTML5AccessibleName class >> descriptionOf: anAccessibleElement [
 		  yourself
 ]
 
+{ #category : 'class initialization' }
+HTML5AccessibleName class >> initialize [
+
+	Spaces := HTML5Characters whitespace
+	          ,
+		          ((#( 16r0B 16r85 16rA0 16r1680 ) , (16r2000 to: 16r200A) , #( 16r2028 16r2029 16r202F 16r205F 16r3000 ) collect: [
+			            :each | Character value: each ]) as: String)
+]
+
 { #category : 'instance creation' }
 HTML5AccessibleName class >> nameOf: anAccessibleElement [
 
@@ -56,6 +68,13 @@ HTML5AccessibleName class >> nameOf: anAccessibleElement [
 		  root: anAccessibleElement;
 		  findName;
 		  yourself
+]
+
+{ #category : 'accessing' }
+HTML5AccessibleName class >> spaces [
+	"Answer the string of the characters that a name shows as a space. A no-break space is one of them. See https://act-rules.github.io/glossary/#whitespace"
+
+	^ Spaces
 ]
 
 { #category : 'traversing' }
@@ -112,7 +131,7 @@ HTML5AccessibleName >> flat: aString [
 	"Put one space for any number of them, and none at the ends."
 
 	^ String streamContents: [ :stream |
-		  (aString substrings: HTML5Characters whitespace) do: [ :each | stream nextPutAll: each ] separatedBy: [ stream space ] ]
+		  (aString substrings: self class spaces) do: [ :each | stream nextPutAll: each ] separatedBy: [ stream space ] ]
 ]
 
 { #category : 'private' }
@@ -152,7 +171,7 @@ HTML5AccessibleName >> initialize [
 { #category : 'private' }
 HTML5AccessibleName >> isBlank: aString [
 
-	^ aString allSatisfy: [ :each | HTML5Characters whitespace includes: each ]
+	^ aString allSatisfy: [ :each | self class spaces includes: each ]
 ]
 
 { #category : 'initialization' }
@@ -260,10 +279,13 @@ HTML5AccessibleName >> tree [
 
 { #category : 'private' }
 HTML5AccessibleName >> writeChild: anElement on: aStream [
-	"A field in its own label is no part of its name."
+	"The root can be in what names it. Then only its content counts, once: the value of a field is no part of its own name."
 
 	| isInline |
-	anElement == root element ifTrue: [ ^ aStream space ].
+	anElement == root element ifTrue: [
+			aStream space.
+			(root takesNameFromContent and: [ (consulted includes: anElement) not ]) ifTrue: [ aStream nextPutAll: (self contentOf: root) ].
+			^ aStream space ].
 	isInline := (self tree styles isInline: anElement) and: [ (anElement isHTMLNamed: 'br') not ].
 	isInline ifFalse: [ aStream space ].
 	aStream nextPutAll: (self textOf: anElement).

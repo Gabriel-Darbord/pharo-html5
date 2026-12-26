@@ -33,10 +33,12 @@ Class {
 { #category : 'private' }
 HTML5StyleReader >> addDeclaration: aName value: aValue isImportant: aBoolean [
 
-	(HTML5StyleDeclaration usedProperties includes: aName) ifFalse: [ ^ self ].
-	(HTML5StyleDeclaration new
-		 property: aName value: aValue isImportant: aBoolean;
-		 yourself) longhands do: [ :each | each isRight ifTrue: [ declarations add: each ] ]
+	| declaration |
+	declaration := HTML5StyleDeclaration new
+		               property: aName value: aValue isImportant: aBoolean;
+		               yourself.
+	declaration isUsed ifFalse: [ ^ self ].
+	declaration longhands do: [ :each | each isRight ifTrue: [ declarations add: each ] ]
 ]
 
 { #category : 'reading - at rules' }

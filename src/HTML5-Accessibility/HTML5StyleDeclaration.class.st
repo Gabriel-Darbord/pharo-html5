@@ -55,18 +55,32 @@ HTML5StyleDeclaration >> isImportant [
 
 { #category : 'testing' }
 HTML5StyleDeclaration >> isRight [
-	"A browser drops a declaration whose value it cannot read. I know the words of some properties. I cannot read a value with a variable."
+	"A browser drops a declaration whose value it cannot read. I know the words of some properties. I know a value with a variable only where it can hide an element."
 
 	| word |
+	self isVariable ifTrue: [ ^ true ].
 	value isEmpty ifTrue: [ ^ false ].
 	word := self keyword.
-	(word includesSubstring: 'var(') ifTrue: [ ^ false ].
+	(word includesSubstring: 'var(') ifTrue: [ ^ self usesVariable and: [ #( 'display' 'visibility' 'opacity' ) includes: property ] ].
 	(self class wordsForAll includes: word) ifTrue: [ ^ true ].
 	property = 'display' ifTrue: [ ^ word substrings allSatisfy: [ :each | self class displayWords includes: each ] ].
 	property = 'visibility' ifTrue: [ ^ #( 'visible' 'hidden' 'collapse' ) includes: word ].
 	(property = 'letter-spacing' or: [ property = 'word-spacing' ]) ifTrue: [
 		^ word = 'normal' or: [ HTML5StyleLength isLength: word ] ].
 	^ true
+]
+
+{ #category : 'testing' }
+HTML5StyleDeclaration >> isUsed [
+	"Answer whether some rule asks for the property."
+
+	^ self isVariable or: [ self class usedProperties includes: property ]
+]
+
+{ #category : 'testing' }
+HTML5StyleDeclaration >> isVariable [
+
+	^ property beginsWith: '--'
 ]
 
 { #category : 'accessing' }
@@ -119,6 +133,15 @@ HTML5StyleDeclaration >> property: aString value: aValue isImportant: aBoolean [
 	property := aString.
 	value := aValue.
 	isImportant := aBoolean
+]
+
+{ #category : 'testing' }
+HTML5StyleDeclaration >> usesVariable [
+	"Answer whether the value is that of one variable, as in var(--box, none)."
+
+	| word |
+	word := self keyword.
+	^ (word beginsWith: 'var(') and: [ (word endsWith: ')') and: [ (word indexOf: $)) > (word lastIndexOf: $() ] ]
 ]
 
 { #category : 'accessing' }

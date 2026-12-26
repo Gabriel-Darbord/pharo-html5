@@ -408,6 +408,12 @@ HTML5AccessibleHTMLElement >> isPartOfPresentational [
 ]
 
 { #category : 'testing' }
+HTML5AccessibleHTMLElement >> isPicture [
+
+	^ element isNamed: 'img'
+]
+
+{ #category : 'testing' }
 HTML5AccessibleHTMLElement >> isSummary [
 	"Am I the one that opens the details element around me?"
 
@@ -431,6 +437,7 @@ HTML5AccessibleHTMLElement >> isTextField [
 HTML5AccessibleHTMLElement >> lastTextIn: aSearch [
 
 	| text |
+	(self isPicture and: [ element includesAttribute: 'alt' ]) ifTrue: [ ^ '' ].
 	text := super lastTextIn: aSearch.
 	text trimBoth isEmpty ifFalse: [ ^ text ].
 	self isTextField ifTrue: [
@@ -442,7 +449,7 @@ HTML5AccessibleHTMLElement >> lastTextIn: aSearch [
 	(self isInput and: [ self inputType = 'image' ]) ifTrue: [
 			aSearch source: #host.
 			^ 'Submit Query' ].
-	^ (element isNamed: 'img')
+	^ self isPicture
 		  ifTrue: [ self figureTextIn: aSearch ]
 		  ifFalse: [ '' ]
 ]

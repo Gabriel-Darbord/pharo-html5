@@ -41,12 +41,12 @@ HTML5Styles class >> browserRules [
 	^ browserRules ifNil: [ browserRules := HTML5StyleReader new readSheet: self browserSheet ]
 ]
 
-{ #category : 'data' }
+{ #category : 'accessing' }
 HTML5Styles class >> browserSheet [
 	"What the chapter Rendering of the HTML standard says, as far as a check asks for it: https://html.spec.whatwg.org/multipage/rendering.html An area element is not here: it has no box, but a person can use it."
 
 	^ 'base, basefont, datalist, head, link, meta, noembed, noframes, noscript, param, rp, script, style, template, title, audio > *, video > *,
-	   iframe > *, [hidden]:not([hidden=until-found i]), dialog:not([open]), [popover]:not(dialog[open]), audio:not([controls]) { display: none }
+	   iframe > *, [hidden]:not([hidden=until-found i], svg, math, svg *:not(foreignObject *), math *), dialog:not([open]), [popover]:not(dialog[open]), audio:not([controls]) { display: none }
 	   input[type=hidden i] { display: none !important }
 	   [hidden=until-found i] { content-visibility: hidden }
 	   clipPath, defs, desc, filter, linearGradient, marker, mask, metadata, pattern, radialGradient, symbol { display: none }
@@ -549,11 +549,12 @@ HTML5Styles >> numbersIn: aString [
 HTML5Styles >> ownVisibilityOf: anElement [
 	"Answer nil when the element has that of its parent."
 
-	| declaration |
+	| declaration word |
 	declaration := self declarationOf: 'visibility' for: anElement.
 	declaration ifNil: [ ^ nil ].
 	declaration keyword = 'initial' ifTrue: [ ^ 'visible' ].
-	^ (HTML5StyleDeclaration wordsForAll includes: declaration keyword) ifFalse: [ declaration keyword ]
+	word := self valueOf: 'visibility' for: anElement.
+	^ word = 'inherit' ifFalse: [ word ]
 ]
 
 { #category : 'accessing' }
@@ -734,10 +735,31 @@ HTML5Styles >> unreadSheets [
 HTML5Styles >> valueOf: aProperty for: anElement [
 	"Answer the text of the declaration that wins, or nil without one. For revert, it is nil too: what the browser says is not far from it."
 
-	| declaration |
+	| declaration word |
 	declaration := self declarationOf: aProperty for: anElement.
 	declaration ifNil: [ ^ nil ].
-	^ (#( 'initial' 'unset' 'revert' 'revert-layer' ) includes: declaration keyword) ifFalse: [ declaration keyword ]
+	word := declaration usesVariable
+		        ifTrue: [ self valueOfVariableIn: declaration keyword for: anElement depth: 1 ]
+		        ifFalse: [ declaration keyword ].
+	^ (#( 'initial' 'unset' 'revert' 'revert-layer' ) includes: word) ifFalse: [ word ]
+]
+
+{ #category : 'private' }
+HTML5Styles >> valueOfVariableIn: aString for: anElement depth: anInteger [
+	"The string is like var(--box, none). The text after the comma counts when no element around has the variable. Two variables can name each other, so there is a limit."
+
+	| inside name found |
+	inside := aString copyFrom: 5 to: aString size - 1.
+	name := (inside copyUpTo: $,) trimBoth.
+	found := flat
+		         inherited: name asSymbol
+		         of: anElement
+		         default: ''
+		         do: [ :each | each isElement ifTrue: [ (self declarationOf: name for: each) ifNotNil: [ :one | one keyword ] ] ].
+	found isEmpty ifTrue: [ found := (inside copyAfter: $,) trimBoth ].
+	found isEmpty ifTrue: [ ^ nil ].
+	(found beginsWith: 'var(') ifFalse: [ ^ found ].
+	^ anInteger < 10 ifTrue: [ self valueOfVariableIn: found for: anElement depth: anInteger + 1 ]
 ]
 
 { #category : 'accessing' }

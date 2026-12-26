@@ -30,7 +30,7 @@ HTML5AccessibleNameTest >> testContent [
 			   'a b c d' '<button data-test>  a 	 b  </button>' 'a b' '<button data-test><img alt=Save src=x></button>'
 			   'Save' '<button data-test><svg><title>Save</title><desc>x</desc></svg></button>'
 			   'Save' '<button data-test><b aria-label=Save>x</b></button>' 'Save' '<button data-test><b title=Save></b></button>'
-			   'Save' '<button data-test><img alt="" src=x title=no></button>' 'no' '<button data-test>a<script>b</script><style>c</style></button>'
+			   'Save' '<button data-test><img alt="" src=x title=no></button>' '' '<button data-test>a<script>b</script><style>c</style></button>'
 			   'a' '<div data-test>a</div>' '' '<nav data-test>a</nav>' '' )
 		with: [ :node | node name ]
 ]
@@ -113,7 +113,18 @@ HTML5AccessibleNameTest >> testLabels [
 		assertAll: #( '<label for=i>One</label><label>Two <input id=i data-test></label>'
 			   'One Two' '<label for=i>One</label><p id=i data-test>x</p>' '' '<label for=x>One <input data-test></label>'
 			   '' '<label>One <input> <input data-test></label>' '' '<label>One <button data-test>Two</button></label>'
-			   'One' )
+			   'One Two' )
+		with: [ :node | node name ]
+]
+
+{ #category : 'tests' }
+HTML5AccessibleNameTest >> testNamedByWhatIsAround [
+	"The element is in the text that names it. Its own text counts once, and the value of a field does not."
+
+	self
+		assertAll: #( '<p id=t><span data-test role=checkbox aria-labelledby=t>I agree to</span> the terms</p>'
+			   'I agree to the terms' '<label>Pay <button data-test>now</button></label>'
+			   'Pay now' '<label>Pay <input data-test value=now></label>' 'Pay' )
 		with: [ :node | node name ]
 ]
 
@@ -145,6 +156,15 @@ HTML5AccessibleNameTest >> testNamesOfSVG [
 ]
 
 { #category : 'tests' }
+HTML5AccessibleNameTest >> testNoBreakSpaces [
+
+	self
+		assertAll: #( '<a data-test href=x>&nbsp;</a>' '' '<a data-test href=x>One&nbsp;&nbsp; two&nbsp;</a>'
+			   'One two' '<a data-test href=x aria-label="&nbsp;">One</a>' 'One' )
+		with: [ :node | node name ]
+]
+
+{ #category : 'tests' }
 HTML5AccessibleNameTest >> testNoNameForSomeRoles [
 
 	self
@@ -169,6 +189,16 @@ HTML5AccessibleNameTest >> testOrderOfSources [
 				{
 					node name.
 					node nameSource } ]
+]
+
+{ #category : 'tests' }
+HTML5AccessibleNameTest >> testPictureWithoutMeaning [
+	"With an empty alt, the title of a picture is no name, not even that of the link around."
+
+	self
+		assertAll: #( '<img data-test alt="" title=y>' '' '<a data-test href=x title=Growth><img alt="" title=Loading></a>'
+			   'Growth' '<a data-test href=x><img title=Loading></a>' 'Loading' )
+		with: [ :node | node name ]
 ]
 
 { #category : 'tests' }
