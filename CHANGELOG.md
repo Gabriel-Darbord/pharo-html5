@@ -17,3 +17,9 @@
   `closest:`, after Selectors 4. The package `HTML5-Selectors` has them, and the
   group `Core` does not load it.
 - An inspector pane with a field for a selector and the elements that it finds.
+- The article of a page, without what is around it: `article` answers its clean
+  tree with the title, author, date, site, summary, picture and language, and
+  `isProbablyArticle` says fast whether it is worth a try. The method is that of
+  Readability. The package `HTML5-Article` has it, and the group `Core` does not
+  load it.
+- An inspector pane that shows which parts of a page are in its article, and why.

@@ -70,13 +70,57 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # Finds the articles in the test pages of Readability and in those of
+  # article-extraction-benchmark, and compares them with what is expected. The
+  # comparison must also find the faults that it plants itself.
+  articles:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        smalltalk: [ Pharo64-13, Pharo64-14 ]
+    name: Articles compared with Readability (${{ matrix.smalltalk }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fetch the test pages
+        working-directory: scripts/article
+        run: |
+          npm ci --ignore-scripts
+          node fetch.mjs
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      - run: smalltalkci -s ${{ matrix.smalltalk }} .smalltalk.article.ston
+        shell: bash
+        timeout-minutes: 20
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HTML5_ARTICLE_PAGES: 'yes'
+      - name: Compare the articles with the expected ones
+        working-directory: scripts/article
+        run: node compare.mjs
+      - name: Check that the comparison finds planted faults
+        working-directory: scripts/article
+        run: node compare.mjs --plant=all
+      - name: Compare the F1 with that of Readability
+        if: matrix.smalltalk == 'Pharo64-14'
+        working-directory: scripts/article
+        run: node benchmark.mjs
+
   # The one check to require: it passes when every job above passed, or was
   # skipped because the change touches nothing it reads. A skipped matrix job
   # reports under its unexpanded name, so requiring the matrix's own names
   # would wait forever.
   gate:
     name: All jobs passed
-    needs: [changes, build, selectors]
+    needs: [changes, build, selectors, articles]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

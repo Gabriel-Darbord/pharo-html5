@@ -2,3 +2,4 @@
 node_modules/
 /scripts/compare/cache/
 /scripts/selectors/cache/
+/scripts/article/cache/

@@ -242,5 +242,6 @@ does not allow, by the rules that the standard gives for this.
 Inspect a document or any other node. The pane *Tree* shows the tree with the
 contents of templates, and a double click opens a node. The pane *HTML* shows the
 text, and *Parse errors* the errors with their places. In the pane *Selector* you
-write a [CSS selector](selectors.md) and see what it finds. The panes are in the
+write a [CSS selector](selectors.md) and see what it finds. The pane *Article* shows
+which parts of a page are in [its article](article.md), and why. The panes are in the
 package `HTML5-Inspector`, which the group `Core` does not load.
