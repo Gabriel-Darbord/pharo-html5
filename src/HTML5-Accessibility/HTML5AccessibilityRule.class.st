@@ -84,7 +84,7 @@ HTML5AccessibilityRule >> add: anOutcome of: anAccessibleElement because: aReaso
 
 	results add: (HTML5AccessibilityResult
 			 rule: self class
-			 element: (anAccessibleElement ifNotNil: [ :found | found element ])
+			 element: anAccessibleElement
 			 outcome: anOutcome
 			 reason: aReason
 			 advice: anAdvice)

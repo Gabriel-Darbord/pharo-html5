@@ -1,0 +1,186 @@
+"
+I test the check of a page, its report, the faults that somebody accepted, and the assertion for test cases, which I use as a trait.
+"
+Class {
+	#name : 'HTML5AccessibilityCheckTest',
+	#superclass : 'TestCase',
+	#traits : 'THTML5AccessibilityAssertion',
+	#classTraits : 'THTML5AccessibilityAssertion classTrait',
+	#category : 'HTML5-Accessibility-Tests-Checking',
+	#package : 'HTML5-Accessibility-Tests',
+	#tag : 'Checking'
+}
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> form [
+	"The first field has a label, and the second has none."
+
+	^ HTML5Parser parseFragment: '<form><label>Name <input name=name></label><input name=mail></form>' in: 'body'
+]
+
+{ #category : 'private' }
+HTML5AccessibilityCheckTest >> seasidePage [
+	"Seaside 3.6.0 made this page from the component in docs/accessibility.md. Only the keys of the session are other ones."
+
+	^ '<!DOCTYPE html><html lang="en"><head><title>Sign up</title><meta charset="utf-8"/></head><body onload="onLoad()"><h1>Sign up</h1><form accept-charset="utf-8" method="post" action="/?_s=1&amp;_k=2"><label for="mail">Mail</label><input id="mail" name="1" type="text"/>Phone<input id="phone" name="2" type="text"/><input value="Save" name="3" type="submit"/></form><script type="text/javascript">function onLoad(){};</script></body></html>'
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testAccept [
+
+	| check report |
+	check := HTML5AccessibilityCheck new.
+	check accept: 'e086e5' at: '[name=mail]' because: 'A script adds the label.'.
+	report := check check: self form.
+	self assertEmpty: report faults.
+	self deny: report hasFaults.
+	self assert: report acceptedResults size equals: 1.
+	self assert: report acceptedResults first acceptance reason equals: 'A script adds the label.'.
+	self assertEmpty: report unusedAcceptedFaults
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testAcceptNeedsRightWords [
+
+	| check |
+	check := HTML5AccessibilityCheck new.
+	self
+		should: [ check accept: 'abc' at: 'p' because: 'x' ]
+		raise: Error
+		whoseDescriptionIncludes: 'abc'
+		description: 'It names the id.'.
+	self
+		should: [ check accept: 'e086e5' at: 'p' because: '' ]
+		raise: Error
+		whoseDescriptionIncludes: 'reason'
+		description: 'It asks for a reason.'.
+	self should: [ check accept: 'e086e5' at: 'p >' because: 'x' ] raise: HTML5SelectorError.
+	self assertEmpty: check acceptedFaults
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testAcceptOnlyWhatTheSelectorFinds [
+
+	| check report |
+	check := HTML5AccessibilityCheck new.
+	check
+		accept: 'e086e5' at: '[name=name]' because: 'Another field.';
+		accept: 'c487ae' at: '[name=mail]' because: 'Another rule.'.
+	report := check check: self form.
+	self assert: report faults size equals: 1.
+	self assert: (report unusedAcceptedFaults collect: [ :each | each ruleId ]) equals: #( 'e086e5' 'c487ae' ).
+	self assert: (report text includesSubstring: 'No fault needs this exception any more: c487ae at [name="mail"]: Another rule.')
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testAssertion [
+
+	self assertAccessible: (HTML5Parser parseFragment: '<label>Name <input name=name></label>' in: 'body').
+	self assertAccessible: self form with: (HTML5AccessibilityCheck new
+			 accept: 'e086e5' at: 'input' because: 'A test.';
+			 yourself)
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testAssertionNamesTheElements [
+
+	self should: [ self assertAccessible: self form ] raise: TestResult failure withExceptionDo: [ :failure |
+			#( 'form > input' '<input name="mail">' 'It has no name.' 'e086e5' '1 fault' ) do: [ :each |
+				self assert: (failure messageText includesSubstring: each) description: each ] ]
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testDoubts [
+	"A doubt is no fault, so a test passes, but the report says it."
+
+	| page report |
+	page := HTML5Parser parseFragment: '<link rel=stylesheet href=a.css><button aria-label=Find>search</button>' in: 'body'.
+	report := page accessibilityReport.
+	self assertAccessible: page.
+	self assert: (report doubts collect: [ :each | each rule ]) equals: { HTML5VisibleLabelRule }.
+	self assert: report unreadSheets equals: #( 'a.css' ).
+	self assert: (report text includesSubstring: 'I did not read the style sheet a.css')
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testNothing [
+	"An empty page is not a page without faults: it has no title and no language."
+
+	self assert: ((HTML5Parser parse: '') accessibilityFaults collect: [ :each | each rule ] as: Set) equals: {
+			HTML5PageTitleRule.
+			HTML5PageLanguageRule } asSet.
+	self assertEmpty: (HTML5Parser parseFragment: '' in: 'body') accessibilityFaults
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testPartOfAPage [
+	"I look only into the element that I get, but its labels can be elsewhere in it."
+
+	| page |
+	page := HTML5Parser parse: '<img src=a.png><p><img src=b.png></p>'.
+	self assert: (page firstElementNamed: 'p') accessibilityFaults size equals: 1
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testResultsForElement [
+
+	| form input results |
+	form := self form.
+	input := (form elementsNamed: 'input') first.
+	results := form accessibilityReport resultsFor: input.
+	self assert: (results collect: [ :each | each rule ] as: Set) equals: HTML5AccessibilityRule allRules asSet.
+	self assert: (results select: [ :each | each isPassed ] thenCollect: [ :each | each rule ]) equals: { HTML5FormFieldNameRule }.
+	self assert: (results count: [ :each | each isInapplicable ]) equals: results size - 1.
+	results do: [ :each | self assert: each element identicalTo: input ]
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testRules [
+
+	| check |
+	check := HTML5AccessibilityCheck new.
+	check withoutRule: 'e086e5'.
+	self assert: check rules size equals: HTML5AccessibilityRule allRules size - 1.
+	self assertEmpty: (check check: self form) faults.
+	check rules: { HTML5FormFieldNameRule }.
+	self assert: (check check: self form) results size equals: 2
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testSeasidePage [
+	"The second field has a text before it, but no label."
+
+	| page |
+	page := HTML5Parser parse: self seasidePage.
+	self assert: (page accessibilityFaults collect: [ :each | each selector ]) equals: #( '#phone' ).
+	self
+		should: [ self assertAccessible: page ]
+		raise: TestResult failure
+		whoseDescriptionIncludes: '#phone is <input id="phone" name="2" type="text">'
+		description: 'The failure names the element.'.
+	self assertAccessible: (HTML5Parser parse: (self seasidePage copyReplaceAll: 'Phone<' with: '<label for="phone">Phone</label><'))
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testSheet [
+
+	| page check |
+	page := HTML5Parser parseFragment: '<link rel=stylesheet href=a.css><input class=trap>' in: 'body'.
+	self assert: page accessibilityFaults size equals: 1.
+	check := HTML5AccessibilityCheck new.
+	check at: 'a.css' putSheet: '.trap { display: none }'.
+	self assertEmpty: (check check: page) faults.
+	self assertEmpty: (check check: page) unreadSheets
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testTextOfManyFaults [
+
+	| text |
+	text := (HTML5Parser
+		         parseFragment: (String streamContents: [ :stream | 300 timesRepeat: [ stream << '<img src=a>' ] ])
+		         in: 'body') accessibilityReport text.
+	self assert: (text beginsWith: '300 faults').
+	self assert: (text includesSubstring: 'and more').
+	self assert: text lines size < 500
+]

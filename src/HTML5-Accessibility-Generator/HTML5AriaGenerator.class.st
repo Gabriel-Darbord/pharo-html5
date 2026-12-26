@@ -122,7 +122,7 @@ HTML5AriaGenerator >> namesAt: aString in: aSection [
 			         (cell elementsNamed: 'li')
 				         ifEmpty: [ cell elementsNamed: 'a' ]
 				         ifNotEmpty: [ :list | list collect: [ :each | each firstElementNamed: 'a' ] ] ].
-	^ ' ' join: (items collect: [ :each | each text substrings first ]) asOrderedCollection removeDuplicates
+	^ ' ' join: (items collect: [ :each | each text substrings first ] as: OrderedCollection) removeDuplicates
 ]
 
 { #category : 'accessing' }

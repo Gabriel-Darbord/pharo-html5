@@ -100,7 +100,7 @@ HTML5AutocompleteRule >> isTurnedOff: anAccessibleElement [
 
 	^ anAccessibleElement isDisabled or: [
 			  (anAccessibleElement wordAt: 'aria-disabled') = 'true' or: [
-				  (anAccessibleElement ancestorDetect: [ :each | (each wordAt: 'aria-disabled') = 'true' ]) isNotNil ] ]
+				  (anAccessibleElement nearest: #disabled detect: [ :each | (each wordAt: 'aria-disabled') = 'true' ]) isNotNil ] ]
 ]
 
 { #category : 'private' }

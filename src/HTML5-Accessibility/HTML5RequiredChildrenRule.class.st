@@ -90,7 +90,7 @@ HTML5RequiredChildrenRule >> isBusy: anAccessibleElement [
 	"While a script still fills an element, nobody can judge it."
 
 	^ (anAccessibleElement wordAt: 'aria-busy') = 'true' or: [
-		  (anAccessibleElement ancestorDetect: [ :each | (each wordAt: 'aria-busy') = 'true' ]) isNotNil ]
+		  (anAccessibleElement nearest: #busy detect: [ :each | (each wordAt: 'aria-busy') = 'true' ]) isNotNil ]
 ]
 
 { #category : 'private' }

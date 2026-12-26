@@ -7,10 +7,10 @@ The tree of the page must not change while somebody uses me, because I remember 
 
 ```smalltalk
 | page button |
-page := HTML5Parser parse: '<button><img src=x alt=""""Save""""> <span hidden>now</span></button>'.
+page := HTML5Parser parse: '<button><img src=x alt=""Save""> <span hidden>now</span></button>'.
 button := (HTML5AccessibilityTree on: page) at: (page firstElementNamed: 'button').
-button role. """"'button'""""
-button name """"'Save'""""
+button role. ""'button'""
+button name ""'Save'""
 ```
 "
 Class {
@@ -22,7 +22,8 @@ Class {
 		'elements',
 		'owners',
 		'labels',
-		'grids'
+		'grids',
+		'selectors'
 	],
 	#category : 'HTML5-Accessibility-Tree',
 	#package : 'HTML5-Accessibility',
@@ -128,7 +129,8 @@ HTML5AccessibilityTree >> initialize [
 	super initialize.
 	elements := IdentityDictionary new.
 	labels := IdentityDictionary new.
-	grids := IdentityDictionary new
+	grids := IdentityDictionary new.
+	selectors := HTML5SelectorWriter new
 ]
 
 { #category : 'testing' }
@@ -196,11 +198,25 @@ HTML5AccessibilityTree >> labelsOf: anElement [
 ]
 
 { #category : 'accessing' }
+HTML5AccessibilityTree >> nameClass [
+	"Answer the class that finds the names."
+
+	^ HTML5AccessibleName
+]
+
+{ #category : 'accessing' }
 HTML5AccessibilityTree >> ownerOf: anElement [
 	"Answer the element whose attribute aria-owns has the id of the element, or nil. The first one wins."
 
 	owners ifNil: [ owners := self findOwners ].
 	^ owners at: anElement ifAbsent: [ nil ]
+]
+
+{ #category : 'accessing' }
+HTML5AccessibilityTree >> selectorOf: anElement [
+	"Answer a short CSS selector that finds the element."
+
+	^ selectors selectorOf: anElement
 ]
 
 { #category : 'accessing' }

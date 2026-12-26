@@ -20,11 +20,11 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'rule',
-		'element',
 		'outcome',
 		'reason',
 		'advice',
-		'acceptance'
+		'acceptance',
+		'accessibleElement'
 	],
 	#category : 'HTML5-Accessibility-Checking',
 	#package : 'HTML5-Accessibility',
@@ -44,6 +44,26 @@ HTML5AccessibilityResult class >> rule: aRuleClass element: anElement outcome: a
 ]
 
 { #category : 'accessing' }
+HTML5AccessibilityResult >> acceptance [
+	"Answer the HTML5AcceptedFault that somebody wrote for me, or nil."
+
+	^ acceptance
+]
+
+{ #category : 'accessing' }
+HTML5AccessibilityResult >> acceptance: anAcceptedFault [
+
+	acceptance := anAcceptedFault
+]
+
+{ #category : 'accessing' }
+HTML5AccessibilityResult >> accessibleElement [
+	"Answer the element as a screen reader gets it, with its role and its name."
+
+	^ accessibleElement
+]
+
+{ #category : 'accessing' }
 HTML5AccessibilityResult >> advice [
 	"Answer what to change, or, when the page alone cannot decide, what to look at."
 
@@ -59,9 +79,15 @@ HTML5AccessibilityResult >> criteria [
 
 { #category : 'accessing' }
 HTML5AccessibilityResult >> element [
-	"Answer nil when the rule does not apply to the page."
+	"Answer the element of the page, or nil when the rule does not apply to the page."
 
-	^ element
+	^ accessibleElement ifNotNil: [ :found | found element ]
+]
+
+{ #category : 'testing' }
+HTML5AccessibilityResult >> isAccepted [
+
+	^ acceptance isNotNil
 ]
 
 { #category : 'testing' }
@@ -94,6 +120,21 @@ HTML5AccessibilityResult >> outcome [
 	^ outcome
 ]
 
+{ #category : 'printing' }
+HTML5AccessibilityResult >> printOn: aStream [
+
+	super printOn: aStream.
+	aStream
+		space;
+		nextPutAll: rule id;
+		space;
+		nextPutAll: outcome.
+	accessibleElement ifNotNil: [
+			aStream
+				space;
+				nextPutAll: self selector ]
+]
+
 { #category : 'accessing' }
 HTML5AccessibilityResult >> reason [
 
@@ -108,11 +149,47 @@ HTML5AccessibilityResult >> rule [
 ]
 
 { #category : 'initialization' }
-HTML5AccessibilityResult >> rule: aRuleClass element: anElement outcome: aSymbol reason: aReason advice: anAdvice [
+HTML5AccessibilityResult >> rule: aRuleClass element: anAccessibleElement outcome: aSymbol reason: aReason advice: anAdvice [
 
 	rule := aRuleClass.
-	element := anElement.
+	accessibleElement := anAccessibleElement.
 	outcome := aSymbol.
 	reason := aReason.
 	advice := anAdvice
+]
+
+{ #category : 'accessing' }
+HTML5AccessibilityResult >> selector [
+	"Answer a CSS selector that finds the element and no other one, or an empty text when there is no element."
+
+	^ accessibleElement ifNil: [ '' ] ifNotNil: [ :found | found tree selectorOf: found element ]
+]
+
+{ #category : 'printing' }
+HTML5AccessibilityResult >> startTag [
+	"Answer the tag as the page writes it. A long one, such as with a picture in it, is cut."
+
+	^ accessibleElement ifNil: [ '' ] ifNotNil: [ :found | found element printString contractTo: 160 ]
+]
+
+{ #category : 'printing' }
+HTML5AccessibilityResult >> writeTextOn: aStream [
+	"I write the rule, the element, the reason, and what to do."
+
+	| lines |
+	lines := OrderedCollection new.
+	accessibleElement ifNotNil: [
+			lines add: ('{1} is {2}' format: {
+						 self selector.
+						 self startTag }) ].
+	lines
+		add: reason;
+		add: advice.
+	acceptance ifNotNil: [ :found | lines add: ('Accepted: {1}' format: { found reason }) ].
+	aStream << rule id << ' ' << rule title << ' (' << rule standard << ')'.
+	lines select: [ :each | each isNotEmpty ] thenDo: [ :each |
+			aStream
+				cr;
+				tab;
+				nextPutAll: each ]
 ]

@@ -72,5 +72,9 @@ HTML5PartLanguageTagRule >> isInBody: anElement [
 	"All of a part of a page is in its body."
 
 	^ self pageElement isNil or: [
-		  (anElement isHTMLNamed: 'body') or: [ (tree flat ancestorOf: anElement detect: [ :each | each isHTMLNamed: 'body' ]) isNotNil ] ]
+			  tree flat
+				  inherited: #isInBody
+				  of: anElement
+				  default: false
+				  do: [ :each | (each isHTMLNamed: 'body') ifTrue: [ true ] ] ]
 ]

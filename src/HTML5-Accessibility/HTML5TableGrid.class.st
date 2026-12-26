@@ -8,7 +8,7 @@ A cell can be wider than one column and higher than one row, so its place is not
 page := HTML5Parser parse: '<table><tr><th>Name<th>Age<tr><td>Ann<td>30</table>'.
 grid := HTML5TableGrid on: (page firstElementNamed: 'table').
 cell := grid cellAt: 2 @ 2.
-(grid headersOf: cell) collect: [ :each | each element text ] """"#('Age')""""
+(grid headersOf: cell) collect: [ :each | each element text ] ""#('Age')""
 ```
 "
 Class {

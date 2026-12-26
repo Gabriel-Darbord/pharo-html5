@@ -11,7 +11,8 @@ Class {
 	#name : 'HTML5AccessibilityCases',
 	#superclass : 'Object',
 	#instVars : [
-		'data'
+		'data',
+		'treeMaker'
 	],
 	#category : 'HTML5-Accessibility-Tests-Base',
 	#package : 'HTML5-Accessibility-Tests',
@@ -51,6 +52,7 @@ HTML5AccessibilityCases >> differencesOf: aRuleClass [
 HTML5AccessibilityCases >> initialize [
 
 	super initialize.
+	treeMaker := [ :page | HTML5AccessibilityTree on: page ].
 	data := STONJSON fromString: (HTML5Repository fileAt: 'tests/act/cases.json') contents
 ]
 
@@ -59,7 +61,7 @@ HTML5AccessibilityCases >> outcomeOf: aRuleClass on: aCase [
 	"One element that fails is enough for the page to fail."
 
 	| outcomes |
-	outcomes := (aRuleClass checkTree: (HTML5AccessibilityTree on: (self pageOf: aCase))) collect: [ :each | each outcome ].
+	outcomes := (aRuleClass checkTree: (treeMaker value: (self pageOf: aCase))) collect: [ :each | each outcome ].
 	^ #( #failed #cannotTell #passed #inapplicable ) detect: [ :each | outcomes includes: each ]
 ]
 
@@ -81,4 +83,11 @@ HTML5AccessibilityCases >> titles [
 	"Answer the title of each rule of the W3C by its id."
 
 	^ data at: 'rules'
+]
+
+{ #category : 'initialization' }
+HTML5AccessibilityCases >> treeMaker: aBlock [
+	"The block answers the tree for a page. A test gives me one with a planted fault."
+
+	treeMaker := aBlock
 ]

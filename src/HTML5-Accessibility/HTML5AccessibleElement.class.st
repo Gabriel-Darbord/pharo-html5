@@ -8,7 +8,7 @@ My name and my description come from an HTML5AccessibleName.
 ```smalltalk
 | page |
 page := HTML5Parser parse: '<ul role=none><li>One</ul>'.
-((HTML5AccessibilityTree on: page) at: (page firstElementNamed: 'li')) role """"'none'""""
+((HTML5AccessibilityTree on: page) at: (page firstElementNamed: 'li')) role ""'none'""
 ```
 "
 Class {
@@ -70,7 +70,11 @@ HTML5AccessibleElement >> canShowFocus [
 
 	^ (self styles isRendered: element) and: [
 			  (self styles visibilityOf: element) = 'visible' and: [
-				  (tree isInert: element) not and: [ (tree flat ancestorOf: element detect: [ :each | tree isInert: each ]) isNil ] ] ]
+					  (tree flat
+						   inherited: #isInert
+						   of: element
+						   default: false
+						   do: [ :each | (tree isInert: each) ifTrue: [ true ] ]) not ] ]
 ]
 
 { #category : 'accessing' }
@@ -293,7 +297,7 @@ HTML5AccessibleElement >> isImageButton [
 HTML5AccessibleElement >> isInFlatElement [
 	"Am I in an element whose children are only text to a screen reader, such as a button?"
 
-	^ (self ancestorDetect: [ :each | each hidesChildren ]) isNotNil
+	^ (self nearest: #flatElement detect: [ :each | each hidesChildren ]) isNotNil
 ]
 
 { #category : 'testing' }
@@ -382,7 +386,7 @@ HTML5AccessibleElement >> name [
 { #category : 'names' }
 HTML5AccessibleElement >> nameSearch [
 
-	^ memos at: #name ifAbsentPut: [ HTML5AccessibleName nameOf: self ]
+	^ memos at: #name ifAbsentPut: [ tree nameClass nameOf: self ]
 ]
 
 { #category : 'names' }
@@ -390,6 +394,25 @@ HTML5AccessibleElement >> nameSource [
 	"Answer where my name comes from: see HTML5AccessibleName. Answer nil without a name."
 
 	^ self nameSearch source
+]
+
+{ #category : 'accessing - tree' }
+HTML5AccessibleElement >> nearest: aSymbol detect: aBlock [
+	"Answer the same as ancestorDetect:. I remember the answer under the symbol, for me and for all elements on the way, because in a deep page many elements ask the same."
+
+	| path node found seen |
+	path := OrderedCollection new.
+	seen := IdentitySet new.
+	node := self.
+	[ node isNil or: [ found isNotNil or: [ node remembers: aSymbol ] ] ] whileFalse: [ "Where elements own each other, the answer depends on where I start."
+			(seen includes: node) ifTrue: [ ^ self ancestorDetect: aBlock ].
+			seen add: node.
+			path add: node.
+			node := node owner.
+			(node isNotNil and: [ aBlock value: node ]) ifTrue: [ found := node ] ].
+	(found isNil and: [ node isNotNil ]) ifTrue: [ found := node recall: aSymbol ].
+	path do: [ :each | each remember: aSymbol as: found ].
+	^ found
 ]
 
 { #category : 'accessing' }
@@ -440,7 +463,25 @@ HTML5AccessibleElement >> readerChildren [
 HTML5AccessibleElement >> readerParent [
 	"Answer the nearest element above me that means something, or nil."
 
-	^ self ancestorDetect: [ :each | each isPlain not ]
+	^ self nearest: #readerParent detect: [ :each | each isPlain not ]
+]
+
+{ #category : 'private' }
+HTML5AccessibleElement >> recall: aSymbol [
+
+	^ memos at: aSymbol
+]
+
+{ #category : 'private' }
+HTML5AccessibleElement >> remember: aSymbol as: anObject [
+
+	memos at: aSymbol put: anObject
+]
+
+{ #category : 'private' }
+HTML5AccessibleElement >> remembers: aSymbol [
+
+	^ memos includesKey: aSymbol
 ]
 
 { #category : 'roles' }

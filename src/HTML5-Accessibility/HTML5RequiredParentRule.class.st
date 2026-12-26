@@ -46,7 +46,7 @@ HTML5RequiredParentRule >> checkElement: anAccessibleElement [
 	parent := anAccessibleElement readerParent.
 	(parent isNotNil and: [ allowed includes: parent role ]) ifTrue: [
 		^ self pass: anAccessibleElement because: ('It is in an element with the role {1}.' format: { parent role }) ].
-	(anAccessibleElement ancestorDetect: [ :each | each isPlain not or: [ each isMadeByScript ] ]) ifNotNil: [ :found |
+	(anAccessibleElement nearest: #madeOrMeaning detect: [ :each | each isPlain not or: [ each isMadeByScript ] ]) ifNotNil: [ :found |
 		found isMadeByScript ifTrue: [ ^ self doubtParent: found of: anAccessibleElement ] ].
 	self
 		fail: anAccessibleElement

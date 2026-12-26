@@ -115,8 +115,12 @@ HTML5HeaderCellRule >> placesIn: aRow [
 HTML5HeaderCellRule >> tableOf: anAccessibleElement [
 
 	| found |
-	found := tree flat ancestorOf: anAccessibleElement element detect: [ :each | (tree at: each) is: 'table' ].
-	^ found ifNotNil: [ tree at: found ]
+	found := tree flat
+		         inherited: #tableAround
+		         of: (tree flat parentOf: anAccessibleElement element)
+		         default: #none
+		         do: [ :each | (each isElement and: [ (tree at: each) is: 'table' ]) ifTrue: [ tree at: each ] ].
+	^ found == #none ifFalse: [ found ]
 ]
 
 { #category : 'private' }

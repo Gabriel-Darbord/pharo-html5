@@ -11,7 +11,7 @@ I find the name of an element, or its description, by the steps of Accessible Na
 | page tree |
 page := HTML5Parser parse: '<label for=a>First <b hidden>not this</b> name</label><input id=a title=x>'.
 tree := HTML5AccessibilityTree on: page.
-(tree at: (page firstElementNamed: 'input')) name """"'First name'""""
+(tree at: (page firstElementNamed: 'input')) name ""'First name'""
 ```
 "
 Class {
