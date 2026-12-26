@@ -5,9 +5,11 @@ I load the packages of HTML5. None of them needs another project.
 - `Selectors`: Core, and the search with CSS selectors;
 - `Article`: Selectors, and the reader that gets the article out of a page;
 - `Inspector`: Article, and the panes of the inspector for a tree;
-- `Generator`: Core, and the scripts that write some of its methods from the data of the standard;
+- `Accessibility`: Selectors, and the check of the accessibility of a page;
+- `Accessibility-Inspector`: Accessibility, Inspector, and the pane with the faults of a page;
+- `Generator`: the scripts that write some of the methods from the data of the standards;
 - `Tests`: all of it, and the tests;
-- `default`: Inspector.
+- `default`: Accessibility-Inspector.
 
 ```smalltalk
 Metacello new
@@ -39,20 +41,38 @@ BaselineOfHTML5 >> baseline: spec [
 						requires: #( 'HTML5-Selectors' );
 						postLoadDoIt: #resetArticleTables ];
 				package: 'HTML5-Inspector' with: [ spec requires: #( 'HTML5-Selectors' 'HTML5-Article' ) ];
+				package: 'HTML5-Accessibility' with: [
+					spec
+						requires: #( 'HTML5-Selectors' );
+						postLoadDoIt: #resetAccessibilityTables ];
+				package: 'HTML5-Accessibility-Inspector' with: [ spec requires: #( 'HTML5-Accessibility' 'HTML5-Inspector' ) ];
 				package: 'HTML5-Generator' with: [ spec requires: #( 'HTML5' ) ];
+				package: 'HTML5-Accessibility-Generator' with: [ spec requires: #( 'HTML5-Accessibility' ) ];
 				package: 'HTML5-Benchmarks' with: [ spec requires: #( 'HTML5' ) ];
 				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Inspector' 'HTML5-Generator' ) ];
 				package: 'HTML5-Selectors-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
-				package: 'HTML5-Article-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ].
+				package: 'HTML5-Article-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
+				package: 'HTML5-Accessibility-Tests'
+				with: [ spec requires: #( 'HTML5-Accessibility-Generator' 'HTML5-Accessibility-Inspector' 'HTML5-Tests' ) ].
 			spec
 				group: 'Core' with: #( 'HTML5' );
 				group: 'Selectors' with: #( 'Core' 'HTML5-Selectors' );
 				group: 'Article' with: #( 'Selectors' 'HTML5-Article' );
 				group: 'Inspector' with: #( 'Article' 'HTML5-Inspector' );
-				group: 'Generator' with: #( 'HTML5-Generator' );
+				group: 'Accessibility' with: #( 'Selectors' 'HTML5-Accessibility' );
+				group: 'Accessibility-Inspector' with: #( 'Accessibility' 'Inspector' 'HTML5-Accessibility-Inspector' );
+				group: 'Generator' with: #( 'HTML5-Generator' 'HTML5-Accessibility-Generator' );
 				group: 'Benchmarks' with: #( 'HTML5-Benchmarks' );
-				group: 'Tests' with: #( 'HTML5-Tests' 'HTML5-Selectors-Tests' 'HTML5-Article-Tests' );
-				group: 'default' with: #( 'Inspector' ) ]
+				group: 'Tests' with: #( 'HTML5-Tests' 'HTML5-Selectors-Tests' 'HTML5-Article-Tests' 'HTML5-Accessibility-Tests' );
+				group: 'default' with: #( 'Accessibility-Inspector' ) ]
+]
+
+{ #category : 'actions' }
+BaselineOfHTML5 >> resetAccessibilityTables [
+	"The same for the package HTML5-Accessibility."
+
+	#( HTML5AriaRole HTML5AriaAttribute HTML5LanguageTag HTML5AccessibleHTMLElement HTML5Styles ) do: [ :each |
+		self class environment at: each ifPresent: [ :class | class reset ] ]
 ]
 
 { #category : 'actions' }

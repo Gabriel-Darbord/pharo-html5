@@ -1,0 +1,102 @@
+"
+I am the parent of the rules about the space in a text. Some people need more of it, and give the browser their own style for it. A style attribute that is marked as important is stronger, so it must give enough space itself.
+
+When I do not know the size of the font, I cannot tell.
+"
+Class {
+	#name : 'HTML5TextSpacingRule',
+	#superclass : 'HTML5AccessibilityRule',
+	#category : 'HTML5-Accessibility-Rules',
+	#package : 'HTML5-Accessibility',
+	#tag : 'Rules'
+}
+
+{ #category : 'checking' }
+HTML5TextSpacingRule >> appliesTo: anAccessibleElement [
+	"The declaration must be in an attribute style, it must be important, and it must win against the style sheets. An element without a declaration has the space of the element around it."
+
+	| element source |
+	element := anAccessibleElement element.
+	(element isHTML and: [ self hasOwnVisibleText: element ]) ifFalse: [ ^ false ].
+	source := self sourceFor: element.
+	^ source isNotNil and: [
+			  | winner |
+			  winner := self styles declarationOf: self property for: source.
+			  winner isImportant and: [ (self styles inlineDeclarationsOf: source) identityIncludes: winner ] ]
+]
+
+{ #category : 'checking' }
+HTML5TextSpacingRule >> checkElement: anAccessibleElement [
+
+	| share text source smallest |
+	source := self sourceFor: anAccessibleElement element.
+	text := (self styles declarationOf: self property for: source) keyword.
+	smallest := self smallest.
+	share := self shareOf: text from: source for: anAccessibleElement element.
+	share ifNil: [
+			^ self
+				  doubt: anAccessibleElement
+				  because: ('I do not know the size of the font, or cannot read the value {1}.' format: { text })
+				  advice: ('Look at whether {1} is at least {2} times the size of the font.' format: {
+							   self property.
+							   smallest }) ].
+	"The size of a font is rarely exact in a computer."
+	share + 0.0001 >= smallest ifTrue: [ ^ self pass: anAccessibleElement because: 'The space is wide enough.' ].
+	self
+		fail: anAccessibleElement
+		because: ('{1} is only {2} times the size of the font, and no reader can change it.' format: {
+					 self property.
+					 (share printShowingDecimalPlaces: 2) })
+		advice: ('Remove !important, or make the space at least {1}em.' format: { smallest })
+]
+
+{ #category : 'private' }
+HTML5TextSpacingRule >> hasOwnVisibleText: anElement [
+
+	^ (tree flat childrenOf: anElement) anySatisfy: [ :each |
+		  each isText and: [ (self isWhite: each text) not and: [ self styles isVisible: each ] ] ]
+]
+
+{ #category : 'private' }
+HTML5TextSpacingRule >> property [
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'private' }
+HTML5TextSpacingRule >> shareOf: aString from: aSource for: anElement [
+	"Answer how many times the size of the font of the element the space is, or nil. The source has the declaration, and its font can have another size."
+
+	| length size pixels |
+	(#( 'normal' 'initial' ) includes: aString) ifTrue: [ ^ 0 ].
+	length := (HTML5StyleLength on: aString) ifNil: [ ^ nil ].
+	length number = 0 ifTrue: [ ^ 0 ].
+	(length unit = 'em' and: [ aSource == anElement ]) ifTrue: [ ^ length number ].
+	self styles isComplete ifFalse: [ ^ nil ].
+	size := (self styles fontSizeOf: anElement) ifNil: [ ^ nil ].
+	pixels := (self styles pixelsIn: length for: aSource) ifNil: [ ^ nil ].
+	^ size > 0 ifTrue: [ pixels / size ]
+]
+
+{ #category : 'private' }
+HTML5TextSpacingRule >> smallest [
+	"Answer how many times the size of the font the space must be."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'private' }
+HTML5TextSpacingRule >> sourceFor: anElement [
+	"Answer the element that says how wide the space is: this one, or the nearest around it. Answer nil when there is none."
+
+	| found |
+	found := tree flat
+		         inherited: self property
+		         of: anElement
+		         default: #none
+		         do: [ :each |
+				         each isElement ifTrue: [
+						         (self styles declarationOf: self property for: each) ifNotNil: [ :declaration |
+							         (#( 'inherit' 'unset' 'revert' 'revert-layer' ) includes: declaration keyword) ifFalse: [ each ] ] ] ].
+	^ found == #none ifFalse: [ found ]
+]

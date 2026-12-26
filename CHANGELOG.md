@@ -23,3 +23,10 @@
   Readability. The package `HTML5-Article` has it, and the group `Core` does not
   load it.
 - An inspector pane that shows which parts of a page are in its article, and why.
+- The accessibility faults of a page: `accessibilityReport` answers each one with its
+  element, the ACT rule of the W3C and what to change. The package
+  `HTML5-Accessibility` has the rules that the page alone can decide, and the roles
+  and the names of elements. The group `Core` does not load it.
+- `assertAccessible:` for test cases, with the trait `THTML5AccessibilityAssertion`. A
+  check can accept a fault that is known, with its reason.
+- An inspector pane with the accessibility faults of a page and their elements.
