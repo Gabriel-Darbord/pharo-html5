@@ -1,9 +1,9 @@
 # Accessibility
 
 Some people hear a page, because they do not see it, and some use it with a
-keyboard only. A page can shut them out: a picture without a text says nothing, and
-a field without a label is a riddle. This package looks for such faults in a page.
-It answers each one with its element, the rule, and what to change.
+keyboard only. A page can shut them out: a picture without a text says nothing, and a
+field without a label does not say what to write in it. This package looks for such
+faults in a page. It answers each one with its element, the rule, and what to change.
 
 > [!WARNING]
 > A page without found faults is not proven to be accessible. A program sees only
