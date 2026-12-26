@@ -4,7 +4,8 @@ I load the packages of HTML5. None of them needs another project.
 - `Core`: the parser, the tree and the writer;
 - `Selectors`: Core, and the search with CSS selectors;
 - `Markdown`: Selectors, and the writers of plain text and Markdown;
-- `Inspector`: Markdown, and the panes of the inspector for a tree;
+- `Article`: Selectors, and the reader that gets the article out of a page;
+- `Inspector`: Markdown and Article, and the panes of the inspector for a tree;
 - `Generator`: Core, and the scripts that write some of its methods from the data of the standard;
 - `Tests`: all of it, and the tests;
 - `default`: Inspector.
@@ -38,21 +39,34 @@ BaselineOfHTML5 >> baseline: spec [
 					spec
 						requires: #( 'HTML5-Selectors' );
 						postLoadDoIt: #resetMarkdownTables ];
-				package: 'HTML5-Inspector' with: [ spec requires: #( 'HTML5-Selectors' 'HTML5-Markdown' ) ];
+				package: 'HTML5-Article' with: [
+					spec
+						requires: #( 'HTML5-Selectors' );
+						postLoadDoIt: #resetArticleTables ];
+				package: 'HTML5-Inspector' with: [ spec requires: #( 'HTML5-Selectors' 'HTML5-Markdown' 'HTML5-Article' ) ];
 				package: 'HTML5-Generator' with: [ spec requires: #( 'HTML5' ) ];
 				package: 'HTML5-Benchmarks' with: [ spec requires: #( 'HTML5' ) ];
 				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Inspector' 'HTML5-Generator' ) ];
 				package: 'HTML5-Selectors-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
-				package: 'HTML5-Markdown-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ].
+				package: 'HTML5-Markdown-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
+				package: 'HTML5-Article-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ].
 			spec
 				group: 'Core' with: #( 'HTML5' );
 				group: 'Selectors' with: #( 'Core' 'HTML5-Selectors' );
 				group: 'Markdown' with: #( 'Selectors' 'HTML5-Markdown' );
-				group: 'Inspector' with: #( 'Selectors' 'Markdown' 'HTML5-Inspector' );
+				group: 'Article' with: #( 'Selectors' 'HTML5-Article' );
+				group: 'Inspector' with: #( 'Markdown' 'Article' 'HTML5-Inspector' );
 				group: 'Generator' with: #( 'HTML5-Generator' );
 				group: 'Benchmarks' with: #( 'HTML5-Benchmarks' );
-				group: 'Tests' with: #( 'HTML5-Tests' 'HTML5-Selectors-Tests' 'HTML5-Markdown-Tests' );
+				group: 'Tests' with: #( 'HTML5-Tests' 'HTML5-Selectors-Tests' 'HTML5-Markdown-Tests' 'HTML5-Article-Tests' );
 				group: 'default' with: #( 'Inspector' ) ]
+]
+
+{ #category : 'actions' }
+BaselineOfHTML5 >> resetArticleTables [
+	"The same for the package HTML5-Article."
+
+	self class environment at: #HTML5ArticleKind ifPresent: [ :class | class reset ]
 ]
 
 { #category : 'actions' }

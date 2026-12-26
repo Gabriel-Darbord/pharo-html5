@@ -25,3 +25,9 @@
   addresses, rules for the elements that a CSS selector matches, and a list of what
   the text does not say.
 - Inspector panes with the text and the Markdown of a node.
+- The article of a page, without what is around it: `article` answers its clean
+  tree with the title, author, date, site, summary, picture and language, and
+  `isProbablyArticle` says fast whether it is worth a try. The method is that of
+  Readability. The package `HTML5-Article` has it, and the group `Core` does not
+  load it.
+- An inspector pane that shows which parts of a page are in its article, and why.

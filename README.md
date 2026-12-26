@@ -35,8 +35,19 @@ As Markdown:
 (HTML5Parser parse: '<p>Take <b>hot</b> water, not <a href="/cold">cold</a>.') markdown. "'Take **hot** water, not [cold](/cold).'"
 ```
 
-Inspect a page to see its tree, its HTML, its text and its parse errors, and to try
-a selector.
+The article of a page, without what is around it:
+
+```smalltalk
+| article |
+article := (HTML5Parser parse: '<title>Nobody knew why it snowed in May | The News</title><div class=menu>Home</div>
+	<article><p class=byline>Ada Winter</p><p>It snowed today, and nobody knew why.</article>') article.
+article title. "'Nobody knew why it snowed in May'"
+article author. "'Ada Winter'"
+article text. "'It snowed today, and nobody knew why.'"
+```
+
+Inspect a page to see its tree, its HTML, its text, its parse errors and its article,
+and to try a selector.
 
 What broken tags give:
 
@@ -55,10 +66,10 @@ Metacello new
 	load
 ```
 
-This loads the parser, the selectors, the writers of text and Markdown, and the
-inspector panes. The group `Core` is the parser alone, `Selectors` is the parser
-with the selectors, `Markdown` adds the writers of text and Markdown, and `Tests`
-adds the tests. In a baseline:
+This loads the parser, the selectors, the writers of text and Markdown, the reader of
+articles, and the inspector panes. The group `Core` is the parser alone, `Selectors`
+is the parser with the selectors, `Markdown` adds the writers of text and Markdown,
+`Article` adds the reader of articles, and `Tests` adds the tests. In a baseline:
 
 ```st
 spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-html5:main/src' ]
@@ -74,6 +85,8 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
   templates.
 - Finds elements with [CSS selectors](docs/selectors.md), as `querySelectorAll`
   does.
+- Finds [the article of a page](docs/article.md), as the reader view of a browser
+  does: its text, title, author, date, language and summary.
 - Writes a tree back as HTML, as `outerHTML` does.
 - Turns a page into [text or Markdown](docs/markdown.md): the text of a browser,
   text for people, and CommonMark with the tables of GitHub. You can choose the
@@ -89,7 +102,8 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
 - It reads CSS selectors, but no style sheets.
   [CSSParser](https://github.com/pharo-contributions/CSSParser) reads those. Its
   own selectors match on its own nodes of HTML, not on the tree of this library.
-- It does not clean HTML that you do not trust. Do not use it as a sanitizer.
+- It does not make HTML safe that you do not trust, and neither is the article of
+  a page safe. Do not use it as a sanitizer.
 - It has no decoders for the older encodings of East Asia, such as Shift_JIS and
   GBK. See [Encodings](docs/encodings.md#what-can-be-decoded).
 
@@ -109,6 +123,7 @@ those of a browser.
 - [Using the tree](docs/usage.md): parse, walk, search, change and write
 - [CSS selectors](docs/selectors.md): what you can write, and what is left out
 - [Text and Markdown](docs/markdown.md): what becomes of each element, the style, and your own rules
+- [The article of a page](docs/article.md): how it is found, the settings, and what is left out
 - [Parse errors](docs/errors.md): what they say, and their codes
 - [Encodings](docs/encodings.md): how the encoding is found, and which are decoded
 - [The standard](docs/standard.md): which version, what is left out, how the code is arranged
@@ -118,5 +133,7 @@ those of a browser.
 
 ## Licence
 
-MIT. The files in [`data`](data/README.md) and [`tests`](tests/README.md) come from
+MIT. The way to find an article follows
+[Readability](https://github.com/mozilla/readability) by Mozilla, which has the
+Apache License 2.0. The files in [`data`](data/README.md) and [`tests`](tests/README.md) come from
 others and keep their own licences.
