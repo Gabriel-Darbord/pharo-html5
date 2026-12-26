@@ -18,6 +18,25 @@ HTML5MarkdownTablesTest >> testAlignment [
 ]
 
 { #category : 'tests' }
+HTML5MarkdownTablesTest >> testBlockInAnInlineElementOfACell [
+	"The table stays HTML, as with a block directly in the cell."
+
+	| head |
+	head := '<table><thead><tr><th>a</th></tr></thead><tbody><tr><td>'.
+	#( '<a href="x"><p>b</p></a>' '<button><div>b</div></button>' '<span>b<i><section>c</section></i></span>'
+	   '<span><div></div></span>' '<p>b</p>' ) do: [ :each |
+			| html |
+			writer := self newWriter.
+			writer keepAllHTML.
+			html := head , each , '</td></tr></tbody></table>'.
+			self assert: html gives: html losing: #(  ).
+			html := '<table><thead><tr><th>' , each , '</th></tr></thead></table>'.
+			self assert: html gives: html losing: #(  ) ].
+	writer := self newWriter.
+	self assert: head , '<a href=x><p>b</p></a></table>' gives: '| a |¶| --- |¶| [b](x) |'
+]
+
+{ #category : 'tests' }
 HTML5MarkdownTablesTest >> testCaption [
 
 	self assert: '<table><caption>t</caption><tr><th>a</table>' gives: 't¶¶| a |¶| --- |'

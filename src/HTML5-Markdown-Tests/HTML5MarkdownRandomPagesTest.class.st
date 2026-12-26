@@ -85,6 +85,18 @@ HTML5MarkdownRandomPagesTest >> setUp [
 ]
 
 { #category : 'tests' }
+HTML5MarkdownRandomPagesTest >> testCells [
+	"The table is one of Markdown until a block in a cell makes it another."
+
+	self
+		check: 2000
+		pagesOf:
+			#( '<table><thead><tr><th>w#<tbody><tr><td>' '<table><thead><tr><th>' '<tbody><tr><td>' '<tr><td>' '</table>' '<a href=a#>'
+			   '</a>' '<span>' '</span>' '<button>' '</button>' '<object>' '<i>' '</i>' '<code>' '</code>' '<p>' '</p>' '<div>' '</div>'
+			   '<section>' '<br>' '<h2>' '<img src=x alt=i#>' '<script>a</script>' '<input value=v#>' 'w#' 'w#' 'w#' ' ' )
+]
+
+{ #category : 'tests' }
 HTML5MarkdownRandomPagesTest >> testFields [
 
 	self

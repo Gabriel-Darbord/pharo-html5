@@ -11,7 +11,8 @@ Class {
 	#name : 'HTML5TableCheck',
 	#superclass : 'Object',
 	#instVars : [
-		'alignments'
+		'alignments',
+		'survey'
 	],
 	#category : 'HTML5-Markdown-Building',
 	#package : 'HTML5-Markdown',
@@ -43,18 +44,20 @@ HTML5TableCheck >> isBody: anElement [
 
 { #category : 'testing' }
 HTML5TableCheck >> isCell: aNode named: aName [
+	"A cell of Markdown has no place for a block, also not for one in an inline element."
 
 	(aNode isElement and: [ aNode isHTMLNamed: aName ]) ifFalse: [ ^ false ].
 	aNode attributesDo: [ :each |
 		(each name = 'align' and: [ #( 'left' 'center' 'right' ) includes: each value ]) ifFalse: [ ^ false ] ].
-	^ aNode childElements noneSatisfy: [ :each | HTML5Display isBlock: each ]
+	^ aNode childElements noneSatisfy: [ :each | (HTML5Display isBlock: each) or: [ survey hasBlocks: each ] ]
 ]
 
 { #category : 'testing' }
 HTML5TableCheck >> isExact: aTable in: aSurvey [
 
 	| parts |
-	((aSurvey isComplex: aTable) or: [ (aSurvey isSpanned: aTable) or: [ (self is: aTable named: #table) not ] ]) ifTrue: [ ^ false ].
+	survey := aSurvey.
+	((survey isComplex: aTable) or: [ (survey isSpanned: aTable) or: [ (self is: aTable named: #table) not ] ]) ifTrue: [ ^ false ].
 	parts := self partsOf: aTable.
 	((parts size between: 1 and: 2) and: [ (self is: parts first named: #thead) and: [ self isHead: parts first ] ]) ifFalse: [
 		^ false ].

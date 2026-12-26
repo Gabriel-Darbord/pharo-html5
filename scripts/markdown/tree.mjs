@@ -198,30 +198,38 @@ const fieldNames = new Set(['select', 'textarea', 'input', 'iframe', 'object'])
 // Whether there is something to see in a link.
 const isSeen = (node, hasFields) => (node.name === '#text' ? /[^\s\u00a0“”]/.test(node.text) : !isHidden(node) && (hasFields || !fieldNames.has(node.name)) && (!['a', 'em', 'strong', 'del', 'code', 'span', 'br', 'wbr'].includes(node.name) ? node.name === 'img' || !node.children.length || node.children.some(each => isSeen(each, hasFields)) : node.children.some(each => isSeen(each, hasFields))))
 
+const noCellNames = new Set('table ul ol li pre blockquote hr h1 h2 h3 h4 h5 h6'.split(' '))
+const hasPartOfNoCell = node => (node.children ?? []).some(child => noCellNames.has(child.name) || hasPartOfNoCell(child))
+
 // All words of a page without the spaces, and all addresses, in their order. The
 // quotation marks that stand for a q element do not count. A box is a word.
 // A link with blocks in it has its address once for each text between them, but not
-// for a pre: Markdown has no link over blocks, and none in code.
+// for a pre: Markdown has no link over blocks, and none in code. In a table
+// that Markdown can say it has it once, as a cell is one line.
 export const wordsOf = (page, hasFields = true) => {
   const words = []
   const addresses = []
   let link = null
+  let isInCell = false
   const see = () => { if (link?.isDue) { addresses.push(link.address); link.isDue = false } }
   const walk = node => {
     if (link && (node.name === '#text' ? isSeen(node, hasFields) : node.name === 'img')) see()
     if (node.name === '#text') words.push(node.text.replace(/[\s\u00a0“”]+/g, ''))
     else if (!isHidden(node) && (hasFields || !fieldNames.has(node.name))) {
       const outer = link
+      const wasInCell = isInCell
+      if (node.name === 'table') isInCell = !hasPartOfNoCell(node)
       if (node.name === 'a' && 'href' in node.attributes && hasBlocks(node)) link = { address: node.attributes.href.trim(), isDue: true }
       else if (node.name === 'a' && 'href' in node.attributes && node.children.some(each => isSeen(each, hasFields))) addresses.push(node.attributes.href.trim())
       if (node.name === 'input' && node.attributes.type === 'checkbox') words.push('checked' in node.attributes ? '☑' : '☐')
       if (node.name === 'img' && !node.attributes.src) words.push((node.attributes.alt ?? '').replace(/\s+/g, ''))
       if (node.name === 'img' && node.attributes.src) addresses.push(node.attributes.src.trim(), node.attributes.alt ?? '')
-      if (link && isBlock(node)) link.isDue = true
+      if (link && !isInCell && isBlock(node)) link.isDue = true
       if (node.name === 'pre') link = null
       node.children.forEach(walk)
       link = outer
-      if (link && isBlock(node)) link.isDue = true
+      isInCell = wasInCell
+      if (link && !isInCell && isBlock(node)) link.isDue = true
     }
   }
   walk(bodyOf(page))

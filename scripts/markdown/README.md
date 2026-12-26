@@ -45,7 +45,7 @@ The first plan for the default and for `keepNoHTML` was: all words come back in 
 
 - The quotation marks “ and ” do not count, because the writer puts them for a `q` element.
 - The address of a link counts only when there is something to see in the link. An `input`, a `select`, a `textarea`, an `iframe` or an `object` is not something to see with `keepNoHTML`.
-- A link with blocks in it counts once for each text between the blocks, and not for a `pre`. Markdown has no link over blocks, so the writer makes a link of each text.
+- A link with blocks in it counts once for each text between the blocks, and not for a `pre`. Markdown has no link over blocks, so the writer makes a link of each text. In a table that Markdown can say it counts once, as a cell is one line.
 - With `keepNoHTML`, the texts in a `select`, a `textarea` and an `object` do not count. The writer reports them as lost.
 - The text of an image without an address is a word, because the writer keeps only that text.
 - A check box is a word, but not with `keepNoHTML`. This rule is stricter than the plan: it finds a `[ ]` that the reader takes for a text.

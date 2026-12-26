@@ -91,7 +91,7 @@ const list = (depth, github) => {
 const table = () => {
   const columns = 1 + Math.floor(random() * 3)
   const aligned = Array.from({ length: columns }, () => (chance(0.4) ? attribute('align', pick(['left', 'center', 'right'])) : ''))
-  const row = name => `<tr>${aligned.map(align => `<${name}${align}>${chance(0.1) ? '' : inlines(1, false, true)}</${name}>`).join('')}</tr>`
+  const row = name => `<tr>${aligned.map(align => `<${name}${align}>${chance(0.1) ? '' : chance(0.02) ? inlineWithBlock() : inlines(1, false, true)}</${name}>`).join('')}</tr>`
   if (chance(0.1)) return `<table><tbody><tr><td colspan="2">${inlines(1, false, true)}</td></tr><tr><td>a</td><td>b</td></tr></tbody></table>`
   const rows = times(0, 3, () => row('td')).join('')
   return `<table><thead>${row('th')}</thead>${rows && `<tbody>${rows}</tbody>`}</table>`
