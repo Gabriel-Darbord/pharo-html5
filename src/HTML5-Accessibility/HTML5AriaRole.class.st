@@ -312,6 +312,13 @@ HTML5AriaRole >> isNameProhibited [
 ]
 
 { #category : 'testing' }
+HTML5AriaRole >> isOfCore [
+	"Am I a role of WAI-ARIA itself, and not one of its modules for books and for pictures?"
+
+	^ ((name beginsWith: 'doc-') or: [ name beginsWith: 'graphics-' ]) not
+]
+
+{ #category : 'testing' }
 HTML5AriaRole >> isPresentational [
 
 	^ name = 'none' or: [ name = 'presentation' ]
@@ -321,6 +328,13 @@ HTML5AriaRole >> isPresentational [
 HTML5AriaRole >> isWidget [
 
 	^ self isA: 'widget'
+]
+
+{ #category : 'testing' }
+HTML5AriaRole >> mayOwn: anotherRole [
+	"The specification says of a role what it must own, and of others where they must be. A table must own rows, and a caption must be in a table."
+
+	^ (self ownedRoles includes: anotherRole name) or: [ anotherRole contextRoles includes: name ]
 ]
 
 { #category : 'accessing' }

@@ -191,6 +191,22 @@ HTML5AriaAttribute >> type [
 ]
 
 { #category : 'accessing' }
+HTML5AriaAttribute >> valueText [
+	"Say what I can be, as a part of a sentence."
+
+	values ifNotEmpty: [
+			^ (type = #tokenlist
+				   ifTrue: [ 'some of ' ]
+				   ifFalse: [ '' ]) , (', ' join: values) ].
+	type = #integer ifTrue: [ ^ 'a whole number' ].
+	type = #number ifTrue: [ ^ 'a number' ].
+	type = #IDreference ifTrue: [ ^ 'the id of one element' ].
+	^ type = #IDreferencelist
+		  ifTrue: [ 'the ids of elements' ]
+		  ifFalse: [ 'a text' ]
+]
+
+{ #category : 'accessing' }
 HTML5AriaAttribute >> values [
 	"Answer the words that the specification lists, or an empty array."
 

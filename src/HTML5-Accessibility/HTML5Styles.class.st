@@ -24,7 +24,8 @@ Class {
 		'given',
 		'searches',
 		'roots',
-		'unread'
+		'unread',
+		'orientationRules'
 	],
 	#classInstVars : [
 		'browserRules'
@@ -111,6 +112,7 @@ HTML5Styles >> add: aDeclaration at: aKey rank: anArray to: aDictionary [
 { #category : 'private - rules' }
 HTML5Styles >> addRule: aRule strength: anInteger to: aDictionary [
 
+	aRule isOrientationRule ifTrue: [ orientationRules add: aRule ].
 	(aRule conditions allSatisfy: [ :each | screen holds: each ]) ifFalse: [ ^ self ].
 	(aDictionary at: aRule key ifAbsentPut: [ OrderedCollection new ]) add: anInteger -> aRule
 ]
@@ -203,6 +205,64 @@ HTML5Styles >> declarationOf: aProperty for: anElement [
 	^ (self winnersFor: anElement) at: aProperty ifPresent: [ :pair | pair value ] ifAbsent: [ nil ]
 ]
 
+{ #category : 'private' }
+HTML5Styles >> degrees: aNumber around: threeNumbers [
+	"Only a turn around the line to the eye keeps the element flat on the screen."
+
+	| depth |
+	threeNumbers size = 3 ifFalse: [ ^ nil ].
+	depth := threeNumbers third.
+	((threeNumbers first: 2) allSatisfy: [ :each | each = 0 ]) ifFalse: [ ^ 0 ].
+	^ aNumber ifNotNil: [ aNumber * depth sign ]
+]
+
+{ #category : 'accessing' }
+HTML5Styles >> degreesOf: anElement [
+	"Answer by how much the properties transform and rotate turn the element, clockwise. Answer nil when I cannot read them."
+
+	| degrees |
+	degrees := 0.
+	((self valueOf: 'transform' for: anElement) ifNil: [ '' ]) asLowercase splitOn: $) do: [ :each |
+			(each includes: $() ifTrue: [
+					(self degreesOfFunction: (each copyUpTo: $() trimBoth with: each , ')')
+						ifNil: [ ^ nil ]
+						ifNotNil: [ :turn | degrees := degrees + turn ] ] ].
+	^ (self degreesOfRotate: ((self valueOf: 'rotate' for: anElement) ifNil: [ 'none' ])) ifNotNil: [ :turn | degrees + turn ]
+]
+
+{ #category : 'private' }
+HTML5Styles >> degreesOfFunction: aName with: aString [
+	"The other functions of transform move the element, or change its size."
+
+	| numbers angle |
+	(#( 'rotate' 'rotatez' 'rotate3d' 'matrix' 'matrix3d' ) includes: aName) ifFalse: [ ^ 0 ].
+	numbers := self numbersIn: aString.
+	(aName beginsWith: 'matrix') ifTrue: [
+			^ numbers size < 6
+				  ifTrue: [ nil ]
+				  ifFalse: [ (numbers second arcTan: numbers first) radiansToDegrees ] ].
+	angle := (HTML5StyleLength on: (((aString copyAfter: $() copyUpTo: $)) splitOn: $,) last) ifNil: [ ^ nil ].
+	aName = 'rotate3d' ifFalse: [ ^ angle degrees ].
+	numbers size = 4 ifFalse: [ ^ nil ].
+	^ self degrees: angle degrees around: (numbers first: 3)
+]
+
+{ #category : 'private' }
+HTML5Styles >> degreesOfRotate: aString [
+	"It is one angle, and before it there can be the line to turn around, as a letter or as three numbers."
+
+	| words angle |
+	words := aString asLowercase substrings.
+	(words isEmpty or: [ words first = 'none' ]) ifTrue: [ ^ 0 ].
+	angle := ((HTML5StyleLength on: words last) ifNil: [ ^ nil ]) degrees.
+	words size = 1 ifTrue: [ ^ angle ].
+	words size = 2 ifTrue: [
+			^ words first = 'z'
+				  ifTrue: [ angle ]
+				  ifFalse: [ 0 ] ].
+	^ self degrees: angle around: (self numbersIn: ('({1})' format: { (' ' join: words allButLast) }))
+]
+
 { #category : 'accessing' }
 HTML5Styles >> displayOf: anElement [
 	"Answer the words of the property display."
@@ -290,6 +350,7 @@ HTML5Styles >> forget [
 	buckets := IdentityDictionary new.
 	searches := IdentityDictionary new.
 	unread := OrderedCollection new.
+	orientationRules := OrderedCollection new.
 	winners := IdentityDictionary new.
 	roots := IdentityDictionary new.
 	flat ifNotNil: [ flat forget ]
@@ -306,6 +367,14 @@ HTML5Styles >> hasNoBox: aNode [
 	parent ifNil: [ ^ false ].
 	(self isInClosedDetails: aNode) ifTrue: [ ^ true ].
 	^ (self valueOf: 'content-visibility' for: parent) = 'hidden'
+]
+
+{ #category : 'testing' }
+HTML5Styles >> hasOrientationRules [
+	"Does the page have styles that depend on how a person holds the screen?"
+
+	self readAll.
+	^ orientationRules isNotEmpty
 ]
 
 { #category : 'initialization' }
@@ -365,6 +434,13 @@ HTML5Styles >> isFarAway: anElement [
 	(self isPositioned: anElement) ifTrue: [ properties := properties , #( 'left' 'top' 'right' 'bottom' ) ].
 	^ properties anySatisfy: [ :each |
 		  (self pixelsOf: each for: anElement) in: [ :pixels | pixels isNotNil and: [ pixels <= -999 ] ] ]
+]
+
+{ #category : 'testing' }
+HTML5Styles >> isForOrientation: aDeclaration [
+	"Does the declaration count only on an upright screen, or only on one that lies?"
+
+	^ orientationRules anySatisfy: [ :each | each declarations identityIncludes: aDeclaration ]
 ]
 
 { #category : 'testing' }

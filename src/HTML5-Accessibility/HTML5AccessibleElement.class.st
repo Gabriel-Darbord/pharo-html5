@@ -24,6 +24,26 @@ Class {
 	#tag : 'Tree'
 }
 
+{ #category : 'private' }
+HTML5AccessibleElement >> addPlainTo: aCollection seen: aSet [
+
+	| before |
+	before := aCollection size.
+	self addReaderChildrenTo: aCollection seen: aSet.
+	(aCollection size = before and: [ self isPresentational not ]) ifTrue: [ aCollection add: self ]
+]
+
+{ #category : 'private' }
+HTML5AccessibleElement >> addReaderChildrenTo: aCollection seen: aSet [
+
+	self children do: [ :each |
+			((aSet includes: each) or: [ each isHidden ]) ifFalse: [
+					aSet add: each.
+					each isPlain
+						ifFalse: [ aCollection add: each ]
+						ifTrue: [ each addPlainTo: aCollection seen: aSet ] ] ]
+]
+
 { #category : 'accessing' }
 HTML5AccessibleElement >> ancestorDetect: aBlock [
 	"Answer the nearest element above me for which the block answers true, or nil. Two elements can own each other, so I stop when I come back."
@@ -120,6 +140,13 @@ HTML5AccessibleElement >> explicitRole [
 						  ifNone: [ nil ] ] ]
 ]
 
+{ #category : 'accessing - attributes' }
+HTML5AccessibleElement >> extraAttributes [
+	"Answer the attributes of WAI-ARIA that I may have although they do not belong to my role."
+
+	^ #(  )
+]
+
 { #category : 'names' }
 HTML5AccessibleElement >> fieldRole [
 	"Answer my role when I can be a control in a label, or nil."
@@ -165,11 +192,13 @@ HTML5AccessibleElement >> findRole [
 
 { #category : 'roles' }
 HTML5AccessibleElement >> hasPresentationConflict [
-	"An empty attribute, and aria-hidden, say nothing about the element."
+	"An element that a person can reach, or that has an attribute for all roles, keeps its role. WAI-ARIA makes no exception for an empty attribute. The attribute aria-hidden says nothing about what the element is."
 
-	^ self isFocusable or: [
-			  HTML5AriaAttribute attributes values anySatisfy: [ :each |
-				  each isGlobal and: [ each name ~= 'aria-hidden' and: [ (self attributeAt: each name) trimBoth isNotEmpty ] ] ] ]
+	self isFocusable ifTrue: [ ^ true ].
+	element attributes do: [ :each |
+			(each name ~= 'aria-hidden' and: [
+				 (HTML5AriaAttribute named: each name) ifNil: [ false ] ifNotNil: [ :found | found isGlobal ] ]) ifTrue: [ ^ true ] ].
+	^ false
 ]
 
 { #category : 'testing' }
@@ -230,6 +259,14 @@ HTML5AccessibleElement >> isDisabled [
 	^ false
 ]
 
+{ #category : 'testing' }
+HTML5AccessibleElement >> isField [
+	"Am I something that a person fills in or chooses?"
+
+	^ #( 'checkbox' 'combobox' 'listbox' 'menuitemcheckbox' 'menuitemradio' 'radio' 'searchbox' 'slider' 'spinbutton' 'switch' 'textbox' )
+		  includes: self role
+]
+
 { #category : 'focus' }
 HTML5AccessibleElement >> isFocusable [
 	"Can I get the focus? An element that nobody sees cannot."
@@ -248,6 +285,11 @@ HTML5AccessibleElement >> isHidden [
 ]
 
 { #category : 'testing' }
+HTML5AccessibleElement >> isImageButton [
+	^ false
+]
+
+{ #category : 'testing' }
 HTML5AccessibleElement >> isInFlatElement [
 	"Am I in an element whose children are only text to a screen reader, such as a button?"
 
@@ -259,6 +301,13 @@ HTML5AccessibleElement >> isIncluded [
 	"Does a screen reader get me as an element, and not only my content?"
 
 	^ self isHidden not and: [ self isPresentational not and: [ self isInFlatElement not ] ]
+]
+
+{ #category : 'testing' }
+HTML5AccessibleElement >> isMadeByScript [
+	"Does a script say what I am? The name of such an element has a hyphen. The attribute role is stronger."
+
+	^ element isHTML and: [ (element name includes: $-) and: [ self explicitRole isNil ] ]
 ]
 
 { #category : 'roles' }
@@ -287,6 +336,13 @@ HTML5AccessibleElement >> isPartOfPresentational [
 	^ false
 ]
 
+{ #category : 'testing' }
+HTML5AccessibleElement >> isPlain [
+	"Am I nothing more than a box for others? Then a screen reader gets my children in my place."
+
+	^ self isPresentational or: [ (self role isNil or: [ self role = 'generic' ]) and: [ self hasPresentationConflict not ] ]
+]
+
 { #category : 'roles' }
 HTML5AccessibleElement >> isPresentational [
 	"Am I without a meaning for a screen reader? The cells of a table without a meaning have none too."
@@ -301,6 +357,11 @@ HTML5AccessibleElement >> isReachable [
 	"Does the Tab key come to me?"
 
 	^ self isFocusable and: [ (self tabIndex ifNil: [ 0 ]) >= 0 ]
+]
+
+{ #category : 'testing' }
+HTML5AccessibleElement >> isSummary [
+	^ false
 ]
 
 { #category : 'names' }
@@ -364,11 +425,36 @@ HTML5AccessibleElement >> rangeText [
 	^ (self attributeAt: 'aria-valuetext') ifEmpty: [ (self attributeAt: 'aria-valuenow') ifEmpty: [ self hostRangeText ] ]
 ]
 
+{ #category : 'accessing - tree' }
+HTML5AccessibleElement >> readerChildren [
+	"Answer the elements that a screen reader gets as my children: those in a box without a meaning are among them. A box with nothing in it is there itself, unless the page says that it means nothing."
+
+	| found seen |
+	found := OrderedCollection new.
+	seen := IdentitySet with: self.
+	self addReaderChildrenTo: found seen: seen.
+	^ found asArray
+]
+
+{ #category : 'accessing - tree' }
+HTML5AccessibleElement >> readerParent [
+	"Answer the nearest element above me that means something, or nil."
+
+	^ self ancestorDetect: [ :each | each isPlain not ]
+]
+
 { #category : 'roles' }
 HTML5AccessibleElement >> role [
 	"Answer the role that a screen reader gets, or nil when I have none of WAI-ARIA. For presentation I answer none, which means the same."
 
 	^ memos at: #role ifAbsentPut: [ self findRole ]
+]
+
+{ #category : 'accessing - attributes' }
+HTML5AccessibleElement >> roleForAttributes [
+	"I have no role. Answer the one whose attributes I may have in spite of this, or nil."
+
+	^ nil
 ]
 
 { #category : 'roles' }
@@ -399,6 +485,13 @@ HTML5AccessibleElement >> tabIndex [
 	^ text first = $-
 		  ifTrue: [ digits negated ]
 		  ifFalse: [ digits ]
+]
+
+{ #category : 'accessing - tree' }
+HTML5AccessibleElement >> table [
+	"Answer the table element that I am a part of, or nil."
+
+	^ nil
 ]
 
 { #category : 'names' }

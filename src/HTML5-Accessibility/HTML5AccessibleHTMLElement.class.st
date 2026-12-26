@@ -124,6 +124,18 @@ HTML5AccessibleHTMLElement >> chosenTextIn: aSearch [
 		  ifFalse: [ super chosenTextIn: aSearch ]
 ]
 
+{ #category : 'accessing - attributes' }
+HTML5AccessibleHTMLElement >> extraAttributes [
+	"ARIA in HTML says it."
+
+	self isSummary ifTrue: [ ^ #( 'aria-disabled' 'aria-expanded' 'aria-haspopup' ) ].
+	self isInput ifFalse: [ ^ #(  ) ].
+	self inputType = 'color' ifTrue: [ ^ #( 'aria-disabled' ) ].
+	^ self inputType = 'file'
+		  ifTrue: [ #( 'aria-disabled' 'aria-invalid' 'aria-required' ) ]
+		  ifFalse: [ #(  ) ]
+]
+
 { #category : 'names' }
 HTML5AccessibleHTMLElement >> fieldRole [
 
@@ -313,9 +325,23 @@ HTML5AccessibleHTMLElement >> isEditingHost [
 ]
 
 { #category : 'testing' }
+HTML5AccessibleHTMLElement >> isField [
+	"For some fields of HTML there is no role."
+
+	^ super isField or: [
+		  self role isNil and: [
+			  self isInput and: [ #( 'color' 'date' 'datetime-local' 'file' 'month' 'password' 'time' 'week' ) includes: self inputType ] ] ]
+]
+
+{ #category : 'testing' }
 HTML5AccessibleHTMLElement >> isHTMLList [
 
 	^ #( 'ul' 'ol' 'menu' 'dir' ) includes: element name
+]
+
+{ #category : 'testing' }
+HTML5AccessibleHTMLElement >> isImageButton [
+	^ self isInput and: [ self inputType = 'image' ]
 ]
 
 { #category : 'private' }
@@ -344,10 +370,10 @@ HTML5AccessibleHTMLElement >> isLink [
 
 { #category : 'roles' }
 HTML5AccessibleHTMLElement >> isMarkedDecorative [
+	"The attribute alt must be empty. A space in it is an error of the author, and not a sign."
 
 	^ super isMarkedDecorative or: [
-			  self explicitRole isNil and: [
-				  (element isNamed: 'img') and: [ (element includesAttribute: 'alt') and: [ (self attributeAt: 'alt') trimBoth isEmpty ] ] ] ]
+		  self explicitRole isNil and: [ (element isNamed: 'img') and: [ (element attributeAt: 'alt' ifAbsent: [ nil ]) = '' ] ] ]
 ]
 
 { #category : 'focus' }
@@ -419,6 +445,14 @@ HTML5AccessibleHTMLElement >> lastTextIn: aSearch [
 	^ (element isNamed: 'img')
 		  ifTrue: [ self figureTextIn: aSearch ]
 		  ifFalse: [ '' ]
+]
+
+{ #category : 'accessing - attributes' }
+HTML5AccessibleHTMLElement >> roleForAttributes [
+
+	(#( 'audio' 'video' ) includes: element name) ifTrue: [ ^ 'application' ].
+	^ (self isInput and: [ #( 'date' 'datetime-local' 'month' 'password' 'time' 'week' ) includes: self inputType ]) ifTrue: [
+		  'textbox' ]
 ]
 
 { #category : 'roles' }
