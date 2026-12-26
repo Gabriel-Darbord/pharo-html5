@@ -29,6 +29,12 @@ page := HTML5Parser parse: '<ul><li>Tea<li class=new>Milk<li class=new>Salt</ul>
 (page querySelectorAll: 'ul > li.new:nth-child(odd)') collect: [ :each | each text ]. "#('Salt')"
 ```
 
+As Markdown:
+
+```smalltalk
+(HTML5Parser parse: '<p>Take <b>hot</b> water, not <a href="/cold">cold</a>.') markdown. "'Take **hot** water, not [cold](/cold).'"
+```
+
 The article of a page, without what is around it:
 
 ```smalltalk
@@ -40,8 +46,8 @@ article author. "'Ada Winter'"
 article text. "'It snowed today, and nobody knew why.'"
 ```
 
-Inspect a page to see its tree, its HTML, its parse errors and its article, and to
-try a selector.
+Inspect a page to see its tree, its HTML, its text, its parse errors and its article,
+and to try a selector.
 
 What broken tags give:
 
@@ -60,10 +66,10 @@ Metacello new
 	load
 ```
 
-This loads the parser, the selectors, the reader of articles and the inspector
-panes. The group `Core` is the parser alone, `Selectors` is the parser with the
-selectors, `Article` adds the reader of articles, and `Tests` adds the tests. In a
-baseline:
+This loads the parser, the selectors, the writers of text and Markdown, the reader of
+articles, and the inspector panes. The group `Core` is the parser alone, `Selectors`
+is the parser with the selectors, `Markdown` adds the writers of text and Markdown,
+`Article` adds the reader of articles, and `Tests` adds the tests. In a baseline:
 
 ```st
 spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-html5:main/src' ]
@@ -82,6 +88,9 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
 - Finds [the article of a page](docs/article.md), as the reader view of a browser
   does: its text, title, author, date, language and summary.
 - Writes a tree back as HTML, as `outerHTML` does.
+- Turns a page into [text or Markdown](docs/markdown.md): the text of a browser,
+  text for people, and CommonMark with the tables of GitHub. You can choose the
+  style and add rules for elements.
 - Keeps the parse errors, with their codes and places. No text signals an error.
 
 ## What it does not cover
@@ -89,6 +98,7 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
 - It runs no script and opens no connection. A page that scripts build in the
   browser is not in its source.
 - It has no XPath.
+- It writes Markdown, but does not read it.
 - It reads CSS selectors, but no style sheets.
   [CSSParser](https://github.com/pharo-contributions/CSSParser) reads those. Its
   own selectors match on its own nodes of HTML, not on the tree of this library.
@@ -112,6 +122,7 @@ those of a browser.
 
 - [Using the tree](docs/usage.md): parse, walk, search, change and write
 - [CSS selectors](docs/selectors.md): what you can write, and what is left out
+- [Text and Markdown](docs/markdown.md): what becomes of each element, the style, and your own rules
 - [The article of a page](docs/article.md): how it is found, the settings, and what is left out
 - [Parse errors](docs/errors.md): what they say, and their codes
 - [Encodings](docs/encodings.md): how the encoding is found, and which are decoded

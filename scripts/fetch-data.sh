@@ -8,6 +8,7 @@ set -eu
 
 WPT=8746bafe086e036b5e5be028ac200e4a595ef3d0
 HTML5LIB=c5495c539ca8a79c3c5107f5f14010bcff9a35d5
+TURNDOWN=207d76e2f837489d587e051f6e0cb6dba10f8302
 
 cd "$(dirname "$0")/.."
 
@@ -60,3 +61,8 @@ done
 for name in test-yahoo-jp.dat tests1.dat tests2.dat scripted/tests1.dat; do
 	get $html5lib/encoding/$name tests/html5lib-tests/encoding/$name
 done
+
+# The cases of Turndown, from HTML to Markdown.
+turndown=https://raw.githubusercontent.com/mixmark-io/turndown/$TURNDOWN
+get $turndown/LICENSE tests/turndown/LICENSE
+get $turndown/test/index.html tests/turndown/index.html
