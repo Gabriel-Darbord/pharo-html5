@@ -3,7 +3,8 @@ I load the packages of HTML5. None of them needs another project.
 
 - `Core`: the parser, the tree and the writer;
 - `Selectors`: Core, and the search with CSS selectors;
-- `Inspector`: Selectors, and the panes of the inspector for a tree;
+- `Article`: Selectors, and the reader that gets the article out of a page;
+- `Inspector`: Article, and the panes of the inspector for a tree;
 - `Accessibility`: Selectors, and the check of the accessibility of a page;
 - `Accessibility-Inspector`: Accessibility, Inspector, and the pane with the faults of a page;
 - `Generator`: the scripts that write some of the methods from the data of the standards;
@@ -35,7 +36,11 @@ BaselineOfHTML5 >> baseline: spec [
 						spec
 							requires: #( 'HTML5' );
 							postLoadDoIt: #resetSelectorTables ];
-				package: 'HTML5-Inspector' with: [ spec requires: #( 'HTML5-Selectors' ) ];
+				package: 'HTML5-Article' with: [
+					spec
+						requires: #( 'HTML5-Selectors' );
+						postLoadDoIt: #resetArticleTables ];
+				package: 'HTML5-Inspector' with: [ spec requires: #( 'HTML5-Selectors' 'HTML5-Article' ) ];
 				package: 'HTML5-Accessibility' with: [
 					spec
 						requires: #( 'HTML5-Selectors' );
@@ -46,17 +51,19 @@ BaselineOfHTML5 >> baseline: spec [
 				package: 'HTML5-Benchmarks' with: [ spec requires: #( 'HTML5' ) ];
 				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Inspector' 'HTML5-Generator' ) ];
 				package: 'HTML5-Selectors-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
+				package: 'HTML5-Article-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
 				package: 'HTML5-Accessibility-Tests'
 				with: [ spec requires: #( 'HTML5-Accessibility-Generator' 'HTML5-Accessibility-Inspector' 'HTML5-Tests' ) ].
 			spec
 				group: 'Core' with: #( 'HTML5' );
 				group: 'Selectors' with: #( 'Core' 'HTML5-Selectors' );
-				group: 'Inspector' with: #( 'Selectors' 'HTML5-Inspector' );
+				group: 'Article' with: #( 'Selectors' 'HTML5-Article' );
+				group: 'Inspector' with: #( 'Article' 'HTML5-Inspector' );
 				group: 'Accessibility' with: #( 'Selectors' 'HTML5-Accessibility' );
 				group: 'Accessibility-Inspector' with: #( 'Accessibility' 'Inspector' 'HTML5-Accessibility-Inspector' );
 				group: 'Generator' with: #( 'HTML5-Generator' 'HTML5-Accessibility-Generator' );
 				group: 'Benchmarks' with: #( 'HTML5-Benchmarks' );
-				group: 'Tests' with: #( 'HTML5-Tests' 'HTML5-Selectors-Tests' 'HTML5-Accessibility-Tests' );
+				group: 'Tests' with: #( 'HTML5-Tests' 'HTML5-Selectors-Tests' 'HTML5-Article-Tests' 'HTML5-Accessibility-Tests' );
 				group: 'default' with: #( 'Accessibility-Inspector' ) ]
 ]
 
@@ -66,6 +73,13 @@ BaselineOfHTML5 >> resetAccessibilityTables [
 
 	#( HTML5AriaRole HTML5AriaAttribute HTML5LanguageTag HTML5AccessibleHTMLElement HTML5Styles ) do: [ :each |
 		self class environment at: each ifPresent: [ :class | class reset ] ]
+]
+
+{ #category : 'actions' }
+BaselineOfHTML5 >> resetArticleTables [
+	"The same for the package HTML5-Article."
+
+	self class environment at: #HTML5ArticleKind ifPresent: [ :class | class reset ]
 ]
 
 { #category : 'actions' }
