@@ -220,7 +220,7 @@ HTML5StyleReader >> readAtRuleTo: anInteger [
 HTML5StyleReader >> readBlockAt: anInteger conditions: anArray layer: aLayer [
 	"In a rule the block has declarations, elsewhere it has rules."
 
-	| outerConditions outerLayer outerDeclarations close |
+	| outerConditions outerLayer close |
 	self addRules.
 	close := closers at: anInteger.
 	index := anInteger + 1.

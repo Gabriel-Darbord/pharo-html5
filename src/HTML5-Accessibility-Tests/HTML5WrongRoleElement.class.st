@@ -9,7 +9,7 @@ Class {
 	#tag : 'Faults'
 }
 
-{ #category : 'accessing - role' }
+{ #category : 'roles' }
 HTML5WrongRoleElement >> explicitRole [
 
 	| parent |

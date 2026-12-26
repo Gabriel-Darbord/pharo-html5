@@ -219,7 +219,8 @@ element.
 ## CSSParser
 
 [CSSParser](https://github.com/pharo-contributions/CSSParser) reads whole style
-sheets, with their rules, properties and values. This library reads selectors
-only. CSSParser has selectors too, which match on its own nodes of HTML. The
+sheets, with their rules, properties and values. This library reads selectors,
+and of a sheet only what the [check of accessibility](accessibility.md#style-sheets)
+needs. CSSParser has selectors too, which match on its own nodes of HTML. The
 selectors here search the tree of this library, and are checked with
 [the tests of the browsers](testing.md#selectors).

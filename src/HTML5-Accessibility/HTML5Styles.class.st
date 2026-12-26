@@ -449,8 +449,9 @@ HTML5Styles >> isInClosedDetails: aNode [
 
 	| parent |
 	parent := aNode parent.
-	((parent isNotNil and: [ parent isElement ]) and: [
-		 (parent isHTMLNamed: 'details') and: [ (parent includesAttribute: 'open') not ] ]) ifFalse: [ ^ false ].
+	(parent isNotNil and: [
+		 parent isElement and: [ (parent isHTMLNamed: 'details') and: [ (parent includesAttribute: 'open') not ] ] ]) ifFalse: [
+		^ false ].
 	^ (parent childElements detect: [ :each | each isHTMLNamed: 'summary' ] ifNone: [ nil ]) ~~ aNode
 ]
 

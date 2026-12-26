@@ -471,7 +471,7 @@ HTML5AccessibleHTMLElement >> selectRole [
 		  ifFalse: [ 'combobox' ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'accessing - tree' }
 HTML5AccessibleHTMLElement >> table [
 	"Answer the table that I am a part of, or nil."
 

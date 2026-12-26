@@ -9,7 +9,7 @@ Class {
 	#tag : 'Faults'
 }
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 HTML5AccessibilityFaultsTest >> defaultTimeLimit [
 
 	^ 2 minutes
@@ -27,12 +27,12 @@ HTML5AccessibilityFaultsTest >> differencesWith: aBlock [
 HTML5AccessibilityFaultsTest >> failuresOf: aTestClass with: aBlock [
 	"Answer the selectors of the tests that fail or have an error."
 
-	^ aTestClass testSelectors asArray select: [ :each |
+	^ aTestClass testSelectors asArray reject: [ :each |
 			  | result |
 			  result := (aTestClass selector: each)
 				            treeMaker: aBlock;
 				            run.
-			  result hasPassed not ]
+			  result hasPassed ]
 ]
 
 { #category : 'tests' }

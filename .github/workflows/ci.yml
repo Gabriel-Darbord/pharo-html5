@@ -114,13 +114,44 @@ jobs:
         working-directory: scripts/article
         run: node benchmark.mjs
 
+  # Asks axe-core for the faults, the roles and the names in the test cases of
+  # the W3C, and compares them with those of this library. Each difference needs
+  # an explanation. The job build runs the cases themselves.
+  accessibility:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    name: Accessibility compared with axe-core
+    env:
+      HTML5_AXE_ANSWERS: ${{ github.workspace }}/scripts/accessibility/cache/axe-cases.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Ask axe-core
+        working-directory: scripts/accessibility
+        run: |
+          npm ci --ignore-scripts
+          node axe.mjs "$HTML5_AXE_ANSWERS"
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: Pharo64-14
+      - run: smalltalkci -s Pharo64-14 .smalltalk.accessibility.ston
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   # The one check to require: it passes when every job above passed, or was
   # skipped because the change touches nothing it reads. A skipped matrix job
   # reports under its unexpanded name, so requiring the matrix's own names
   # would wait forever.
   gate:
     name: All jobs passed
-    needs: [changes, build, selectors, articles]
+    needs: [changes, build, selectors, articles, accessibility]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

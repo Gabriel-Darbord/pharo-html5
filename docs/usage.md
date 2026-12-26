@@ -244,4 +244,6 @@ contents of templates, and a double click opens a node. The pane *HTML* shows th
 text, and *Parse errors* the errors with their places. In the pane *Selector* you
 write a [CSS selector](selectors.md) and see what it finds. The pane *Article* shows
 which parts of a page are in [its article](article.md), and why. The panes are in the
-package `HTML5-Inspector`, which the group `Core` does not load.
+package `HTML5-Inspector`, which the group `Core` does not load. The pane
+*Accessibility* has the [accessibility faults](accessibility.md) of the page. It is in the
+package `HTML5-Accessibility-Inspector`.

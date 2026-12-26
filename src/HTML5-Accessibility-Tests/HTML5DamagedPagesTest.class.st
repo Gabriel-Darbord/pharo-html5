@@ -57,7 +57,7 @@ HTML5DamagedPagesTest >> damage: aString [
 	^ text
 ]
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 HTML5DamagedPagesTest >> defaultTimeLimit [
 
 	^ 5 minutes

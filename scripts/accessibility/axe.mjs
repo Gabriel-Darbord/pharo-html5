@@ -10,9 +10,9 @@
 // after their host), and for each one the role and the name that axe-core
 // finds. It also has the elements where a rule of axe-core found a fault, no
 // fault, or could not decide.
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 
@@ -106,6 +106,7 @@ if (isMainThread) {
   const rules = {}
   for (const each of axe.getRules()) for (const id of each.actIds ?? []) (rules[id] ??= []).push(each.ruleId)
   const found = results.filter(Boolean)
+  mkdirSync(dirname(target), { recursive: true })
   writeFileSync(target, JSON.stringify({ version: axe.version, rules, pages: found }))
   console.log(`${found.length} of ${tasks.length} pages`)
 } else {

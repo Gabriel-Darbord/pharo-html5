@@ -16,7 +16,7 @@ Class {
 	#tag : 'Rules'
 }
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 HTML5AccessibilityCasesTest >> defaultTimeLimit [
 
 	^ 2 minutes
