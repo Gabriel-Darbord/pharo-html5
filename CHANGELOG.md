@@ -17,3 +17,11 @@
   `closest:`, after Selectors 4. The package `HTML5-Selectors` has them, and the
   group `Core` does not load it.
 - An inspector pane with a field for a selector and the elements that it finds.
+- Text and Markdown in the new package `HTML5-Markdown`, which the group `Core`
+  does not load. `innerText` answers the text that a browser shows, and
+  `readableText` answers wrapped lines for people. `markdown` answers CommonMark
+  with the tables, the strikethrough and the task lists of GitHub.
+- `HTML5MarkdownWriter` and `HTML5TextWriter`, with a style, a base for relative
+  addresses, rules for the elements that a CSS selector matches, and a list of what
+  the text does not say.
+- Inspector panes with the text and the Markdown of a node.

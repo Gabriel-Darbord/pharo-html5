@@ -1,7 +1,7 @@
 # Tests
 
-Load the group `Tests` and run the packages `HTML5-Tests` and
-`HTML5-Selectors-Tests`:
+Load the group `Tests` and run the packages `HTML5-Tests`,
+`HTML5-Selectors-Tests` and `HTML5-Markdown-Tests`:
 
 ```smalltalk
 Metacello new
@@ -122,10 +122,73 @@ Pharo with the environment variable `HTML5_SELECTOR_PAIRS`, which names
 this file by its whole path, and run `HTML5SelectorPairsTest`. Without the
 variable, these tests are skipped.
 
+## Text and Markdown
+
+| Class | Cases | What is compared |
+| --- | --- | --- |
+| `HTML5InnerTextSuiteTest` | the tests about `innerText` of [web-platform-tests](https://github.com/web-platform-tests/wpt) at commit `7b578f63` | the text |
+| `HTML5TurndownSuiteTest` | the cases of [Turndown](https://github.com/mixmark-io/turndown) at commit `207d76e2`, with their options | the Markdown |
+| `HTML5MarkdownGrowthTest` | pages that are large, deep, empty or broken | the time on a small and on a large page, and the text |
+
+[`left-out.json`](../tests/wpt-innertext/left-out.json) names the tests about
+`innerText` that need a style sheet or a `style` attribute, each with the reason.
+The suite runs these too, and fails when one of them gives the right text, so that
+the list has no test too many.
+
+Turndown writes some pages in another way than this library.
+[`differences.json`](../tests/turndown/differences.json) has these cases with our
+text. For each one, the script `turndown.mjs` asks commonmark.js to make HTML of both
+texts, and the pages must be the same. Where they are not, the list has a reason, and
+says which page is right.
+
+### There and back
+
+The best question for Markdown is whether a program that reads it gets the same page.
+So [`scripts/markdown`](../scripts/markdown/README.md) sends pages there and back:
+
+1. `cases.mjs` takes the HTML of all examples of the CommonMark specification 0.31.2,
+   and makes 5,000 pages by chance. Their texts look like Markdown on purpose.
+2. This library writes each page as Markdown, in the three ways for
+   [what Markdown cannot say](markdown.md#what-markdown-cannot-say).
+3. `compare.mjs` reads the Markdown with
+   [commonmark.js](https://github.com/commonmark/commonmark.js) 0.31.2, and with
+   [micromark](https://github.com/micromark/micromark) 4.0.3 for the parts of GitHub.
+   It compares the tree with that of the first page.
+
+The rules for white space, and the faults of the readers that we know, are in
+[the README of the scripts](../scripts/markdown/README.md). Its eight rules with a number
+were written before the first comparison. The others came after it, and most of them make
+the comparison less strict. The README lists them with their reasons. In December 2026,
+we compared the pages of the numbers 1 to 5. All came back as they should. CI does it
+with the number 1.
+
+The script also reads the texts of three writers with a fault: one forgets a
+backslash, one ends a list too early, and one makes a fence too short. It fails when
+it does not find each of these faults.
+
+To repeat it, with Node 24 or later:
+
+```sh
+cd scripts/markdown
+npm ci --ignore-scripts
+node turndown.mjs
+node cases.mjs cache/cases.json 5000 1
+```
+
+CI uses [`.smalltalk.markdown.ston`](../.smalltalk.markdown.ston) for the next step.
+Start Pharo with the environment variable `HTML5_MARKDOWN_CASES`, which names this
+file by its whole path, and run `HTML5MarkdownCasesTest`. It writes `written.json`
+next to the file. Without the variable, this test is skipped. Then compare:
+
+```sh
+node compare.mjs cache/cases.json cache/written.json
+```
+
 ## The examples
 
 `HTML5ExamplesTest` runs the examples in the class comments, in the README and in
-these pages, and compares the results that they show.
+these pages, and compares the results that they show. `HTML5MarkdownExamplesTest`
+does it for the class comments of `HTML5-Markdown`.
 
 ## Random pages
 
@@ -133,6 +196,10 @@ these pages, and compares the results that they show.
 for which the parser moves nodes that are in the tree already, such as
 `selectedcontent` and `template for`. No page may signal an error, and each node
 must know its parent and its neighbours.
+
+`HTML5MarkdownRandomPagesTest` writes such pages as Markdown and as text for people.
+No page may signal an error. Each word, each image and each value of a field must be in
+the text or among the losses, if a browser can show it.
 
 ## Comparison with parse5
 

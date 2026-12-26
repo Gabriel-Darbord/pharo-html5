@@ -118,6 +118,43 @@ three.
 A quadratic search would take 100 times longer in each next column.
 `HTML5SelectorGrowthTest` checks this with 2,000 and 40,000 elements.
 
+## Text and Markdown
+
+The page is the HTML Standard again, on the same machine. Each time is the shortest
+of three, without the time to parse. The memory is all that one run asks for, also
+what is free again before its end.
+
+| Text | Time | Memory | Characters |
+| --- | ---: | ---: | ---: |
+| `innerText` | 635 ms | 378 MB | 4,468,745 |
+| `readableText` | 1418 ms | 981 MB | 5,901,614 |
+| `markdown` | 2520 ms | 1631 MB | 7,908,945 |
+
+These pages repeat one piece of HTML. The pieces `<div>` and `<table><tr><td>` have
+no end tag, so each one is inside the one before.
+
+| Page | Text | 1,000 times | 10,000 times | 100,000 times |
+| --- | --- | ---: | ---: | ---: |
+| `<p>a <b>b</b> <a href=c>d</a>` | `innerText` | 1 ms, 1 MB | 15 ms, 6 MB | 144 ms, 64 MB |
+| `<p>a <b>b</b> <a href=c>d</a>` | `readableText` | 6 ms, 10 MB | 83 ms, 98 MB | 824 ms, 980 MB |
+| `<p>a <b>b</b> <a href=c>d</a>` | `markdown` | 14 ms, 24 MB | 162 ms, 238 MB | 1719 ms, 2380 MB |
+| `<tr><td>a<td>b` | `innerText` | 1 ms, 0 MB | 15 ms, 4 MB | 133 ms, 39 MB |
+| `<tr><td>a<td>b` | `readableText` | 9 ms, 14 MB | 118 ms, 144 MB | 1239 ms, 1501 MB |
+| `<tr><td>a<td>b` | `markdown` | 14 ms, 15 MB | 108 ms, 154 MB | 1355 ms, 1543 MB |
+| `<ul><li>a</ul>` | `innerText` | 0 ms, 0 MB | 7 ms, 1 MB | 77 ms, 11 MB |
+| `<ul><li>a</ul>` | `readableText` | 3 ms, 7 MB | 41 ms, 69 MB | 555 ms, 688 MB |
+| `<ul><li>a</ul>` | `markdown` | 8 ms, 7 MB | 50 ms, 74 MB | 682 ms, 738 MB |
+| `<div>` | `innerText` | 0 ms, 0 MB | 2 ms, 1 MB | 28 ms, 7 MB |
+| `<div>` | `readableText` | 0 ms, 0 MB | 7 ms, 3 MB | 65 ms, 30 MB |
+| `<div>` | `markdown` | 0 ms, 0 MB | 7 ms, 3 MB | 69 ms, 30 MB |
+| `<table><tr><td>` | `innerText` | 2 ms, 1 MB | 13 ms, 5 MB | 159 ms, 52 MB |
+| `<table><tr><td>` | `readableText` | 3 ms, 2 MB | 40 ms, 17 MB | 591 ms, 178 MB |
+| `<table><tr><td>` | `markdown` | 4 ms, 4 MB | 44 ms, 38 MB | 558 ms, 387 MB |
+
+The time grows with the length of the page. `HTML5MarkdownGrowthTest` checks this,
+and also takes a table of 50,000 rows, elements 10,000 levels deep, and pages that
+are empty or broken.
+
 ## Where a page can still be slow
 
 In these cases the standard asks for a tree, or for a search, that grows faster
@@ -137,6 +174,11 @@ than the text. A browser has the same work.
 - **`template for` with the same name many times.** The parser looks for the first
   mark with this name in the order of the page. 10,000 marks and 10,000 templates
   take 4 seconds.
+
+- **Lists and quotes in each other, all with a text.** In Markdown, and in text for
+  people, each line has the signs of all lists and quotes around it. So with *n*
+  levels the text itself has *n* times *n* characters. 10,000 levels of
+  `<ul><li>x` give 100 MB of Markdown in about 2 seconds.
 
 If you parse what others send you, limit the length of the text first. For such a
 text, also limit the time, with `valueWithin:onTimeout:`.
@@ -160,3 +202,5 @@ HTML5SelectorBenchmark new
 	report.
 HTML5SelectorBenchmark new growthReport
 ```
+
+`HTML5MarkdownBenchmark` has the same two messages for the text and the Markdown.

@@ -1,0 +1,15 @@
+{
+  "name": "check-markdown",
+  "private": true,
+  "description": "Reads the Markdown that this library writes with other programs, and compares the pages",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "commonmark": "0.31.2",
+    "micromark": "4.0.3",
+    "micromark-extension-gfm-strikethrough": "2.1.0",
+    "micromark-extension-gfm-table": "2.1.2",
+    "micromark-extension-gfm-task-list-item": "2.1.0",
+    "parse5": "8.1.1"
+  }
+}

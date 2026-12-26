@@ -3,8 +3,8 @@ name: CI
 # Every push to main and every pull request runs this workflow, so its gate
 # always reports. changes.yml tells whether the tests read what the change
 # touches; when they do not, they are skipped. The tests include the official
-# tokenizer, tree construction and selector suites. The jobs no merge waits for run in
-# optional.yml.
+# tokenizer, tree construction and selector suites, and those for text and
+# Markdown. The jobs no merge waits for run in optional.yml.
 
 on:
   push:
@@ -70,13 +70,47 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # Writes pages as Markdown, and asks commonmark.js and micromark for the pages
+  # that they read in it. These must be the pages of before.
+  markdown:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    name: Markdown read by commonmark.js and micromark
+    env:
+      HTML5_MARKDOWN_CASES: ${{ github.workspace }}/scripts/markdown/cache/cases.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Compare the texts of Turndown and ours, and make 5,000 pages
+        working-directory: scripts/markdown
+        run: |
+          npm ci --ignore-scripts
+          node turndown.mjs
+          node cases.mjs "$HTML5_MARKDOWN_CASES" 5000 1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: Pharo64-14
+      - run: smalltalkci -s Pharo64-14 .smalltalk.markdown.ston
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Read the Markdown and compare the pages
+        working-directory: scripts/markdown
+        run: node compare.mjs "$HTML5_MARKDOWN_CASES" cache/written.json
+
   # The one check to require: it passes when every job above passed, or was
   # skipped because the change touches nothing it reads. A skipped matrix job
   # reports under its unexpanded name, so requiring the matrix's own names
   # would wait forever.
   gate:
     name: All jobs passed
-    needs: [changes, build, selectors]
+    needs: [changes, build, selectors, markdown]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

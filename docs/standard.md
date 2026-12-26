@@ -48,6 +48,18 @@ The [selectors](selectors.md) follow the drafts of December 2026, in the package
 | HTML Standard, 4.10.21 Constraints | `HTML5ConstraintValidation` |
 | HTML Standard, 4.10.5.3.6 The `pattern` attribute | `HTML5InputPattern` |
 
+The [text and the Markdown](markdown.md) are in the package `HTML5-Markdown`:
+
+| Standard | Class |
+| --- | --- |
+| HTML Standard, 3.2.7 The `innerText` and `outerText` properties | `HTML5InnerText` |
+| HTML Standard, 15.3 Non-replaced elements, the `display` of each element | `HTML5Display` |
+| [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/), 4 and 5, blocks | the subclasses of `HTML5Block`, and `HTML5MarkdownPrinter` |
+| CommonMark 0.31.2, 6, inlines | the subclasses of `HTML5InlineToken`, and `HTML5MarkdownSpeller` |
+| CommonMark 0.31.2, 2.4 Backslash escapes | `HTML5MarkdownDraft` |
+| [GitHub Flavored Markdown](https://github.github.com/gfm/), 4.10, 5.3 and 6.5 | `HTML5TableBlock`, `HTML5ItemBlock` and `HTML5InlineSpan` |
+| [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986#section-5), 5 Reference resolution | `HTML5BaseAddress` |
+
 `HTML5NamedReferences` and `HTML5Encoding` have data that the package
 `HTML5-Generator` makes from the files in [`data`](../data/README.md).
 
