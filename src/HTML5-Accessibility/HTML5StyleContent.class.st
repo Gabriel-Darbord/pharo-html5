@@ -18,7 +18,7 @@ I have the tokens, and for each one that opens a bracket the place of the token 
 - `#text` has the text of a string or of an attribute.
 - `#number` is a counter with ordinary numbers. Only a browser knows the number.
 - `#counter` is any other counter, and `#quote` a quotation mark. Only a browser knows the text.
-- `#unknown` is a value that only a browser knows, such as an `env()`. It can also be a wrong one.
+- `#unknown` is a value that I do not compute, such as an `env()` or an `attr()` with a type. It can also be a wrong one.
 - `#picture` adds no text, and `#slash` is the slash.
 - `#wrong` makes the whole value wrong.
 "
@@ -56,21 +56,18 @@ HTML5StyleContent >> argumentsAt: anInteger [
 
 { #category : 'private' }
 HTML5StyleContent >> attributeAt: anInteger for: anElement [
-	"At this place is an attr(). When the attribute is missing or has another type, the text after the comma counts. Without a comma, it is empty, and with a type it is wrong."
+	"At this place is an attr(). When the attribute is missing, the text after the comma counts, or else an empty text. Few browsers know an attr() with a type or a namespace, so I do not compute it."
 
-	| head name type found comma |
+	| head comma |
 	head := self headAt: anInteger.
-	name := self nameIn: head.
-	name size > 1 ifTrue: [ ^ { (#unknown -> nil) } ].
-	type := self typeIn: head.
-	found := anElement attributeAt: (anElement isHTML
-			          ifTrue: [ HTML5Characters lowercase: name first value ]
-			          ifFalse: [ name first value ]).
-	found ifNotNil: [ found := type ifNil: [ #text -> found ] ifNotNil: [ type read: found ] ].
-	found ifNotNil: [ ^ { found } ].
+	head size > 1 ifTrue: [ ^ { (#unknown -> nil) } ].
+	(anElement attributeAt: (anElement isHTML
+			  ifTrue: [ HTML5Characters lowercase: head first value ]
+			  ifFalse: [ head first value ])) ifNotNil: [ :found | ^ { (#text -> found) } ].
 	comma := self commaAfter: anInteger.
-	comma < (closers at: anInteger) ifTrue: [ ^ self partsFrom: comma + 1 to: (closers at: anInteger) - 1 for: anElement ].
-	^ { (type ifNil: [ #text -> '' ] ifNotNil: [ #wrong -> nil ]) }
+	^ comma < (closers at: anInteger)
+		  ifTrue: [ self partsFrom: comma + 1 to: (closers at: anInteger) - 1 for: anElement ]
+		  ifFalse: [ { (#text -> '') } ]
 ]
 
 { #category : 'private' }
@@ -80,13 +77,6 @@ HTML5StyleContent >> commaAfter: anInteger [
 	| close |
 	close := closers at: anInteger.
 	^ (self placesFrom: anInteger + 1 to: close - 1) detect: [ :each | (tokens at: each) isDelimiter: $, ] ifNone: [ close ]
-]
-
-{ #category : 'accessing' }
-HTML5StyleContent >> components [
-	"Answer the tokens of each part that is in no brackets, without the spaces between them. A function has all tokens up to its closing bracket."
-
-	^ (self placesFrom: 1 to: tokens size - 1) collect: [ :each | tokens copyFrom: each to: ((closers at: each) ifNil: [ each ]) ]
 ]
 
 { #category : 'private' }
@@ -175,13 +165,11 @@ HTML5StyleContent >> isRight [
 
 { #category : 'testing' }
 HTML5StyleContent >> isRightReference: anInteger [
+	"I do not look at the type after the name in an attr()."
 
-	| head name |
-	head := self headAt: anInteger.
-	name := self nameIn: head.
-	(name isNotEmpty and: [ name last isIdentifier ]) ifFalse: [ ^ false ].
-	(self functionAt: anInteger) = 'env' ifTrue: [ ^ name size = 1 ].
-	^ (self typeIn: head) ifNil: [ true ] ifNotNil: [ :type | type isRight ]
+	| name |
+	name := self nameIn: (self headAt: anInteger).
+	^ name isNotEmpty and: [ name last isIdentifier and: [ (self functionAt: anInteger) = 'attr' or: [ name size = 1 ] ] ]
 ]
 
 { #category : 'private' }
@@ -300,18 +288,6 @@ HTML5StyleContent >> tokens: someTokens closers: someIntegers [
 
 	tokens := someTokens.
 	closers := someIntegers
-]
-
-{ #category : 'private' }
-HTML5StyleContent >> typeIn: someTokens [
-	"Answer nil when there is only a name."
-
-	| rest |
-	rest := someTokens allButFirst: (self nameIn: someTokens) size.
-	rest ifEmpty: [ ^ nil ].
-	^ HTML5StyleAttributeType onTokens: (rest first type == #whitespace
-			   ifTrue: [ rest allButFirst ]
-			   ifFalse: [ rest ])
 ]
 
 { #category : 'private' }

@@ -48,10 +48,14 @@ HTML5VisibleLabelRule >> appliesTo: anAccessibleElement [
 
 { #category : 'private' }
 HTML5VisibleLabelRule >> canHold: aLabel in: aName [
-	"Is there a text in the name that the styles cannot compute, and that can have the words that are missing? A number can only have those with a digit."
+	"Is there a text in the name that the styles cannot compute, and that can have the words that are missing? A number can have only words with a digit. So the words between those must be in the name."
 
-	^ (aName includes: HTML5Styles signForText) or: [
-		  (aName includes: HTML5Styles signForNumber) and: [ aLabel anySatisfy: [ :each | each isDigit ] ] ]
+	| name |
+	(aName includes: HTML5Styles signForText) ifTrue: [ ^ true ].
+	(aName includes: HTML5Styles signForNumber) ifFalse: [ ^ false ].
+	name := self spokenWordsIn: (aName copyReplaceAll: (String with: HTML5Styles signForNumber) with: ' 0 ').
+	^ ((self spokenWordsIn: aLabel) splitOn: [ :word | word anySatisfy: [ :each | each isDigit ] ]) allSatisfy: [ :words |
+		  self words: words areIn: name ]
 ]
 
 { #category : 'checking' }

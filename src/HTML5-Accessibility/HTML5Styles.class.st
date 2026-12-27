@@ -106,16 +106,16 @@ HTML5Styles class >> reset [
 
 { #category : 'accessing' }
 HTML5Styles class >> signForNumber [
-	"In a reading that shows, it stands for a number that I cannot compute. Unicode keeps this sign free, and no page may have it."
+	"In a reading that shows, it stands for a number that I cannot compute. It comes after the last sign of Unicode, so no page has it."
 
-	^ Character value: 16rFFFF
+	^ Character value: 16r110000
 ]
 
 { #category : 'accessing' }
 HTML5Styles class >> signForText [
-	"In a reading that shows, it stands for a text that I cannot compute. Such a text can have every word."
+	"In a reading that shows, it stands for a text that I cannot compute. Such a text can have every word. It comes after the last sign of Unicode, so no page has it."
 
-	^ Character value: 16rFFFC
+	^ Character value: 16r110001
 ]
 
 { #category : 'private - cascade' }

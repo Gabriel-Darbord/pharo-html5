@@ -152,9 +152,9 @@ HTML5StylesTest >> testDamagedContents [
 
 	| random parts |
 	random := Random seed: 75477.
-	parts := #( '"var(--x)"' 'var(' 'var(--x)' 'var(--x,' 'attr(' 'attr(a' 'type(<number>#)' 'type(<string>+' 'counter(' 'counters(n,'
-	            'url(' 'url("var(")' 'env(' 'calc(1' ')' ',' '/' '"' '''' ' ' '|' '#' '{' '}' '(' ';' 'content:' '--x:' '&' '\' '5px'
-	            'none' 'revert' 'open-quote' 'linear-gradient(' ).
+	parts := #( '"var(--x)"' 'var(' 'var(--x)' 'var(--x,' 'attr(' 'attr(a' 'type(<number>#)' 'type(\<bad\>)' '\"' '\0' 'type(<string>+'
+	            'counter(' 'counters(n,' 'url(' 'url("var(")' 'env(' 'calc(1' ')' ',' '/' '"' '''' ' ' '|' '#' '{' '}' '(' ';' 'content:'
+	            '--x:' '&' '\' '5px' 'none' 'revert' 'open-quote' 'linear-gradient(' ).
 	3000 timesRepeat: [
 			| sheet page styles |
 			sheet := String streamContents: [ :stream |
@@ -344,36 +344,6 @@ HTML5StylesTest >> testLengths [
 	   false 'calc(1px + 1s)' false 'calc(2px * sin(30deg))' true 'max(1px, 2%)' true 'max(1px) 2px' false 'calc(1px' true 'rotate(1px)'
 	   false 'calc(1px) + (2px)' false ) pairsDo: [ :text :expected |
 		self assert: text -> (HTML5StyleLength isLength: text) equals: text -> expected ]
-]
-
-{ #category : 'tests' }
-HTML5StylesTest >> testListsInAttributes [
-	"A list needs its commas or its spaces in the right places. With a comma, the type is right, but the property content can have none."
-
-	| lists |
-	lists := #( '<number>#' ',' nil '<number>#' '1 2' nil '<number>#' '1,,2' nil '<number>#' '1,' nil '<number>#' ',1' nil '<number>#'
-	            '' nil '<number>#' '1' #wrong '<number>#' '1, 2' #wrong '<number>#' '1, a' nil '<number>#' 'calc(1), 2' #wrong '<number>#'
-	            'calc(1,2)' #unknown '<number>#' 'min(1, 2) 3' nil '<number>+' '1 2' #wrong '<number>+' '1, 2' nil '<number>+'
-	            'calc(1) calc(2)' #unknown '<number>' '1 2' nil '<number>' 'calc(1) 2' nil '<number>' 'calc(1' #unknown '<color>#'
-	            ',' nil '<color>#' 'red,' nil '<color>#' 'rgb(1, 2, 3), red' #unknown '<color>' 'red blue' nil '<color>' ',' nil '<transform-list>'
-	            'scale(1) scale(2)' #unknown '<string>#' '"a"' #text '<string>#' '"a", "b"' #wrong '<string>+' '"a" "b"' #text '<string> | <number>#'
-	            '1,' nil '<string> | <number>' '1' #wrong ).
-	lists groupsOf: 3 atATimeDo: [ :syntax :value :expected |
-			| found |
-			found := (HTML5StyleAttributeType on: ('type({1})' format: { syntax })) read: value.
-			self
-				assert: {
-						syntax.
-						value.
-						(found ifNotNil: [ found key ]) }
-				equals: {
-						syntax.
-						value.
-						expected } ].
-	self assert: ((HTML5StyleAttributeType on: 'type(<string>+)') read: '"a" "b"') value equals: 'ab'.
-	#( 'type(<number>#)' true 'type( <number> | auto )' true 'type(" <number> ")' true 'type(< number>)' false 'type(<number> #)'
-	   false 'type(<transform-list>#)' false 'type( )' false 'type(" ")' false 'type(<number>|)' false 'type(<url>)' false )
-		pairsDo: [ :text :expected | self assert: text -> (HTML5StyleAttributeType on: text) isRight equals: text -> expected ]
 ]
 
 { #category : 'tests - values' }
@@ -572,28 +542,11 @@ HTML5StylesTest >> testSignsOfVariablesInStrings [
 ]
 
 { #category : 'tests' }
-HTML5StylesTest >> testTypesOfAttributes [
-	"An attr() with a type takes only an attribute that has this type. A number is no text."
-
-	#( 'title' 'T' 'title, "x"' 'T' 'title raw-string' 'T' 'title type(<string>), "x"' 'x' 'data-text type(<string>)'
-	   'text' 'data-empty type(<number>), "x"' 'x' 'data-word type(<number>), "x"' 'x' 'data-word type(<number>)'
-	   nil 'data-number type(<number>), "x"' nil 'data-number number, "x"' nil 'data-number px, "x"' nil 'data-word px, "x"'
-	   'x' 'data-number type(*), "x"' nil 'data-text type(*), "x"' nil 'none type(<number>), "x"' 'x' 'none type(<number>), attr(title)'
-	   'T' 'none px' nil 'none' '' ) pairsDo: [ :arguments :expected |
-			| page |
-			page := HTML5Parser parse:
-				        ('<style>p::before\{content:attr({1})\}</style><p title=T data-text="&quot;text&quot;" data-empty="" data-word=bad data-number=42>'
-					         format: { arguments }).
-			self
-				assert: arguments -> ((HTML5Styles on: page) contentOf: (page firstElementNamed: 'p') pseudo: 'before')
-				equals: arguments -> expected ]
-]
-
-{ #category : 'tests' }
 HTML5StylesTest >> testUnknownText [
 	"Only the reading that shows has a sign for the text that I cannot compute."
 
-	#( 'counter(n)' 'open-quote' 'attr(title type(<color>))' 'env(a)' ) do: [ :content |
+	#( 'counter(n)' 'open-quote' 'attr(title type(<color>))' 'attr(title type(<string>), "x")' 'attr(title type(\<bad\>), "x")'
+	   'attr(title px)' 'attr(title raw-string)' 'attr(none type(<number>), "x")' 'attr(a|title)' 'env(a)' ) do: [ :content |
 			| page paragraph styles |
 			page := HTML5Parser parse: ('<style>p::before\{content:{1}\}</style><p title=red>' format: { content }).
 			paragraph := page firstElementNamed: 'p'.

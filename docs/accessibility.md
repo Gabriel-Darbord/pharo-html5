@@ -208,9 +208,9 @@ has the doubts, and the text of a report names them. These are the cases:
 - **Styles that are too long.** Variables in variables, or rules in rules, can make a
   text that no program can compute. The check stops at 100,000 signs for the text of
   variables, and at 10,000 for what the rules around add to a selector.
-- **A text that only a browser knows.** The property `content` can add the number of a
-  counter, the marks for a quotation, a value of `env()`, or an attribute with a type
-  such as `<color>`.
+- **A text that the check does not compute.** The property `content` can add the number
+  of a counter, the marks for a quotation, a value of `env()`, or an `attr()` with a
+  type.
 - **New words of ARIA.** A role or an attribute is only in the draft of WAI-ARIA 1.3.
   Some browsers know it already.
 - **Elements that a script defines**, such as `my-list`. The script can give them a
@@ -279,10 +279,24 @@ What it reads of the sheets:
   properties, with every value.
 - Variables (`var()`) only in `display`, `visibility`, `opacity` and `content`. A
   pseudo-element such as `::before` can have its own.
-- `attr()` only in `content`, with the types of
-  [CSS Values 5](https://www.w3.org/TR/css-values-5/#attr-notation). Some browsers do
-  not know these types yet. For a picture in `content`, such as `linear-gradient()`,
-  the check knows the name of the function and does not look at its arguments.
+- `attr()` only in `content`, with the name of an attribute and a text for when it is
+  missing. For a picture in `content`, such as `linear-gradient()`, the check knows the
+  name of the function and does not look at its arguments.
+
+### Limits of the styles
+
+Few pages have the styles of this list. For them the check mostly answers "cannot
+tell", but the answer can also be wrong:
+
+- An `attr()` with a type, such as `attr(data-n type(<number>))` or `attr(data-n px)`.
+  [CSS Values 5](https://www.w3.org/TR/css-values-5/#attr-notation) has them, and some
+  browsers do not know them yet. The check does not compute them, and does not see when
+  they are wrong.
+- A counter in the text of a label. The check does not count. It only knows that the
+  words with a digit can come from the counter, and not in which place.
+- A `:not()` in nested rules, when the selectors around it are too long.
+- Two or more rules with selectors that are too long, when they give one element
+  different values for the same property.
 
 [CSSParser](https://github.com/pharo-contributions/CSSParser) reads whole sheets. We
 tried it, and wrote a small reader instead. CSSParser drops what follows an `@layer`,

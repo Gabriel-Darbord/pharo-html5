@@ -133,17 +133,17 @@ HTML5AccessibilityCheckTest >> testAssertionNeedsTheSheets [
 
 { #category : 'tests' }
 HTML5AccessibilityCheckTest >> testContentThatStoppedTheCheck [
-	"A list with a comma alone, and a wrong attr() after a string with var(, give no text. The check goes on."
+	"I do not look at the type in an attr(), so a wrong one or an escaped sign in it cannot stop me. An attr() without a name gives no text."
 
-	self assertOutcomes:
-		#( '<style>button::before{content:attr(data-n type(<number>#), "Save")}</style><button data-n=","></button><button data-n="1 2"></button><button data-n="1,,2"></button><button data-n="1,"></button><button data-n="1, 2"></button>'
-		   #( #passed #passed #passed #passed #failed ) '<style>button::before{content:"var(--x)" attr()}</style><button></button>'
+	self assertOutcomes: #( '<style>button::before{content:attr(data-n type(\<bad\>), "Save")}</style><button data-n="42"></button>'
+		   #( #cannotTell ) '<style>button::before{content:attr(data-n type(<number>#), "Save")}</style><button data-n=","></button>'
+		   #( #cannotTell ) '<style>button::before{content:"var(--x)" attr()}</style><button></button>'
 		   #( #failed ) )
 ]
 
 { #category : 'tests' }
 HTML5AccessibilityCheckTest >> testDoubtForContents [
-	"Only a browser knows the number of a counter, the marks for a quotation and the values of env(). A value that is wrong gives no name."
+	"Only a browser knows the number of a counter, the marks for a quotation and the values of env(). I do not compute an attr() with a type. A value that is wrong gives no name."
 
 	self assertOutcomes:
 		#( '<style>button{counter-reset:section 9}button::before{content:counter(section)}</style><button></button>'
@@ -153,9 +153,9 @@ HTML5AccessibilityCheckTest >> testDoubtForContents [
 		   #( #failed ) '<style>button::before{content:counter(section) / ""}</style><button></button>'
 		   #( #failed ) '<style>button::before{content:counters(n) "Save"}</style><button></button>'
 		   #( #failed ) '<style>button::before{content:bogus-gradient(red,blue) / "Save"}</style><button></button>'
-		   #( #failed ) '<style>button::before{content:attr(data-score type(<number>), "Save")}</style><button data-score=""></button><button data-score=bad></button><button data-score=42></button>'
-		   #( #passed #passed #failed ) '<style>button::before{content:attr(data-score px)}</style><button data-score=42></button>'
-		   #( #failed ) )
+		   #( #failed ) '<style>button::before{content:attr(data-score type(<number>), "Save")}</style><button data-score=bad></button><button data-score=42></button><button></button>'
+		   #( #cannotTell #cannotTell #cannotTell ) '<style>button::before{--label:"Save";content:attr(data-n type(<string>))}</style><button data-n="var(--label)"></button>'
+		   #( #cannotTell ) )
 ]
 
 { #category : 'tests' }
@@ -212,8 +212,9 @@ HTML5AccessibilityCheckTest >> testDoubtOfTheReason [
 	"The words of the reason can differ with what I cannot compute. The fault is the same, unless the unknown text can have the words that a person sees."
 
 	#( 'counter(section)' 'Save' #failed 'counter(section, decimal)' 'Save' #failed 'counters(section, ".")' 'Save' #failed 'counter(section)'
-	   'Delete 9' #cannotTell 'counters(section, "Save")' 'Save' #cannotTell 'counter(section, names)' 'Save' #cannotTell 'open-quote'
-	   'Save' #cannotTell 'env(a)' 'Save' #cannotTell '"9"' 'Save' #failed 'counter(section)' 'Delete' #passed )
+	   'Delete 9' #cannotTell 'counter(section)' 'Save 9' #failed '"Now " counter(section)' 'Now Delete 9' #failed 'counters(section, ".") " x"'
+	   'Delete 1.9 x' #cannotTell 'counters(section, "Save")' 'Save' #cannotTell 'counter(section, names)' 'Save' #cannotTell
+	   'open-quote' 'Save' #cannotTell 'env(a)' 'Save' #cannotTell '"9"' 'Save' #failed 'counter(section)' 'Delete' #passed )
 		groupsOf: 3
 		atATimeDo: [ :content :label :expected |
 				| page results |
@@ -280,6 +281,17 @@ HTML5AccessibilityCheckTest >> testIgnoreUnreadSheets [
 	self assert: report faults size equals: 1.
 	self assertEmpty: report doubts.
 	self assert: report unreadSheets equals: #( 'a.css' )
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testItemsOutsideOfHTML [
+	"The parent of an item can be an element of SVG or MathML. That is no list, so the item keeps its role."
+
+	#( '<math><mi><li>One</math>' '<svg><foreignObject><li>One</svg>' '<svg><desc><li>One</svg>' ) do: [ :text |
+			| page |
+			page := HTML5Parser parse: text.
+			self assert: text -> ((HTML5AccessibilityTree on: page) at: (page firstElementNamed: 'li')) role equals: text -> 'listitem'.
+			self denyEmpty: page accessibilityReport results ]
 ]
 
 { #category : 'tests' }
@@ -396,6 +408,18 @@ HTML5AccessibilityCheckTest >> testSheetForTheTurnedScreen [
 	report := check check: page.
 	self assert: (report faults collect: [ :each | each rule ]) equals: { HTML5OrientationRule }.
 	self assertEmpty: report unreadSheets
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testSignsInTheName [
+	"No sign of a page is one of mine for a text that I cannot compute."
+
+	#( '&#xFFFC;' '&#xFFFD;' '&#xFFFF;' '&#xFFFE;' '&#xE000;' '&#x10FFFF;' '&#x110000;' '&#x110001;' ) do: [ :sign |
+			| results |
+			results := (HTML5AccessibilityCheck new
+				            rules: { HTML5VisibleLabelRule };
+				            check: (HTML5Parser parse: ('<button aria-label="Delete {1}">Save 9</button>' format: { sign }))) results.
+			self assert: sign -> (results collect: [ :each | each outcome ] as: Array) equals: sign -> #( #failed ) ]
 ]
 
 { #category : 'tests' }

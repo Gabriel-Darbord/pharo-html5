@@ -117,6 +117,9 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
 - It finds only some of the accessibility faults. The other 52 rules need a picture of
   the page, a script or a person, for example for the colours. A page without found
   faults is not proven to be accessible.
+- The check of accessibility does not compute every style. An `attr()` with a type, a
+  counter in the text of a label, and a `:not()` in nested rules can give the answer
+  "cannot tell", or a wrong one. See [its limits](docs/accessibility.md#limits-of-the-styles).
 - It reads CSS selectors. Of style sheets, the check of accessibility reads only what
   it needs. [CSSParser](https://github.com/pharo-contributions/CSSParser) reads
   whole sheets. Its own selectors match on its own nodes of HTML, not on the tree of

@@ -282,6 +282,13 @@ HTML5AccessibleElement >> isFocusable [
 ]
 
 { #category : 'testing' }
+HTML5AccessibleElement >> isHTMLList [
+	"The parent of an li element can also be one of SVG or MathML."
+
+	^ false
+]
+
+{ #category : 'testing' }
 HTML5AccessibleElement >> isHidden [
 	"Is there nothing of me for a screen reader?"
 
