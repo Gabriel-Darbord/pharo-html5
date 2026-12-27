@@ -32,7 +32,7 @@ HTML5StyleValue >> names [
 
 { #category : 'converting' }
 HTML5StyleValue >> textWith: aBlock [
-	"The block answers the text of the variable with this name, or nil. Answer nil when a variable has no text and no comma. Variables in variables can make a text longer and longer, so there is a limit."
+	"The block answers the text of the variable with this name, or nil. Answer nil when a variable has no text and no comma. Variables in variables can make a text longer and longer. So I add no more after 10000 characters: a text that long is a value, and wrong for each property whose words I know."
 
 	| found size |
 	found := OrderedCollection with: texts first.
@@ -41,11 +41,11 @@ HTML5StyleValue >> textWith: aBlock [
 			| text |
 			text := (aBlock value: each key) ifNil: [ each value ifNotNil: [ :other | other textWith: aBlock ] ].
 			text ifNil: [ ^ nil ].
-			size := size + text size.
-			size > 10000 ifTrue: [ ^ nil ].
-			found
-				add: text;
-				add: (texts at: index + 1) ].
+			size > 10000 ifFalse: [
+					found
+						add: (text first: (text size min: 10001));
+						add: (texts at: index + 1).
+					size := size + text size ] ].
 	^ ' ' join: (found reject: [ :each | each isEmpty ])
 ]
 

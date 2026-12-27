@@ -25,6 +25,13 @@ Class {
 }
 
 { #category : 'accessing' }
+HTML5StyleLength class >> calculations [
+	"Answer the functions whose result can be a length."
+
+	^ #( 'calc' 'min' 'max' 'clamp' 'round' 'mod' 'rem' 'hypot' 'abs' )
+]
+
+{ #category : 'accessing' }
 HTML5StyleLength class >> fontSizes [
 	"Answer the pixels for the words of font-size, with the usual 16 pixels for medium."
 
@@ -33,13 +40,35 @@ HTML5StyleLength class >> fontSizes [
 ]
 
 { #category : 'testing' }
+HTML5StyleLength class >> isCalculation: aString [
+	"Is it one function that computes a length? I look at the units, not at each step."
+
+	| tokens depth units |
+	tokens := (HTML5SelectorTokenizer on: aString trimBoth) tokens allButLast.
+	(tokens isNotEmpty and: [
+		 tokens first type == #function and: [ self calculations includes: (HTML5Characters lowercase: tokens first value) ] ])
+		ifFalse: [ ^ false ].
+	depth := 0.
+	tokens withIndexDo: [ :each :index |
+			each closingCharacter ifNotNil: [ depth := depth + 1 ].
+			(each isDelimiter: $)) ifTrue: [ depth := depth - 1 ].
+			(depth = 0 and: [ index < tokens size ]) ifTrue: [ ^ false ] ].
+	units := tokens select: [ :each | #( #dimension #percentage ) includes: each type ] thenCollect: [ :each |
+			         each type == #percentage
+				         ifTrue: [ '%' ]
+				         ifFalse: [ HTML5Characters lowercase: each value value ] ].
+	^ (units anySatisfy: [ :each | self units includes: each ]) and: [
+		  units allSatisfy: [ :each | (self units includes: each) or: [ #( 'deg' 'grad' 'rad' 'turn' ) includes: each ] ] ]
+]
+
+{ #category : 'testing' }
 HTML5StyleLength class >> isLength: aString [
-	"A calculation is a length too, even if I cannot read it."
+	"A calculation is a length too, even if I do not compute it."
 
 	| length |
-	(#( 'calc(' 'min(' 'max(' 'clamp(' ) anySatisfy: [ :each | aString beginsWith: each ]) ifTrue: [ ^ true ].
 	length := self on: aString.
-	^ length isNotNil and: [ length unit isNotEmpty or: [ length number = 0 ] ]
+	length ifNil: [ ^ self isCalculation: aString ].
+	^ (self units includes: length unit) or: [ length unit isEmpty and: [ length number = 0 ] ]
 ]
 
 { #category : 'testing' }
@@ -87,6 +116,15 @@ HTML5StyleLength class >> readNumber: aString [
 	^ isNegative
 		  ifTrue: [ number negated ]
 		  ifFalse: [ number ]
+]
+
+{ #category : 'accessing' }
+HTML5StyleLength class >> units [
+	"Answer those of a length, with the sign for a percentage."
+
+	^ #( '%' 'px' 'cm' 'mm' 'q' 'in' 'pt' 'pc' 'em' 'rem' 'ex' 'rex' 'ch' 'rch' 'cap' 'rcap' 'ic' 'ric' 'lh' 'rlh' 'vw' 'vh' 'vi'
+	     'vb' 'vmin' 'vmax' 'svw' 'svh' 'svi' 'svb' 'svmin' 'svmax' 'lvw' 'lvh' 'lvi' 'lvb' 'lvmin' 'lvmax' 'dvw' 'dvh' 'dvi' 'dvb'
+	     'dvmin' 'dvmax' 'cqw' 'cqh' 'cqi' 'cqb' 'cqmin' 'cqmax' )
 ]
 
 { #category : 'converting' }

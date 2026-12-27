@@ -48,6 +48,35 @@ HTML5StyleDeclaration class >> wordsForAll [
 	^ #( 'inherit' 'initial' 'unset' 'revert' 'revert-layer' )
 ]
 
+{ #category : 'accessing' }
+HTML5StyleDeclaration class >> wordsToGoBack [
+	"With these, a weaker declaration counts."
+
+	^ #( 'revert' 'revert-layer' )
+]
+
+{ #category : 'testing' }
+HTML5StyleDeclaration >> goesBack [
+	"Does a weaker declaration count in my place?"
+
+	^ self class wordsToGoBack includes: self keyword
+]
+
+{ #category : 'private' }
+HTML5StyleDeclaration >> isDisplay: someWords [
+	"Most words stand alone. Several words say how the box is in the page, what is in it, and whether it is an item of a list, each once and in every order: https://www.w3.org/TR/css-display-3/#the-display-properties"
+
+	| inner outer others |
+	someWords size = 1 ifTrue: [ ^ self class displayWords includes: someWords first ].
+	outer := someWords select: [ :each | #( 'block' 'inline' 'run-in' ) includes: each ].
+	inner := someWords select: [ :each | #( 'flow' 'flow-root' 'table' 'flex' 'grid' 'ruby' 'math' ) includes: each ].
+	others := someWords size - outer size - inner size.
+	(outer size > 1 or: [ inner size > 1 ]) ifTrue: [ ^ false ].
+	others = 0 ifTrue: [ ^ true ].
+	^ others = 1 and: [
+		  (someWords includes: 'list-item') and: [ inner allSatisfy: [ :each | #( 'flow' 'flow-root' ) includes: each ] ] ]
+]
+
 { #category : 'testing' }
 HTML5StyleDeclaration >> isImportant [
 
@@ -56,10 +85,10 @@ HTML5StyleDeclaration >> isImportant [
 
 { #category : 'testing' }
 HTML5StyleDeclaration >> isRight [
-	"Can I use it? I know a value with a variable only where it can hide an element."
+	"Can I use it? I know a value with a variable only where it can hide an element or add a text."
 
 	self isSupported ifFalse: [ ^ false ].
-	^ self isVariable or: [ self usesVariable not or: [ #( 'display' 'visibility' 'opacity' ) includes: property ] ]
+	^ self isVariable or: [ self usesVariable not or: [ #( 'display' 'visibility' 'opacity' 'content' ) includes: property ] ]
 ]
 
 { #category : 'testing' }
@@ -72,7 +101,7 @@ HTML5StyleDeclaration >> isSupported [
 	value isEmpty ifTrue: [ ^ false ].
 	word := self keyword.
 	(self class wordsForAll includes: word) ifTrue: [ ^ true ].
-	property = 'display' ifTrue: [ ^ word substrings allSatisfy: [ :each | self class displayWords includes: each ] ].
+	property = 'display' ifTrue: [ ^ self isDisplay: word substrings ].
 	property = 'visibility' ifTrue: [ ^ #( 'visible' 'hidden' 'collapse' ) includes: word ].
 	(property = 'letter-spacing' or: [ property = 'word-spacing' ]) ifTrue: [
 		^ word = 'normal' or: [ HTML5StyleLength isLength: word ] ].

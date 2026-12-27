@@ -387,9 +387,11 @@ HTML5StyleReader >> readConditionPart [
 
 { #category : 'reading - conditions' }
 HTML5StyleReader >> readConditionTo: anInteger [
-	"The word not stands before one part only."
+	"The word not stands before one part only. Another word before the first part is wrong."
 
-	self readWord = 'not' ifFalse: [ ^ self readJoinedPartsTo: anInteger ].
+	self skipSpaces.
+	(tokens at: index) isIdentifier ifFalse: [ ^ self readJoinedPartsTo: anInteger ].
+	self readWord = 'not' ifFalse: [ ^ false ].
 	^ self readConditionPart ifNil: [ false ] ifNotNil: [ :answer |
 			  self skipSpaces.
 			  index >= anInteger and: [ answer not ] ]

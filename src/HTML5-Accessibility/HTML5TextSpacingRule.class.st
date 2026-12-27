@@ -110,6 +110,6 @@ HTML5TextSpacingRule >> sourceFor: anElement [
 		         do: [ :each |
 				         each isElement ifTrue: [
 						         (self styles declarationOf: self property for: each) ifNotNil: [ :declaration |
-							         (#( 'inherit' 'unset' 'revert' 'revert-layer' ) includes: declaration keyword) ifFalse: [ each ] ] ] ].
+							         (#( 'inherit' 'unset' ) includes: declaration keyword) ifFalse: [ each ] ] ] ].
 	^ found == #none ifFalse: [ found ]
 ]

@@ -70,7 +70,9 @@ HTML5StylesTest >> testConditionsOfSupport [
 	   true '(display: grid) and (gap: 1px) or (color: red)' false '(display: grid) (gap: 1px)' false '(display: grid) and'
 	   false 'not (display: bogus) and (gap: 1px)' false 'not not (gap: 1px)' false 'selector(a > b)' true 'selector(a:nothing)'
 	   false 'not selector(a:nothing)' true 'font-tech(variations)' true 'nothing(a)' false 'not(display: bogus)'
-	   false 'display: grid' false '' false ) pairsDo: [ :condition :expected |
+	   false 'display: grid' false '' false 'bogus (display: grid)' false 'and (display: grid)' false 'or (gap: 1px) or (gap: 1px)'
+	   false '(bogus (display: grid))' false 'not (bogus (display: grid))' true '(display: grid) bogus (gap: 1px)'
+	   false '(display: grid flex)' false 'not (letter-spacing: 1s)' true '(word-spacing: 1em)' true ) pairsDo: [ :condition :expected |
 		self assert: condition -> (HTML5StyleReader new isSupported: condition) equals: condition -> expected ]
 ]
 
@@ -117,6 +119,33 @@ HTML5StylesTest >> testFontSize [
 			   16 '<div style="font-size:20px"><p style="font-size:unset" data-test>'
 			   20 )
 		with: [ :node | node styles fontSizeOf: node element ]
+]
+
+{ #category : 'tests - cascade' }
+HTML5StylesTest >> testGoBackToAnotherLayer [
+	"With revert-layer, the rules of the layer do not count, and with revert those of the page do not."
+
+	self
+		assertAll: #( '<style>@layer a{@layer b{p{display:none}} @layer c{p{display:revert-layer}}}</style><p data-test>'
+			   false '<style>@layer a{@layer b{p{display:none}} p{display:revert-layer}}</style><p data-test>'
+			   false '<style>@layer a{p{display:none}} @layer b{p{display:block} p{display:revert-layer}}</style><p data-test>'
+			   false '<style>@layer a{p{display:none}} @layer b{p{display:revert-layer}} @layer c{p{display:revert-layer}}</style><p data-test>'
+			   false '<style>@layer a{p{display:none}} p{display:block} p{display:revert-layer}</style><p data-test>'
+			   false '<style>@layer a{p{display:none}} @layer b{p{display:block}} @layer c{p{display:revert-layer}}</style><p data-test>'
+			   true '<style>@layer a{p{display:revert-layer}} </style><p hidden data-test>'
+			   false '<style>p{display:none}</style><p style="display:revert-layer" data-test>'
+			   false '<style>p{display:none}</style><p style="display:revert" data-test>'
+			   true '<style>p{display:block} p{display:revert}</style><p hidden data-test>'
+			   false '<style>@layer a{p{display:none}} @layer b{p{display:revert-layer!important}} p{display:block}</style><p data-test>'
+			   false '<style>p{display:none!important}</style><p style="display:revert-layer!important" data-test>'
+			   false '<style>p{display:block}</style><p style="display:none;display:revert-layer!important" data-test>'
+			   true '<style>p{display:none}</style><p style="display:var(--x, revert-layer)" data-test>'
+			   false '<style>@layer a{p{display:none}} @layer b{p{display:var(--x, revert-layer)}}</style><p data-test>'
+			   false '<style>@layer a{p{--x:none}} @layer b{p{--x:revert-layer}} p{display:var(--x)}</style><p data-test>'
+			   false '<style>@layer a{p{--x:none}} @layer b{p{--x:var(--y, revert-layer)}} p{display:var(--x)}</style><p data-test>'
+			   false '<svg><g display="none" style="display:revert-layer" data-test>'
+			   false '<svg><g display="none" style="display:revert" data-test>' true )
+		with: [ :node | node styles isRendered: node element ]
 ]
 
 { #category : 'tests - sheets' }
@@ -207,12 +236,48 @@ HTML5StylesTest >> testLayersOfImports [
 			self assert: sheet -> (styles isRendered: (page firstElementNamed: 'p')) equals: sheet -> expected ]
 ]
 
-{ #category : 'tests - values' }
+{ #category : 'tests' }
 HTML5StylesTest >> testLengths [
 
-	#( '1.5px' true '.5em' true '-3px' true '0' true '3' false 'px' false 'calc(1px + 2em)' true '1px 2px' false '' false ) pairsDo: [
-		:text
-		:expected | self assert: text -> (HTML5StyleLength isLength: text) equals: text -> expected ]
+	#( '1.5px' true '.5em' true '-3px' true '0' true '3' false 'px' false 'calc(1px + 2em)' true '1px 2px' false '' false '1s' false
+	   '0s' false '1bogus' false '2deg' false '10%' true '1REM' true '2dvh' true '3cqmin' true 'calc(1s)' false 'calc(2 * 3)'
+	   false 'calc(1px + 1s)' false 'calc(2px * sin(30deg))' true 'max(1px, 2%)' true 'max(1px) 2px' false 'calc(1px' true 'rotate(1px)'
+	   false 'calc(1px) + (2px)' false ) pairsDo: [ :text :expected |
+		self assert: text -> (HTML5StyleLength isLength: text) equals: text -> expected ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testLongChainsOfVariables [
+	"A long way from one variable to the next is no circle, and a circle can be long."
+
+	#( 3 1100 6000 ) do: [ :size |
+			#( 'none' false 'var(--v2)' true ) pairsDo: [ :last :expected |
+					| page |
+					page := HTML5Parser parse: (String streamContents: [ :stream |
+								         stream nextPutAll: '<p style="display:var(--v1, block);'.
+								         1 to: size - 1 do: [ :each |
+										         stream nextPutAll: ('--v{1}:var(--v{2});' format: {
+													          each.
+													          (each + 1) }) ].
+								         stream nextPutAll: ('--v{1}:{2}">' format: {
+											          size.
+											          last }) ]).
+					self assert: size -> ((HTML5Styles on: page) isRendered: (page firstElementNamed: 'p')) equals: size -> expected ] ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testLongValues [
+	"Variables in variables can make a very long text. It is wrong for display, but it is a value, so the text after the comma does not count."
+
+	| page |
+	page := HTML5Parser parse: (String streamContents: [ :stream |
+				         stream nextPutAll: '<p style="display:var(--v1, none);'.
+				         1 to: 60 do: [ :each |
+						         stream nextPutAll: ('--v{1}:var(--v{2}) var(--v{2});' format: {
+									          each.
+									          (each + 1) }) ].
+				         stream nextPutAll: '--v61:block">' ]).
+	self assert: ((HTML5Styles on: page) isRendered: (page firstElementNamed: 'p'))
 ]
 
 { #category : 'tests' }
@@ -336,6 +401,27 @@ HTML5StylesTest >> testVariablesOfParents [
 ]
 
 { #category : 'tests - values' }
+HTML5StylesTest >> testVariablesOfPseudoElements [
+	"A pseudo-element has variables of its own, and those of its element where it declares none."
+
+	#( '<style>p::before{--s:none;display:var(--s);content:"x"}</style><p>'
+	   nil '<style>p{--s:none} p::before{--s:block;display:var(--s);content:"x"}</style><p>'
+	   'x' '<style>p{--s:none} p::before{display:var(--s);content:"x"}</style><p>'
+	   nil '<style>p{--s:none} p::after{--s:block} p::before{display:var(--s);content:"x"}</style><p>'
+	   nil '<style>p{--s:none} p::before{--s:inherit;display:var(--s);content:"x"}</style><p>'
+	   nil '<style>p{--s:none} p::before{--s:initial;display:var(--s);content:"x"}</style><p>'
+	   'x' '<style>p{--a:none;--s:var(--a)} p::before{--a:block;display:var(--s);content:"x"}</style><p>'
+	   nil '<style>p{--s:none} p::before{--s:var(--s);display:var(--s, block);content:"x"}</style><p>'
+	   'x' '<style>p::before{--t:"x";content:var(--t)}</style><p>' 'x' '<style>p::before{content:"x";content:var(--t)}</style><p>'
+	   nil '<style>p::before{content:var(--t, "X" / "Y")}</style><p>' 'Y' ) pairsDo: [ :html :expected |
+			| page |
+			page := HTML5Parser parse: html.
+			self
+				assert: html -> ((HTML5Styles on: page) contentOf: (page firstElementNamed: 'p') pseudo: 'before')
+				equals: html -> expected ]
+]
+
+{ #category : 'tests - values' }
 HTML5StylesTest >> testVariablesWithoutValue [
 	"The text after the comma counts for a variable without a value, also when the value needs another one that is missing. An empty value is a value."
 
@@ -358,6 +444,17 @@ HTML5StylesTest >> testVisible [
 			   false '<p style="clip-path:inset(50%)" data-test>' false '<p style="width:1px;overflow:hidden" data-test>'
 			   false '<p style="width:1px" data-test>' true )
 		with: [ :node | node styles isVisible: node element ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testWordsOfDisplay [
+	"Two words go together when one says how the box is in the page, and the other what is in the box."
+
+	#( 'block' true 'block flow' true 'flow-root block' true 'inline list-item flow' true 'list-item' true 'inline-block'
+	   true 'table-cell' true '-webkit-box' true 'inherit' true 'grid flex' false 'block inline' false 'block block' false 'none block'
+	   false 'inline-block flow' false 'list-item grid' false 'table-cell block' false 'block inherit' false 'block bogus'
+	   false 'block flow flow-root' false ) pairsDo: [ :text :expected |
+		self assert: text -> (HTML5StyleReader new isSupported: ('(display: {1})' format: { text })) equals: text -> expected ]
 ]
 
 { #category : 'tests - values' }

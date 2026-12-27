@@ -261,12 +261,13 @@ What it reads of the sheets:
   and lines, and the text of `::before` and `::after`. It has no layout, so it does
   not know the place, the size or the colour of an element.
 - `@media`, for a screen of 1280 by 720 pixels, and `@layer`, also with layers in a
-  layer.
+  layer. The words `revert` and `revert-layer` go back to a weaker rule.
 - `@supports`, and `supports()` of an `@import`. The check knows the words of
-  `display`, `visibility`, `letter-spacing` and `word-spacing`, so
-  `(display: bogus)` is false. It takes it that a browser supports the other
-  properties, with every value.
-- Variables (`var()`) only in `display`, `visibility` and `opacity`.
+  `display`, `visibility`, `letter-spacing` and `word-spacing`, and the units of a
+  length, so `(display: bogus)` and `(letter-spacing: 1s)` are false. It takes it that
+  a browser supports the other properties, with every value.
+- Variables (`var()`) only in `display`, `visibility`, `opacity` and `content`. A
+  pseudo-element such as `::before` can have its own.
 
 [CSSParser](https://github.com/pharo-contributions/CSSParser) reads whole sheets. We
 tried it, and wrote a small reader instead. CSSParser drops what follows an `@layer`,
