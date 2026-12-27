@@ -95,36 +95,44 @@ HTML5AccessibleNameTest >> testHidden [
 
 { #category : 'tests' }
 HTML5AccessibleNameTest >> testLabelledBy [
-	"The texts are in the order of the ids, not of the page. The element can name itself. A reference in a reference does not count."
+	"The texts are in the order of the ids, not of the page. The element can name itself. A reference in a reference does not count. An element in two references counts once."
 
 	self
 		assertAll: #( '<b id=a>A</b><b id=b>B</b><button data-test aria-labelledby="b a"></button>'
 			   'B A' '<button id=x data-test aria-label=Delete aria-labelledby="x f"></button><a id=f href=x>File</a>'
 			   'Delete File' '<button data-test aria-labelledby=a>C</button><b id=a aria-labelledby=b>A</b><b id=b>B</b>'
 			   'A' '<button data-test aria-labelledby=nothing>C</button>' 'C' '<button data-test aria-labelledby=a>C</button><b id=a></b>'
-			   'C' )
+			   'C' '<p id=a>One <b id=b>Two</b></p><button data-test aria-labelledby="a b"></button>'
+			   'One Two' '<p id=a>One <b id=b>Two</b></p><button data-test aria-labelledby="b a"></button>'
+			   'Two One' '<b id=a>A</b><button data-test aria-labelledby="a a"></button>'
+			   'A' )
 		with: [ :node | node name ]
 ]
 
 { #category : 'tests' }
 HTML5AccessibleNameTest >> testLabels [
+	"A label with only white space says nothing."
 
 	self
 		assertAll: #( '<label for=i>One</label><label>Two <input id=i data-test></label>'
 			   'One Two' '<label for=i>One</label><p id=i data-test>x</p>' '' '<label for=x>One <input data-test></label>'
-			   '' '<label>One <input> <input data-test></label>' '' '<label>One <button data-test>Two</button></label>'
-			   'One Two' )
+			   '' '<label>One <input> <input data-test></label>' '' '<label for=i> </label><input id=i data-test type=submit value=Go>'
+			   'Go' '<label for=i>&nbsp;</label><button id=i data-test>Go</button>'
+			   'Go' '<label for=i> </label><input id=i data-test placeholder="&nbsp;" aria-placeholder=Go>'
+			   'Go' )
 		with: [ :node | node name ]
 ]
 
 { #category : 'tests' }
 HTML5AccessibleNameTest >> testNamedByWhatIsAround [
-	"The element is in the text that names it. Its own text counts once, and the value of a field does not."
+	"The element is in the text that names it. After aria-labelledby its own text counts once. In a label it does not count, and the value of a field never does."
 
 	self
 		assertAll: #( '<p id=t><span data-test role=checkbox aria-labelledby=t>I agree to</span> the terms</p>'
 			   'I agree to the terms' '<label>Pay <button data-test>now</button></label>'
-			   'Pay now' '<label>Pay <input data-test value=now></label>' 'Pay' )
+			   'Pay' '<label>Delete <button data-test>Save</button> <b>all</b></label>'
+			   'Delete all' '<label><button data-test>Save</button></label>' 'Save' '<label>Pay <input data-test value=now></label>'
+			   'Pay' )
 		with: [ :node | node name ]
 ]
 

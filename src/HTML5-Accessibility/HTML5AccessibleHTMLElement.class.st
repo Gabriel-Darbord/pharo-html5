@@ -244,11 +244,12 @@ HTML5AccessibleHTMLElement >> hostRangeText [
 
 { #category : 'names' }
 HTML5AccessibleHTMLElement >> hostTextIn: aSearch [
+	"A label with only white space says nothing, so what is on the button counts."
 
 	| name text |
 	name := element name.
 	text := aSearch textOfLabels: (tree labelsOf: element).
-	text isEmpty ifFalse: [ ^ text ].
+	(aSearch isBlank: text) ifFalse: [ ^ text ].
 	name = 'input' ifTrue: [ ^ self inputText ].
 	(name = 'img' or: [ name = 'area' ]) ifTrue: [ ^ self attributeAt: 'alt' ].
 	(name = 'option' or: [ name = 'optgroup' ]) ifTrue: [ ^ self attributeAt: 'label' ].
@@ -439,11 +440,11 @@ HTML5AccessibleHTMLElement >> lastTextIn: aSearch [
 	| text |
 	(self isPicture and: [ element includesAttribute: 'alt' ]) ifTrue: [ ^ '' ].
 	text := super lastTextIn: aSearch.
-	text trimBoth isEmpty ifFalse: [ ^ text ].
+	(aSearch isBlank: text) ifFalse: [ ^ text ].
 	self isTextField ifTrue: [
 			aSearch source: #placeholder.
 			text := self attributeAt: 'placeholder'.
-			^ text trimBoth isEmpty
+			^ (aSearch isBlank: text)
 				  ifTrue: [ self attributeAt: 'aria-placeholder' ]
 				  ifFalse: [ text ] ].
 	(self isInput and: [ self inputType = 'image' ]) ifTrue: [

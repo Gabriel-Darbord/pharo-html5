@@ -93,7 +93,7 @@ HTML5AriaTest >> testValues [
 	#( #( 'aria-hidden' 'true' true ) #( 'aria-hidden' 'yes' false ) #( 'aria-checked' 'mixed' true )
 	   #( 'aria-pressed' 'undefined' true ) #( 'aria-current' 'page' true ) #( 'aria-level' '2' true ) #( 'aria-level' '2.5' false )
 	   #( 'aria-valuenow' '-2.5' true ) #( 'aria-valuenow' '1.2.3' false ) #( 'aria-valuenow' '' false )
-	   #( 'aria-relevant' 'additions text' true ) #( 'aria-relevant' 'additions x' false ) #( 'aria-label' '' true )
-	   #( 'aria-activedescendant' 'a b' false ) #( 'aria-controls' 'a b' true ) ) do: [ :each |
+	   #( 'aria-relevant' 'additions text' true ) #( 'aria-relevant' 'additions x' false ) #( 'aria-relevant' 'additions+text'
+	      false ) #( 'aria-label' '' true ) #( 'aria-activedescendant' 'a b' false ) #( 'aria-controls' 'a b' true ) ) do: [ :each |
 		self assert: each -> ((HTML5AriaAttribute named: each first) allows: each second) equals: each -> each third ]
 ]

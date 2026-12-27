@@ -168,8 +168,9 @@ HTML5AccessibleName >> initialize [
 	isInReference := showsHidden := false
 ]
 
-{ #category : 'private' }
+{ #category : 'testing' }
 HTML5AccessibleName >> isBlank: aString [
+	"A text of only white space names nothing."
 
 	^ aString allSatisfy: [ :each | self class spaces includes: each ]
 ]
@@ -209,10 +210,11 @@ HTML5AccessibleName >> source: aSymbol [
 
 { #category : 'private' }
 HTML5AccessibleName >> takeFirstOf: someSources [
-	"Take the first source that gives a text."
+	"Take the first source that gives a text. Each source is a new try, so no element counts as read before it."
 
 	someSources do: [ :each |
 			source := each.
+			consulted := IdentitySet new.
 			text := self flat: (self rootTextFrom: each).
 			text isEmpty ifFalse: [ ^ self ] ].
 	source := nil
@@ -257,7 +259,6 @@ HTML5AccessibleName >> textOfNamed: anElement [
 	| didShowHidden |
 	didShowHidden := showsHidden.
 	showsHidden := showsHidden or: [ self tree isHidden: anElement ].
-	consulted remove: anElement ifAbsent: [ ].
 	^ [ self textOf: anElement ] ensure: [ showsHidden := didShowHidden ]
 ]
 
@@ -279,12 +280,13 @@ HTML5AccessibleName >> tree [
 
 { #category : 'private' }
 HTML5AccessibleName >> writeChild: anElement on: aStream [
-	"The root can be in what names it. Then only its content counts, once: the value of a field is no part of its own name."
+	"The root can be in what names it. In a label around it, it is no part of its own name. In what aria-labelledby names, only its content counts, once: the value of a field is no part of its own name either."
 
 	| isInline |
 	anElement == root element ifTrue: [
 			aStream space.
-			(root takesNameFromContent and: [ (consulted includes: anElement) not ]) ifTrue: [ aStream nextPutAll: (self contentOf: root) ].
+			(isInReference and: [ root takesNameFromContent and: [ (consulted includes: anElement) not ] ]) ifTrue: [
+				aStream nextPutAll: (self contentOf: root) ].
 			^ aStream space ].
 	isInline := (self tree styles isInline: anElement) and: [ (anElement isHTMLNamed: 'br') not ].
 	isInline ifFalse: [ aStream space ].

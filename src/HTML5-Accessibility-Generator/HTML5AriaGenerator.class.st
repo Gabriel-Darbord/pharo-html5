@@ -85,16 +85,17 @@ HTML5AriaGenerator >> languagesSource [
 
 { #category : 'private' }
 HTML5AriaGenerator >> lineOfAttribute: aSection [
-	"The default has a word behind it. A plus is between words that are one value together."
+	"The default has a word behind it. Two words with a plus between them are no word of their own: aria-relevant says so what two words mean together."
 
 	| words type |
 	type := (self cell: 'state-value' in: aSection) ifNil: [ self cell: 'property-value' in: aSection ].
-	words := (aSection elementsWithClass: 'value-name') collect: [ :each |
-		         '+' join: ((each text copyWithout: $:) substrings copyWithout: '(default)') ].
+	words := (aSection elementsWithClass: 'value-name')
+		         collect: [ :each | (each text copyWithout: $:) substrings copyWithout: '(default)' ]
+		         thenSelect: [ :each | each size = 1 ].
 	^ '|' join: {
 			  aSection id.
 			  (type text copyWithout: Character space) trimBoth.
-			  (' ' join: words) }
+			  (' ' join: (words collect: [ :each | each first ])) }
 ]
 
 { #category : 'private' }

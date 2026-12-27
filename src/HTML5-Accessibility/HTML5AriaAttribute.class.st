@@ -72,7 +72,7 @@ aria-placeholder|string|
 aria-posinset|integer|
 aria-pressed|tristate|false mixed true undefined
 aria-readonly|true/false|false true
-aria-relevant|tokenlist|additions additions+text all removals text
+aria-relevant|tokenlist|additions all removals text
 aria-required|true/false|false true
 aria-roledescription|string|
 aria-rowcount|integer|

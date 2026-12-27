@@ -90,12 +90,38 @@ HTML5ZoomRule >> numberIn: aString [
 ]
 
 { #category : 'private' }
-HTML5ZoomRule >> settingsOf: anAccessibleElement [
-	"The text is a list such as width=device-width, user-scalable=no. The last value of a name counts."
+HTML5ZoomRule >> readSettingOn: aStream do: aBlock [
+	"What is between the name and the equals sign has no meaning. A name without a value is no setting."
 
-	| settings |
+	| name |
+	self skip: ',;=' , HTML5Characters whitespace asString on: aStream.
+	name := self readWordOn: aStream.
+	[ aStream atEnd or: [ ',;=' includes: aStream peek ] ] whileFalse: [ aStream next ].
+	self skip: '=' , HTML5Characters whitespace asString on: aStream.
+	(aStream atEnd or: [ ',;' includes: aStream peek ]) ifFalse: [ aBlock value: name value: (self readWordOn: aStream) ]
+]
+
+{ #category : 'private' }
+HTML5ZoomRule >> readWordOn: aStream [
+
+	^ String streamContents: [ :word |
+			  [ aStream atEnd or: [ (',;=' includes: aStream peek) or: [ HTML5Characters whitespace includes: aStream peek ] ] ]
+				  whileFalse: [ word nextPut: aStream next ] ]
+]
+
+{ #category : 'private' }
+HTML5ZoomRule >> settingsOf: anAccessibleElement [
+	"The text is a list such as width=device-width, user-scalable=no. I read it as https://www.w3.org/TR/css-viewport-1/#parsing-algorithm says: spaces can be around the equals sign, and a space can stand between two settings. The last value of a name counts."
+
+	| settings stream |
 	settings := Dictionary new.
-	((anAccessibleElement wordAt: 'content') substrings: ',;' , HTML5Characters whitespace asString) do: [ :each |
-		(each includes: $=) ifTrue: [ settings at: (each copyUpTo: $=) put: (each copyAfter: $=) ] ].
+	stream := (anAccessibleElement wordAt: 'content') readStream.
+	[ stream atEnd ] whileFalse: [ self readSettingOn: stream do: [ :name :value | settings at: name put: value ] ].
 	^ settings
+]
+
+{ #category : 'private' }
+HTML5ZoomRule >> skip: aString on: aStream [
+
+	[ aStream atEnd not and: [ aString includes: aStream peek ] ] whileTrue: [ aStream next ]
 ]

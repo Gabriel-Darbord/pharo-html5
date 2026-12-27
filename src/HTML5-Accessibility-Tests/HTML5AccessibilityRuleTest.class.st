@@ -202,7 +202,8 @@ HTML5AccessibilityRuleTest >> testNames [
 		assert: HTML5ButtonNameRule
 		outcomes:
 			#( '<button>A</button>' #( #passed ) '<button><img src=a></button>' #( #failed ) '<input type=submit>' #( #passed )
-			   '<input type=button>' #( #failed ) '<button hidden></button>' #( #inapplicable ) ).
+			   '<input type=button>' #( #failed ) '<button hidden></button>' #( #inapplicable ) '<label for=i> </label><input id=i type=button value=Go>'
+			   #( #passed ) ).
 	self
 		assert: HTML5FormFieldNameRule
 		outcomes: #( '<label>A<input></label>' #( #passed ) '<input>' #( #failed ) '<label hidden>A<input></label>'
@@ -363,22 +364,14 @@ HTML5AccessibilityRuleTest >> testTitle [
 
 { #category : 'tests' }
 HTML5AccessibilityRuleTest >> testZoom [
+	"Spaces can be around the equals sign."
 
-	| page |
-	page := '<meta name=viewport content="{1}">'.
-	self assert: HTML5ZoomRule outcomes: {
-			(page format: #( 'user-scalable=no' )).
-			#( #failed ).
-			(page format: #( 'user-scalable=yes, maximum-scale=2' )).
-			#( #passed ).
-			(page format: #( 'maximum-scale=1.9' )).
-			#( #failed ).
-			(page format: #( 'maximum-scale=-1' )).
-			#( #passed ).
-			(page format: #( 'maximum-scale=yes' )).
-			#( #failed ).
-			(page format: #( 'user-scalable=' )).
-			#( #failed ).
-			(page format: #( 'width=device-width' )).
-			#( #inapplicable ) }
+	#( 'user-scalable=no' #failed 'user-scalable=yes, maximum-scale=2' #passed 'maximum-scale=1.9' #failed 'maximum-scale=-1'
+	   #passed 'maximum-scale=yes' #failed 'user-scalable=' #inapplicable 'user-scalable=, maximum-scale=1'
+	   #failed 'width=device-width' #inapplicable 'user-scalable = no' #failed 'maximum-scale= 2' #passed 'maximum-scale = 1'
+	   #failed 'width=device-width user-scalable=no' #failed 'user-scalable x = no' #failed 'user-scalable, no' #inapplicable
+	   ', ;= USER-SCALABLE==NO;' #failed 'user-scalable=no, user-scalable=yes' #passed ) pairsDo: [ :content :expected |
+			self assert: HTML5ZoomRule outcomes: {
+					('<meta name=viewport content="{1}">' format: { content }).
+					{ expected } } ]
 ]
