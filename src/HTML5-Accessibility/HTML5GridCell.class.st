@@ -2,7 +2,7 @@
 I am a cell of a table, a td or a th element, with my place in an HTML5TableGrid. The first column and the first row have the number 1.
 "
 Class {
-	#name : 'HTML5TableCell',
+	#name : 'HTML5GridCell',
 	#superclass : 'Object',
 	#instVars : [
 		'element',
@@ -18,64 +18,64 @@ Class {
 }
 
 { #category : 'accessing' }
-HTML5TableCell >> columns [
+HTML5GridCell >> columns [
 
 	^ x to: x + width - 1
 ]
 
 { #category : 'accessing' }
-HTML5TableCell >> element [
+HTML5GridCell >> element [
 
 	^ element
 ]
 
 { #category : 'initialization' }
-HTML5TableCell >> grid: aGrid element: anElement [
+HTML5GridCell >> grid: aGrid element: anElement [
 
 	grid := aGrid.
 	element := anElement
 ]
 
 { #category : 'accessing' }
-HTML5TableCell >> height [
+HTML5GridCell >> height [
 
 	^ height
 ]
 
 { #category : 'testing' }
-HTML5TableCell >> isColumnGroupHeader [
+HTML5GridCell >> isColumnGroupHeader [
 
 	^ self isHeader and: [ self scope = 'colgroup' ]
 ]
 
 { #category : 'testing' }
-HTML5TableCell >> isColumnHeader [
+HTML5GridCell >> isColumnHeader [
 	"Without a scope, it is one when its rows have only headers."
 
 	^ self isHeader and: [ self scope = 'col' or: [ self scope isEmpty and: [ (grid hasDataInRowsOf: self) not ] ] ]
 ]
 
 { #category : 'testing' }
-HTML5TableCell >> isEmpty [
+HTML5GridCell >> isEmpty [
 	"A cell with only a picture is not empty."
 
 	^ element childElements isEmpty and: [ element text allSatisfy: [ :each | HTML5Characters whitespace includes: each ] ]
 ]
 
 { #category : 'testing' }
-HTML5TableCell >> isHeader [
+HTML5GridCell >> isHeader [
 
 	^ element isNamed: 'th'
 ]
 
 { #category : 'testing' }
-HTML5TableCell >> isRowGroupHeader [
+HTML5GridCell >> isRowGroupHeader [
 
 	^ self isHeader and: [ self scope = 'rowgroup' ]
 ]
 
 { #category : 'testing' }
-HTML5TableCell >> isRowHeader [
+HTML5GridCell >> isRowHeader [
 	"Without a scope, it is one when it is no column header and its columns have only headers."
 
 	^ self isHeader and: [
@@ -83,7 +83,7 @@ HTML5TableCell >> isRowHeader [
 ]
 
 { #category : 'printing' }
-HTML5TableCell >> printOn: aStream [
+HTML5GridCell >> printOn: aStream [
 
 	super printOn: aStream.
 	aStream
@@ -94,13 +94,13 @@ HTML5TableCell >> printOn: aStream [
 ]
 
 { #category : 'accessing' }
-HTML5TableCell >> rows [
+HTML5GridCell >> rows [
 
 	^ y to: y + height - 1
 ]
 
 { #category : 'accessing' }
-HTML5TableCell >> scope [
+HTML5GridCell >> scope [
 	"Answer col, row, colgroup, rowgroup, or an empty text when the page does not say it."
 
 	| word |
@@ -111,19 +111,19 @@ HTML5TableCell >> scope [
 ]
 
 { #category : 'accessing' }
-HTML5TableCell >> width [
+HTML5GridCell >> width [
 
 	^ width
 ]
 
 { #category : 'accessing' }
-HTML5TableCell >> x [
+HTML5GridCell >> x [
 
 	^ x
 ]
 
 { #category : 'initialization' }
-HTML5TableCell >> x: anInteger y: anotherInteger width: aWidth height: aHeight [
+HTML5GridCell >> x: anInteger y: anotherInteger width: aWidth height: aHeight [
 
 	x := anInteger.
 	y := anotherInteger.
@@ -132,7 +132,7 @@ HTML5TableCell >> x: anInteger y: anotherInteger width: aWidth height: aHeight [
 ]
 
 { #category : 'accessing' }
-HTML5TableCell >> y [
+HTML5GridCell >> y [
 
 	^ y
 ]

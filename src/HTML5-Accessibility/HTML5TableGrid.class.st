@@ -53,7 +53,7 @@ HTML5TableGrid >> addCellsOf: aRowElement at: anInteger [
 			((each isHTMLNamed: 'td') or: [ each isHTMLNamed: 'th' ]) ifTrue: [
 					| cell |
 					[ row includesKey: place ] whileTrue: [ place := place + 1 ].
-					cell := HTML5TableCell new.
+					cell := HTML5GridCell new.
 					cell
 						grid: self element: each;
 						x: place
