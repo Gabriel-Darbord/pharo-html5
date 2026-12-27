@@ -15,6 +15,12 @@ HTML5AriaAttributeValueRule class >> id [
 	^ '6a7281'
 ]
 
+{ #category : 'testing' }
+HTML5AriaAttributeValueRule class >> readsStyles [
+
+	^ false
+]
+
 { #category : 'accessing' }
 HTML5AriaAttributeValueRule class >> title [
 

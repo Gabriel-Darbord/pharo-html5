@@ -58,10 +58,12 @@ HTML5AxeComparison >> compare [
 
 { #category : 'private' }
 HTML5AxeComparison >> compare: anAnswer [
+	"Neither of the two has the other sheets of the page. axe-core says nothing of it, so I ignore them too."
 
 	| page tree elements |
 	page := self pageAt: (anAnswer at: 'key').
 	tree := treeMaker value: page.
+	tree styles ignoreUnreadSheets.
 	elements := self elementsOf: page.
 	page isElement ifTrue: [ elements addFirst: page ].
 	(elements collect: [ :each | each name ] as: Array) = (anAnswer at: 'tags') ifFalse: [

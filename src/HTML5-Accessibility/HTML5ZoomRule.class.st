@@ -21,6 +21,12 @@ HTML5ZoomRule class >> id [
 	^ 'b4f0c3'
 ]
 
+{ #category : 'testing' }
+HTML5ZoomRule class >> readsStyles [
+
+	^ false
+]
+
 { #category : 'accessing' }
 HTML5ZoomRule class >> title [
 

@@ -35,7 +35,8 @@ HTML5AcceptedFault class >> ruleId: anId selector: aString reason: aReason [
 { #category : 'testing' }
 HTML5AcceptedFault >> accepts: aResult [
 
-	^ aResult isFailed and: [ aResult rule id = ruleId and: [ aResult element isNotNil and: [ aResult element matches: selector ] ] ]
+	^ (aResult isFailed or: [ aResult waitsForSheet ]) and: [
+		  aResult rule id = ruleId and: [ aResult element isNotNil and: [ aResult element matches: selector ] ] ]
 ]
 
 { #category : 'converting' }

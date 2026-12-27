@@ -200,9 +200,11 @@ classes of the rules to use, and `HTML5AccessibilityRule allRules` has all of th
 
 ## When the page alone cannot tell
 
-A doubt does not let a test fail. `report doubts` has the doubts, and the text of a
-report names them. These are the cases:
+A doubt does not let a test fail, except the first one of this list. `report doubts`
+has the doubts, and the text of a report names them. These are the cases:
 
+- **A style sheet that the check does not have.** It can hide the element with the
+  fault. [Style sheets](#style-sheets) says what to do.
 - **New words of ARIA.** A role or an attribute is only in the draft of WAI-ARIA 1.3.
   Some browsers know it already.
 - **Elements that a script defines**, such as `my-list`. The script can give them a
@@ -230,14 +232,26 @@ so give it the other sheets:
 | page check |
 page := HTML5Parser parse: '<html lang=en><title>Shop</title><link rel=stylesheet href=/shop.css>
 	<img class=old src=a.png>'.
-page accessibilityReport faults size. "1"
+page accessibilityReport faults size. "0"
+page accessibilityReport doubts size. "1"
 page accessibilityReport unreadSheets. "#('/shop.css')"
 check := HTML5AccessibilityCheck new at: '/shop.css' putSheet: '.old { display: none }'; yourself.
-(check check: page) faults size. "0"
+(check check: page) doubts size. "0"
+check := HTML5AccessibilityCheck new at: '/shop.css' putSheet: '.old { color: red }'; yourself.
+(check check: page) faults size. "1"
 ```
 
-The address is the one that the page writes. When a sheet is missing, the package
-takes it that this sheet hides nothing, and the report names the sheet.
+The address is the one that the page writes. The report names the sheets that are
+missing. That can also be a sheet that another one takes in with `@import`: give it in
+the same way.
+
+While a sheet is missing, a fault that the sheet can change is a doubt.
+`assertAccessible:` fails for such a doubt too, so that a test does not pass without
+the sheet. When you know that the sheets hide nothing, show nothing and add no text,
+send `ignoreUnreadSheets` to the check. The doubts are faults then.
+
+An element without a fault can have one with the sheet, because a sheet can also hide
+the text of a button. So give the sheets when you have them.
 
 What it reads of the sheets:
 

@@ -11,7 +11,7 @@ report faults first selector ""'img'""
 
 I use all rules that there are, unless somebody gives me others with `rules:`. A test can accept a fault that it knows, with `accept:at:because:`.
 
-I load nothing. With `at:putSheet:` I get the text of a style sheet that the page names.
+I load nothing. With `at:putSheet:` I get the text of a style sheet that the page names. Without the text, I cannot tell whether most faults are there, because the sheet can hide an element or give it a text. `ignoreUnreadSheets` says to me that the sheets do no such thing.
 
 A page without faults is not proven to be accessible. The rules find only what a program can see in the page, and they run no script.
 "
@@ -21,7 +21,8 @@ Class {
 	#instVars : [
 		'rules',
 		'acceptedFaults',
-		'sheets'
+		'sheets',
+		'ignoresUnreadSheets'
 	],
 	#category : 'HTML5-Accessibility-Checking',
 	#package : 'HTML5-Accessibility',
@@ -55,6 +56,7 @@ HTML5AccessibilityCheck >> check: aNode [
 	| tree results |
 	tree := HTML5AccessibilityTree on: aNode.
 	sheets keysAndValuesDo: [ :address :text | tree styles at: address putSheet: text ].
+	ignoresUnreadSheets ifTrue: [ tree styles ignoreUnreadSheets ].
 	results := rules flatCollect: [ :each | each checkTree: tree ].
 	results do: [ :result | acceptedFaults detect: [ :each | each accepts: result ] ifFound: [ :found | result acceptance: found ] ].
 	^ HTML5AccessibilityReport new
@@ -65,12 +67,20 @@ HTML5AccessibilityCheck >> check: aNode [
 ]
 
 { #category : 'initialization' }
+HTML5AccessibilityCheck >> ignoreUnreadSheets [
+	"Take it that the style sheets that nobody gives me hide nothing, show nothing and add no text. Then a fault is a fault also without them."
+
+	ignoresUnreadSheets := true
+]
+
+{ #category : 'initialization' }
 HTML5AccessibilityCheck >> initialize [
 
 	super initialize.
 	rules := HTML5AccessibilityRule allRules.
 	acceptedFaults := OrderedCollection new.
-	sheets := Dictionary new
+	sheets := Dictionary new.
+	ignoresUnreadSheets := false
 ]
 
 { #category : 'accessing' }

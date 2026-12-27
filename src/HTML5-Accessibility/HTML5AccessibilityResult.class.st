@@ -6,6 +6,8 @@ I am what one rule says of one element. My outcome is one of these:
 - `#cannotTell`: the page alone does not decide. I say what a person must look at.
 - `#inapplicable`: the page has nothing that the rule is about. Then I have no element.
 
+When the page names a style sheet that nobody gave to the check, this sheet can hide the element or give it a text. Then a fault is `#cannotTell`, and I answer true to `waitsForSheet`.
+
 ```smalltalk
 | page fault |
 page := HTML5Parser parse: '<form><input name=mail></form>'.
@@ -24,7 +26,8 @@ Class {
 		'reason',
 		'advice',
 		'acceptance',
-		'accessibleElement'
+		'accessibleElement',
+		'waitsForSheet'
 	],
 	#category : 'HTML5-Accessibility-Checking',
 	#package : 'HTML5-Accessibility',
@@ -82,6 +85,13 @@ HTML5AccessibilityResult >> element [
 	"Answer the element of the page, or nil when the rule does not apply to the page."
 
 	^ accessibleElement ifNotNil: [ :found | found element ]
+]
+
+{ #category : 'initialization' }
+HTML5AccessibilityResult >> initialize [
+
+	super initialize.
+	waitsForSheet := false
 ]
 
 { #category : 'testing' }
@@ -170,6 +180,19 @@ HTML5AccessibilityResult >> startTag [
 	"Answer the tag as the page writes it. A long one, such as with a picture in it, is cut."
 
 	^ accessibleElement ifNil: [ '' ] ifNotNil: [ :found | found element printString contractTo: 160 ]
+]
+
+{ #category : 'initialization' }
+HTML5AccessibilityResult >> waitForSheet [
+
+	waitsForSheet := true
+]
+
+{ #category : 'testing' }
+HTML5AccessibilityResult >> waitsForSheet [
+	"Am I a fault, unless a style sheet that nobody gave to the check changes it?"
+
+	^ waitsForSheet
 ]
 
 { #category : 'printing' }

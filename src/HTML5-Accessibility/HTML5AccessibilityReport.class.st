@@ -11,7 +11,7 @@ button := report faults first element.
 report text lines first ""'1 fault'""
 ```
 
-My faults are the results that failed and that nobody accepted. My doubts are those where the page alone cannot decide, and a person must look.
+My faults are the results that failed and that nobody accepted. My doubts are those where the page alone cannot decide, and a person must look. doubtsForSheets has those that are faults, unless a style sheet that the check does not have changes them.
 "
 Class {
 	#name : 'HTML5AccessibilityReport',
@@ -35,7 +35,7 @@ HTML5AccessibilityReport >> acceptedFaults: aCollection [
 
 { #category : 'accessing' }
 HTML5AccessibilityReport >> acceptedResults [
-	"Answer the results that failed, and that somebody accepted."
+	"Answer the faults that somebody accepted, also those that a missing style sheet leaves in doubt."
 
 	^ results select: [ :each | each isAccepted ]
 ]
@@ -53,9 +53,16 @@ HTML5AccessibilityReport >> count: anInteger of: aName [
 
 { #category : 'accessing' }
 HTML5AccessibilityReport >> doubts [
-	"Answer the results where the page alone cannot decide."
+	"Answer the results where the page alone cannot decide, without those that somebody accepted."
 
-	^ results select: [ :each | each isCannotTell ]
+	^ results select: [ :each | each isCannotTell and: [ each isAccepted not ] ]
+]
+
+{ #category : 'accessing' }
+HTML5AccessibilityReport >> doubtsForSheets [
+	"Answer the doubts that are faults, unless a style sheet that nobody gave to the check changes them."
+
+	^ self doubts select: [ :each | each waitsForSheet ]
 ]
 
 { #category : 'accessing' }
@@ -67,11 +74,18 @@ HTML5AccessibilityReport >> faults [
 
 { #category : 'printing' }
 HTML5AccessibilityReport >> faultsText [
-	"Answer the faults only, for a test that fails."
+	"Answer what a test needs that fails: the faults, and the doubts that a style sheet can take away."
 
 	^ String streamContents: [ :stream |
 			  self write: self faults as: 'fault' on: stream.
+			  self doubtsForSheets ifNotEmpty: [ :found | self write: found as: 'doubt' on: stream ].
 			  self writeNotesOn: stream ]
+]
+
+{ #category : 'testing' }
+HTML5AccessibilityReport >> hasDoubtsForSheets [
+
+	^ results anySatisfy: [ :each | each waitsForSheet and: [ each isAccepted not ] ]
 ]
 
 { #category : 'testing' }
@@ -160,7 +174,7 @@ HTML5AccessibilityReport >> tree: anAccessibilityTree [
 
 { #category : 'accessing' }
 HTML5AccessibilityReport >> unreadSheets [
-	"Answer the addresses of the style sheets that the page names and that nobody gave to the check. I take it that they hide no element."
+	"Answer the addresses of the style sheets that the page names and that nobody gave to the check. They can hide an element or give it a text, so with one of them most faults are only doubts: see doubtsForSheets."
 
 	^ tree styles unreadSheets
 ]
@@ -198,7 +212,12 @@ HTML5AccessibilityReport >> writeNotesOn: aStream [
 			aStream cr ].
 	self unreadSheets do: [ :each |
 			aStream << 'I did not read the style sheet ' << each.
-			aStream cr ]
+			aStream cr ].
+	self hasDoubtsForSheets ifTrue: [
+			aStream
+				<<
+					'Give the check the text of each sheet with at:putSheet:. When the sheets hide nothing, show nothing and add no text, send it ignoreUnreadSheets.';
+				cr ]
 ]
 
 { #category : 'printing' }

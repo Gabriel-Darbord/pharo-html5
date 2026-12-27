@@ -86,7 +86,7 @@ HTML5VisibleLabelRule >> isPictureFont: aString [
 { #category : 'private' }
 HTML5VisibleLabelRule >> isUncertain: aLabel in: aName [
 
-	^ self styles isComplete not or: [
+	^ self styles hasAllSheets not or: [
 			  (self hasAbbreviation: aLabel) or: [
 					  {
 						  aLabel.

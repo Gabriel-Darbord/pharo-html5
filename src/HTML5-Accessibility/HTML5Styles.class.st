@@ -360,6 +360,13 @@ HTML5Styles >> forget [
 	flat ifNotNil: [ flat forget ]
 ]
 
+{ #category : 'testing' }
+HTML5Styles >> hasAllSheets [
+	"Do I have each style sheet that the page names?"
+
+	^ self unreadSheets isEmpty
+]
+
 { #category : 'private' }
 HTML5Styles >> hasNoBox: aNode [
 	"I look at the node and its parent, not further."
@@ -433,9 +440,9 @@ HTML5Styles >> isClipped: anElement [
 
 { #category : 'testing' }
 HTML5Styles >> isComplete [
-	"Do I know all that the style sheets say, or did somebody tell me that the others do not matter?"
+	"Do I know what is hidden and which text the sheets add, from the sheets or because somebody told me that the others do not matter? The font and its size can still be in the others."
 
-	^ ignoresUnread or: [ self unreadSheets isEmpty ]
+	^ ignoresUnread or: [ self hasAllSheets ]
 ]
 
 { #category : 'private' }

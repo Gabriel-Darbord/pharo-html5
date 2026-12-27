@@ -17,6 +17,12 @@ HTML5AriaAttributeExistsRule class >> id [
 	^ '5f99a7'
 ]
 
+{ #category : 'testing' }
+HTML5AriaAttributeExistsRule class >> readsStyles [
+
+	^ false
+]
+
 { #category : 'accessing' }
 HTML5AriaAttributeExistsRule class >> title [
 

@@ -40,6 +40,19 @@ HTML5AccessibilityCheckTest >> testAccept [
 ]
 
 { #category : 'tests' }
+HTML5AccessibilityCheckTest >> testAcceptADoubtForASheet [
+
+	| page report |
+	page := HTML5Parser parseFragment: '<link rel=stylesheet href=a.css><input class=trap>' in: 'body'.
+	report := HTML5AccessibilityCheck new
+		          accept: 'e086e5' at: '.trap' because: 'A test.';
+		          check: page.
+	self assert: report acceptedResults size equals: 1.
+	self assertEmpty: report doubts.
+	self assertEmpty: report unusedAcceptedFaults
+]
+
+{ #category : 'tests' }
 HTML5AccessibilityCheckTest >> testAcceptNeedsRightWords [
 
 	| check |
@@ -90,6 +103,23 @@ HTML5AccessibilityCheckTest >> testAssertionNamesTheElements [
 ]
 
 { #category : 'tests' }
+HTML5AccessibilityCheckTest >> testAssertionNeedsTheSheets [
+	"A test must not pass without a word when only a missing sheet can take the fault away."
+
+	| page |
+	page := HTML5Parser parseFragment: '<link rel=stylesheet href=a.css><input class=trap>' in: 'body'.
+	self should: [ self assertAccessible: page ] raise: TestResult failure withExceptionDo: [ :failure |
+			#( '0 faults' '1 doubt' 'e086e5' 'I did not read the style sheet a.css' 'at:putSheet:' ) do: [ :each |
+				self assert: (failure messageText includesSubstring: each) description: each ] ].
+	self assertAccessible: page with: (HTML5AccessibilityCheck new
+			 at: 'a.css' putSheet: '.trap { display: none }';
+			 yourself).
+	self assertAccessible: page with: (HTML5AccessibilityCheck new
+			 accept: 'e086e5' at: '.trap' because: 'A test.';
+			 yourself)
+]
+
+{ #category : 'tests' }
 HTML5AccessibilityCheckTest >> testDoubts [
 	"A doubt is no fault, so a test passes, but the report says it."
 
@@ -100,6 +130,19 @@ HTML5AccessibilityCheckTest >> testDoubts [
 	self assert: (report doubts collect: [ :each | each rule ]) equals: { HTML5VisibleLabelRule }.
 	self assert: report unreadSheets equals: #( 'a.css' ).
 	self assert: (report text includesSubstring: 'I did not read the style sheet a.css')
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testIgnoreUnreadSheets [
+
+	| page report |
+	page := HTML5Parser parseFragment: '<link rel=stylesheet href=a.css><input class=trap>' in: 'body'.
+	report := HTML5AccessibilityCheck new
+		          ignoreUnreadSheets;
+		          check: page.
+	self assert: report faults size equals: 1.
+	self assertEmpty: report doubts.
+	self assert: report unreadSheets equals: #( 'a.css' )
 ]
 
 { #category : 'tests' }
@@ -163,14 +206,25 @@ HTML5AccessibilityCheckTest >> testSeasidePage [
 
 { #category : 'tests' }
 HTML5AccessibilityCheckTest >> testSheet [
+	"Only the sheet says that nobody sees the field. Without its text I cannot tell."
 
-	| page check |
+	| page check report |
 	page := HTML5Parser parseFragment: '<link rel=stylesheet href=a.css><input class=trap>' in: 'body'.
-	self assert: page accessibilityFaults size equals: 1.
+	report := page accessibilityReport.
+	self assertEmpty: report faults.
+	self deny: report hasFaults.
+	self assert: (report doubts collect: [ :each | each rule ]) equals: { HTML5FormFieldNameRule }.
+	self assert: report doubts first reason equals: 'It has no name. A style sheet that I did not read can change this.'.
+	self assert: report doubtsForSheets equals: report doubts.
+	self assert: (report text includesSubstring: 'ignoreUnreadSheets').
 	check := HTML5AccessibilityCheck new.
 	check at: 'a.css' putSheet: '.trap { display: none }'.
-	self assertEmpty: (check check: page) faults.
-	self assertEmpty: (check check: page) unreadSheets
+	report := check check: page.
+	self assertEmpty: report faults , report doubts.
+	self assertEmpty: report unreadSheets.
+	self deny: (report text includesSubstring: 'ignoreUnreadSheets').
+	check at: 'a.css' putSheet: '.trap { color: red }'.
+	self assert: (check check: page) faults size equals: 1
 ]
 
 { #category : 'tests' }

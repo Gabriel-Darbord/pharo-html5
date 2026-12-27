@@ -36,5 +36,6 @@
   `HTML5-Accessibility` has the rules that the page alone can decide, and the roles
   and the names of elements. The group `Core` does not load it.
 - `assertAccessible:` for test cases, with the trait `THTML5AccessibilityAssertion`. A
-  check can accept a fault that is known, with its reason.
+  check can accept a fault that is known, with its reason. It fails too when a style
+  sheet is missing that can change a fault.
 - An inspector pane with the accessibility faults of a page and their elements.

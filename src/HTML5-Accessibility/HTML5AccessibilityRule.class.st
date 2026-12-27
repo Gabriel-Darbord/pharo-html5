@@ -57,6 +57,13 @@ HTML5AccessibilityRule class >> id [
 	^ self subclassResponsibility
 ]
 
+{ #category : 'testing' }
+HTML5AccessibilityRule class >> readsStyles [
+	"Can a style sheet change what I say of an element, for example because it hides the element? A rule that looks only at what is in the page answers false."
+
+	^ true
+]
+
 { #category : 'accessing' }
 HTML5AccessibilityRule class >> ruleWithId: aString [
 	"Answer nil when there is none."
@@ -165,7 +172,11 @@ HTML5AccessibilityRule >> doubt: anAccessibleElement because: aReason advice: an
 
 { #category : 'answering' }
 HTML5AccessibilityRule >> fail: anAccessibleElement because: aReason advice: anAdvice [
+	"A style sheet that nobody gave me can hide the element or give it a text. Then the page alone cannot decide."
 
+	(self class readsStyles and: [ self styles isComplete not ]) ifTrue: [
+			self doubt: anAccessibleElement because: aReason , ' A style sheet that I did not read can change this.' advice: anAdvice.
+			^ results last waitForSheet ].
 	self
 		add: #failed
 		of: anAccessibleElement

@@ -72,7 +72,7 @@ HTML5TextSpacingRule >> shareOf: aString from: aSource for: anElement [
 	length := (HTML5StyleLength on: aString) ifNil: [ ^ nil ].
 	length number = 0 ifTrue: [ ^ 0 ].
 	(length unit = 'em' and: [ aSource == anElement ]) ifTrue: [ ^ length number ].
-	self styles isComplete ifFalse: [ ^ nil ].
+	self styles hasAllSheets ifFalse: [ ^ nil ].
 	size := (self styles fontSizeOf: anElement) ifNil: [ ^ nil ].
 	pixels := (self styles pixelsIn: length for: aSource) ifNil: [ ^ nil ].
 	^ size > 0 ifTrue: [ pixels / size ]

@@ -9,6 +9,12 @@ Class {
 	#tag : 'Rules'
 }
 
+{ #category : 'testing' }
+HTML5PageRule class >> readsStyles [
+
+	^ false
+]
+
 { #category : 'checking' }
 HTML5PageRule >> check [
 
