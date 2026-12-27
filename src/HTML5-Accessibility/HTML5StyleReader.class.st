@@ -5,7 +5,13 @@ I read a style sheet, or the text of a `style` attribute, as far as a check of a
 (HTML5StyleReader new readSheet: 'p { top: 0 } @font-face { src: url(a) } a, b { display: none; color: red }') size. ""3""
 ```
 
-I read rules, rules in rules, `@media`, `@supports` and `@layer`. I take each `@supports` for true, unless it starts with `not`. I skip the other rules with an at sign, and the properties that no check asks for. What is wrong in a sheet I skip, as a browser does.
+I read rules, rules in rules, `@media`, `@supports` and `@layer`. I skip the other rules with an at sign, and the properties that no check asks for. What is wrong in a sheet I skip, as a browser does.
+
+I read the condition of an `@supports`, and also that of an `@import`. I know the words of `display`, `visibility`, `letter-spacing` and `word-spacing`. I take it that a browser supports the other properties, with every value.
+
+```smalltalk
+HTML5StyleReader new isSupported: '(display: grid) and (not (display: bogus))'. ""true""
+```
 
 I load nothing. The rules of a sheet that an `@import` names stand in the place of the `@import`, when somebody gave me its text with `sheets:`. The addresses of the others are in `unread`.
 
@@ -23,14 +29,14 @@ Class {
 		'rules',
 		'conditions',
 		'selectors',
-		'layers',
 		'layer',
 		'closers',
 		'unread',
 		'declarations',
 		'given',
 		'opened',
-		'stage'
+		'stage',
+		'top'
 	],
 	#category : 'HTML5-Accessibility-Styles',
 	#package : 'HTML5-Accessibility',
@@ -38,14 +44,10 @@ Class {
 }
 
 { #category : 'private' }
-HTML5StyleReader >> addDeclaration: aName value: aValue isImportant: aBoolean [
+HTML5StyleReader >> addDeclaration: aDeclaration [
 
-	| declaration |
-	declaration := HTML5StyleDeclaration new
-		               property: aName value: aValue isImportant: aBoolean;
-		               yourself.
-	declaration isUsed ifFalse: [ ^ self ].
-	declaration longhands do: [ :each | each isRight ifTrue: [ declarations add: each ] ]
+	aDeclaration isUsed ifFalse: [ ^ self ].
+	aDeclaration longhands do: [ :each | each isRight ifTrue: [ declarations add: each ] ]
 ]
 
 { #category : 'private' }
@@ -59,8 +61,27 @@ HTML5StyleReader >> addRules [
 					 yourself) ]
 ]
 
+{ #category : 'private' }
+HTML5StyleReader >> declarationTo: anInteger [
+	"Answer nil when there is none between me and this place. The name of a variable has a difference between capital and small letters, and the other names have none."
+
+	| name colon mark |
+	name := tokens at: index.
+	name isIdentifier ifFalse: [ ^ nil ].
+	colon := index + 1.
+	(tokens at: colon) type == #whitespace ifTrue: [ colon := colon + 1 ].
+	(colon < anInteger and: [ (tokens at: colon) isDelimiter: $: ]) ifFalse: [ ^ nil ].
+	mark := self importantMarkBefore: anInteger.
+	^ HTML5StyleDeclaration new
+		  property: ((name value beginsWith: '--')
+				   ifTrue: [ name value ]
+				   ifFalse: [ HTML5Characters lowercase: name value ])
+		  value: (self textFrom: colon + 1 to: (mark ifNil: [ anInteger ]) - 1) isImportant: mark isNotNil;
+		  yourself
+]
+
 { #category : 'reading - imports' }
-HTML5StyleReader >> import: anAddress conditions: anArray layer: anInteger [
+HTML5StyleReader >> import: anAddress conditions: anArray layer: aLayer [
 	"The rules of the other sheet come before those that I read next. My copy adds to the same rules, layers and addresses as I do. Two sheets can name each other, so nobody reads a sheet inside itself."
 
 	given
@@ -71,7 +92,7 @@ HTML5StyleReader >> import: anAddress conditions: anArray layer: anInteger [
 							readImported: text
 							from: anAddress
 							conditions: anArray
-							layer: anInteger ] ]
+							layer: aLayer ] ]
 		ifAbsent: [ unread add: anAddress -> anArray ]
 ]
 
@@ -94,7 +115,7 @@ HTML5StyleReader >> initialize [
 	super initialize.
 	rules := OrderedCollection new.
 	unread := OrderedCollection new.
-	layers := OrderedCollection new.
+	layer := top := HTML5StyleLayer new.
 	conditions := #(  ).
 	given := Dictionary new.
 	opened := #(  ).
@@ -121,17 +142,11 @@ HTML5StyleReader >> isNamed: aString [
 
 { #category : 'testing' }
 HTML5StyleReader >> isSupported: aString [
+	"Is the condition of an @supports true? I read it with a reader of its own."
 
-	^ ((HTML5Characters lowercase: aString) beginsWith: 'not') not
-]
-
-{ #category : 'reading - at rules' }
-HTML5StyleReader >> layerNamed: aString [
-	"Answer the number of the layer. A later one is stronger. A layer without a name is new each time."
-
-	aString isEmpty ifFalse: [ (layers indexOf: aString) in: [ :found | found > 0 ifTrue: [ ^ found ] ] ].
-	layers add: aString.
-	^ layers size
+	^ self class new
+		  read: aString;
+		  readCondition
 ]
 
 { #category : 'private' }
@@ -161,6 +176,13 @@ HTML5StyleReader >> nextPartFrom: anInteger do: aBlock [
 	comma := self placeOf: ',' before: tokens size.
 	aBlock value: (self textFrom: anInteger to: comma - 1).
 	^ comma < tokens size ifTrue: [ comma + 1 ]
+]
+
+{ #category : 'reading' }
+HTML5StyleReader >> numberLayersOn: aScreen [
+	"Give each layer its place, after I read all sheets."
+
+	top numberFrom: 1 on: aScreen
 ]
 
 { #category : 'private' }
@@ -239,14 +261,15 @@ HTML5StyleReader >> readArgument [
 
 { #category : 'reading - at rules' }
 HTML5StyleReader >> readAtRule: aName text: aString at: anInteger to: anotherInteger [
-	"The integers are the place of the semicolon or of the block, and the end of the block around."
+	"The integers are the place of the semicolon or of the block, and the end of the block around. A block has one layer, not a list of them."
 
 	(anInteger = anotherInteger or: [ (tokens at: anInteger) isDelimiter: $; ]) ifTrue: [
 			self readStatement: aName text: aString to: anInteger.
 			^ index := anInteger + 1 ].
 	stage := 2.
 	aName = 'media' ifTrue: [ ^ self readBlockAt: anInteger conditions: (conditions copyWith: aString) layer: layer ].
-	aName = 'layer' ifTrue: [ ^ self readBlockAt: anInteger conditions: conditions layer: (self layerNamed: aString) ].
+	(aName = 'layer' and: [ (aString includes: $,) not ]) ifTrue: [
+		^ self readBlockAt: anInteger conditions: conditions layer: (layer layerNamed: aString conditions: conditions) ].
 	(aName = 'supports' and: [ self isSupported: aString ]) ifTrue: [
 		^ self readBlockAt: anInteger conditions: conditions layer: layer ].
 	index := (closers at: anInteger) + 1
@@ -331,6 +354,47 @@ HTML5StyleReader >> readBlockTo: anInteger [
 							ifFalse: [ self readDeclarationOrRuleTo: anInteger ] ] ]
 ]
 
+{ #category : 'reading - conditions' }
+HTML5StyleReader >> readCondition [
+	"Answer whether the condition that is my whole text is true. What a browser cannot read is false."
+
+	^ self readConditionTo: tokens size
+]
+
+{ #category : 'reading - conditions' }
+HTML5StyleReader >> readConditionPart [
+	"Answer whether the next part in brackets is true, or nil when no such part is there. In the brackets there is a declaration or another condition."
+
+	| start close answer |
+	self skipSpaces.
+	start := index.
+	close := (closers at: start) ifNil: [ ^ nil ].
+	index := start + 1.
+	self skipSpaces.
+	answer := (tokens at: start) type == #function
+		          ifTrue: [
+		          self
+			          supportsFunction: (HTML5Characters lowercase: (tokens at: start) value)
+			          of: (self textFrom: start + 1 to: close - 1) ]
+		          ifFalse: [
+				          ((tokens at: start) isDelimiter: $() and: [
+					          (self declarationTo: close)
+						          ifNil: [ self readConditionTo: close ]
+						          ifNotNil: [ :declaration | declaration isSupported ] ] ].
+	index := close + 1 min: tokens size.
+	^ answer
+]
+
+{ #category : 'reading - conditions' }
+HTML5StyleReader >> readConditionTo: anInteger [
+	"The word not stands before one part only."
+
+	self readWord = 'not' ifFalse: [ ^ self readJoinedPartsTo: anInteger ].
+	^ self readConditionPart ifNil: [ false ] ifNotNil: [ :answer |
+			  self skipSpaces.
+			  index >= anInteger and: [ answer not ] ]
+]
+
 { #category : 'reading' }
 HTML5StyleReader >> readDeclarationOrRuleTo: anInteger [
 	"What comes first says which it is: a semicolon or a block. The value of a variable can have a block."
@@ -352,21 +416,8 @@ HTML5StyleReader >> readDeclarationOrRuleTo: anInteger [
 
 { #category : 'reading' }
 HTML5StyleReader >> readDeclarationTo: anInteger [
-	"The name of a variable has a difference between capital and small letters, and the other names have none."
 
-	| name colon mark |
-	name := tokens at: index.
-	name isIdentifier ifFalse: [ ^ self ].
-	colon := index + 1.
-	(tokens at: colon) type == #whitespace ifTrue: [ colon := colon + 1 ].
-	(colon < anInteger and: [ (tokens at: colon) isDelimiter: $: ]) ifFalse: [ ^ self ].
-	mark := self importantMarkBefore: anInteger.
-	self
-		addDeclaration: ((name value beginsWith: '--')
-				 ifTrue: [ name value ]
-				 ifFalse: [ HTML5Characters lowercase: name value ])
-		value: (self textFrom: colon + 1 to: (mark ifNil: [ anInteger ]) - 1)
-		isImportant: mark isNotNil
+	(self declarationTo: anInteger) ifNotNil: [ :declaration | self addDeclaration: declaration ]
 ]
 
 { #category : 'reading' }
@@ -400,29 +451,42 @@ HTML5StyleReader >> readImportAddress [
 HTML5StyleReader >> readImportTo: anInteger [
 	"I am after the name of the rule. Then there can be an address, a layer, a condition and a media query, as in url(a.css) layer(base) supports(display: grid) print. Without an address the rule has no meaning."
 
-	| address query importLayer isRight |
+	| address name query |
 	address := self readImportAddress.
 	address isEmpty ifTrue: [ ^ self ].
 	stage := 1.
-	importLayer := layer.
-	isRight := true.
-	(self isNamed: 'layer') ifTrue: [ importLayer := self layerNamed: self readArgument ].
-	(self isNamed: 'supports') ifTrue: [ isRight := self isSupported: self readArgument ].
-	isRight ifFalse: [ ^ self ].
+	(self isNamed: 'layer') ifTrue: [ name := self readArgument ].
+	((self isNamed: 'supports') and: [ (self isSupported: '(' , self readArgument , ')') not ]) ifTrue: [ ^ self ].
 	query := self textFrom: index to: anInteger - 1.
-	self
-		import: address
-		conditions: (query isEmpty
-				 ifTrue: [ conditions ]
-				 ifFalse: [ conditions copyWith: query ])
-		layer: importLayer
+	query := query isEmpty
+		         ifTrue: [ conditions ]
+		         ifFalse: [ conditions copyWith: query ].
+	self import: address conditions: query layer: (name ifNil: [ layer ] ifNotNil: [ layer layerNamed: name conditions: query ])
 ]
 
 { #category : 'reading - imports' }
-HTML5StyleReader >> readImported: aString from: anAddress conditions: anArray layer: anInteger [
+HTML5StyleReader >> readImported: aString from: anAddress conditions: anArray layer: aLayer [
 
 	opened := opened copyWith: anAddress.
-	self readSheet: aString conditions: anArray layer: anInteger
+	self readSheet: aString conditions: anArray layer: aLayer
+]
+
+{ #category : 'reading - conditions' }
+HTML5StyleReader >> readJoinedPartsTo: anInteger [
+	"The words between the parts are all the same, as in (display: grid) and (gap: 1px) and (color: red)."
+
+	| parts words |
+	parts := OrderedCollection with: (self readConditionPart ifNil: [ ^ false ]).
+	words := Set new.
+	[
+		self skipSpaces.
+		index < anInteger ] whileTrue: [
+			words add: self readWord.
+			parts add: (self readConditionPart ifNil: [ ^ false ]) ].
+	words ifEmpty: [ ^ parts first ].
+	words size = 1 ifFalse: [ ^ false ].
+	(words includes: 'and') ifTrue: [ ^ (parts includes: false) not ].
+	^ (words includes: 'or') and: [ parts includes: true ]
 ]
 
 { #category : 'reading' }
@@ -464,11 +528,11 @@ HTML5StyleReader >> readSheet: aString [
 ]
 
 { #category : 'private' }
-HTML5StyleReader >> readSheet: aString conditions: anArray layer: anInteger [
+HTML5StyleReader >> readSheet: aString conditions: anArray layer: aLayer [
 
 	self read: aString.
 	conditions := anArray.
-	layer := anInteger.
+	layer := aLayer.
 	selectors := declarations := nil.
 	stage := 0.
 	self readRulesTo: tokens size
@@ -483,7 +547,7 @@ HTML5StyleReader >> readSheet: aString media: aQuery [
 		conditions: (aQuery isEmpty
 				 ifTrue: [ #(  ) ]
 				 ifFalse: [ { aQuery } ])
-		layer: nil.
+		layer: top.
 	^ rules asArray
 ]
 
@@ -495,7 +559,44 @@ HTML5StyleReader >> readStatement: aName text: aString to: anInteger [
 	aName = 'charset' ifTrue: [ ^ self ].
 	aName = 'layer' ifFalse: [ ^ stage := 2 ].
 	stage = 1 ifTrue: [ stage := 2 ].
-	(aString splitOn: $,) do: [ :each | self layerNamed: each trimBoth ]
+	(aString splitOn: $,) do: [ :each | layer layerNamed: each trimBoth conditions: conditions ]
+]
+
+{ #category : 'reading - values' }
+HTML5StyleReader >> readValue: aString [
+	"Answer an HTML5StyleValue, or nil when a var() in the text is wrong."
+
+	self read: aString.
+	^ self valueFrom: 1 to: tokens size - 1
+]
+
+{ #category : 'reading - conditions' }
+HTML5StyleReader >> readWord [
+	"Answer the next word in lowercase, or an empty text when there is none, and then I stay."
+
+	| token |
+	self skipSpaces.
+	token := tokens at: index.
+	token isIdentifier ifFalse: [ ^ '' ].
+	index := index + 1.
+	^ HTML5Characters lowercase: token value
+]
+
+{ #category : 'reading - values' }
+HTML5StyleReader >> referenceAt: anInteger [
+	"At this place is a var(). Answer the name of the variable with the value after the comma. The name must start with two signs. Answer nil when something is wrong."
+
+	| name close |
+	close := closers at: anInteger.
+	index := anInteger + 1.
+	self skipSpaces.
+	name := tokens at: index.
+	(name isIdentifier and: [ (name value beginsWith: '--') and: [ name value size > 2 ] ]) ifFalse: [ ^ nil ].
+	index := index + 1.
+	self skipSpaces.
+	index = close ifTrue: [ ^ name value -> nil ].
+	((tokens at: index) isDelimiter: $,) ifFalse: [ ^ nil ].
+	^ (self valueFrom: index + 1 to: close - 1) ifNotNil: [ :value | name value -> value ]
 ]
 
 { #category : 'private' }
@@ -529,6 +630,14 @@ HTML5StyleReader >> skipSpaces [
 	[ (tokens at: index) type == #whitespace ] whileTrue: [ index := index + 1 ]
 ]
 
+{ #category : 'reading - conditions' }
+HTML5StyleReader >> supportsFunction: aName of: aString [
+	"A browser knows the kinds of fonts. I take it that it knows the selectors that I know."
+
+	aName = 'selector' ifTrue: [ ^ (self selectorsIn: aString) isNotNil ].
+	^ #( 'font-tech' 'font-format' ) includes: aName
+]
+
 { #category : 'private' }
 HTML5StyleReader >> textFrom: anInteger to: anotherInteger [
 	"The text of these tokens has no comments."
@@ -548,8 +657,30 @@ HTML5StyleReader >> unread [
 ]
 
 { #category : 'accessing' }
-HTML5StyleReader >> unreadOn: aScreen [
-	"Answer only the addresses of the sheets that count on this screen."
+HTML5StyleReader >> unreadDo: aBlock [
+	"Evaluate the block with the address of each sheet that nobody gave me, and with the media queries around it."
 
-	^ unread select: [ :each | each value allSatisfy: [ :query | aScreen holds: query ] ] thenCollect: [ :each | each key ]
+	unread do: [ :each | aBlock value: each key value: each value ]
+]
+
+{ #category : 'reading - values' }
+HTML5StyleReader >> valueFrom: anInteger to: anotherInteger [
+
+	| texts references start place |
+	texts := OrderedCollection new.
+	references := OrderedCollection new.
+	start := place := anInteger.
+	[ place <= anotherInteger ] whileTrue: [
+			| token |
+			token := tokens at: place.
+			(token type == #function and: [ (HTML5Characters lowercase: token value) = 'var' ]) ifTrue: [
+					texts add: (self textFrom: start to: place - 1).
+					references add: ((self referenceAt: place) ifNil: [ ^ nil ]).
+					place := closers at: place.
+					start := place + 1 ].
+			place := place + 1 ].
+	texts add: (self textFrom: start to: anotherInteger).
+	^ HTML5StyleValue new
+		  texts: texts references: references;
+		  yourself
 ]

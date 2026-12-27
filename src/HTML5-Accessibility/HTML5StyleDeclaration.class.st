@@ -15,7 +15,8 @@ Class {
 	#instVars : [
 		'property',
 		'value',
-		'isImportant'
+		'isImportant',
+		'parsed'
 	],
 	#category : 'HTML5-Accessibility-Styles',
 	#package : 'HTML5-Accessibility',
@@ -55,13 +56,21 @@ HTML5StyleDeclaration >> isImportant [
 
 { #category : 'testing' }
 HTML5StyleDeclaration >> isRight [
-	"A browser drops a declaration whose value it cannot read. I know the words of some properties. I know a value with a variable only where it can hide an element."
+	"Can I use it? I know a value with a variable only where it can hide an element."
+
+	self isSupported ifFalse: [ ^ false ].
+	^ self isVariable or: [ self usesVariable not or: [ #( 'display' 'visibility' 'opacity' ) includes: property ] ]
+]
+
+{ #category : 'testing' }
+HTML5StyleDeclaration >> isSupported [
+	"A browser drops a declaration whose value it cannot read. I know the words of some properties, and take the values of the others for right. With a variable, a browser reads the value only later."
 
 	| word |
+	self usesVariable ifTrue: [ ^ self parsedValue isNotNil ].
 	self isVariable ifTrue: [ ^ true ].
 	value isEmpty ifTrue: [ ^ false ].
 	word := self keyword.
-	(word includesSubstring: 'var(') ifTrue: [ ^ self usesVariable and: [ #( 'display' 'visibility' 'opacity' ) includes: property ] ].
 	(self class wordsForAll includes: word) ifTrue: [ ^ true ].
 	property = 'display' ifTrue: [ ^ word substrings allSatisfy: [ :each | self class displayWords includes: each ] ].
 	property = 'visibility' ifTrue: [ ^ #( 'visible' 'hidden' 'collapse' ) includes: word ].
@@ -110,6 +119,13 @@ HTML5StyleDeclaration >> longhands [
 				  yourself ]
 ]
 
+{ #category : 'private' }
+HTML5StyleDeclaration >> parsedValue [
+	"Answer nil when a var() in it is wrong."
+
+	^ parsed ifNil: [ parsed := HTML5StyleReader new readValue: value ]
+]
+
 { #category : 'printing' }
 HTML5StyleDeclaration >> printOn: aStream [
 
@@ -135,17 +151,33 @@ HTML5StyleDeclaration >> property: aString value: aValue isImportant: aBoolean [
 	isImportant := aBoolean
 ]
 
+{ #category : 'accessing' }
+HTML5StyleDeclaration >> textWith: aBlock [
+	"Answer my value, with the texts that the block answers for the names of the variables in it. Answer nil when one is missing."
+
+	^ self usesVariable
+		  ifTrue: [ self parsedValue textWith: aBlock ]
+		  ifFalse: [ value ]
+]
+
 { #category : 'testing' }
 HTML5StyleDeclaration >> usesVariable [
-	"Answer whether the value is that of one variable, as in var(--box, none)."
+	"Answer whether the value has a variable, as in var(--box, none)."
 
-	| word |
-	word := self keyword.
-	^ (word beginsWith: 'var(') and: [ (word endsWith: ')') and: [ (word indexOf: $)) > (word lastIndexOf: $() ] ]
+	^ value includesSubstring: 'var(' caseSensitive: false
 ]
 
 { #category : 'accessing' }
 HTML5StyleDeclaration >> value [
 
 	^ value
+]
+
+{ #category : 'accessing' }
+HTML5StyleDeclaration >> variableNames [
+	"Answer those of the variables that my value asks for."
+
+	^ self usesVariable
+		  ifTrue: [ self parsedValue names ]
+		  ifFalse: [ #(  ) ]
 ]

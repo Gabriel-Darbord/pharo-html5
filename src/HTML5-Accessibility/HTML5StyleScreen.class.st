@@ -24,6 +24,13 @@ Class {
 	#tag : 'Styles'
 }
 
+{ #category : 'testing' }
+HTML5StyleScreen class >> isAboutOrientation: someQueries [
+	"Does one of the media queries ask how a person holds the screen?"
+
+	^ someQueries anySatisfy: [ :each | (HTML5Characters lowercase: each) includesSubstring: 'orientation' ]
+]
+
 { #category : 'private' }
 HTML5StyleScreen >> compare: aName with: aNumber [
 
@@ -43,6 +50,13 @@ HTML5StyleScreen >> holds: aString [
 	| text |
 	text := (HTML5Characters lowercase: aString) trimBoth.
 	^ text isEmpty or: [ (text splitOn: $,) anySatisfy: [ :each | self holdsQuery: each trimBoth ] ]
+]
+
+{ #category : 'testing' }
+HTML5StyleScreen >> holdsAll: someQueries [
+	"Each argument is a media query list."
+
+	^ someQueries allSatisfy: [ :each | self holds: each ]
 ]
 
 { #category : 'private' }

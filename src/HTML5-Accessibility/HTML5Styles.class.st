@@ -115,8 +115,16 @@ HTML5Styles >> add: aDeclaration at: aKey rank: anArray to: aDictionary [
 HTML5Styles >> addRule: aRule strength: anInteger to: aDictionary [
 
 	aRule isOrientationRule ifTrue: [ orientationRules add: aRule ].
-	(aRule conditions allSatisfy: [ :each | screen holds: each ]) ifFalse: [ ^ self ].
+	(screen holdsAll: aRule conditions) ifFalse: [ ^ self ].
 	(aDictionary at: aRule key ifAbsentPut: [ OrderedCollection new ]) add: anInteger -> aRule
+]
+
+{ #category : 'accessing' }
+HTML5Styles >> allUnreadSheets [
+	"Answer also the addresses of those that count only after a person turns the screen, when the page has styles for that."
+
+	self hasOrientationRules ifFalse: [ ^ self unreadSheets ].
+	^ (self unreadSheets , (self unreadSheetsOn: screen turned)) copyWithoutDuplicates asArray
 ]
 
 { #category : 'initialization' }
@@ -149,8 +157,10 @@ HTML5Styles >> authorRulesOf: aRoot [
 	(aRoot isElement
 		 ifTrue: [ { aRoot } ]
 		 ifFalse: [ #(  ) ]) , (aRoot elementsSelect: [ :each | true ]) do: [ :each |
-		(self sheetOf: each) ifNotNil: [ :text | rules := reader readSheet: text media: (each attributeAt: 'media' ifAbsent: [ '' ]) ] ].
-	unread addAll: (reader unreadOn: screen).
+		(self sheetOf: each) ifNotNil: [ :text | rules := reader readSheet: text media: (self mediaOf: each) ] ].
+	reader
+		numberLayersOn: screen;
+		unreadDo: [ :address :queries | unread add: address -> queries ].
 	^ rules
 ]
 
@@ -196,8 +206,8 @@ HTML5Styles >> contentOf: anElement pseudo: aName [
 	| found |
 	found := self winnersFor: anElement.
 	(#( 'display' 'visibility' ) anySatisfy: [ :each |
-		 (found at: aName , each ifAbsent: [ nil ]) in: [ :pair |
-			 pair isNotNil and: [ #( 'none' 'hidden' ) includes: pair value keyword ] ] ]) ifTrue: [ ^ nil ].
+			 (found at: aName , each ifAbsent: [ nil ]) in: [ :pair |
+				 pair isNotNil and: [ #( 'none' 'hidden' ) includes: (self wordIn: pair value for: anElement) ] ] ]) ifTrue: [ ^ nil ].
 	^ found at: aName , 'content' ifPresent: [ :pair | self textOfContent: pair value value for: anElement ]
 ]
 
@@ -293,6 +303,20 @@ HTML5Styles >> drawingDeclarationsOf: anElement [
 	^ found
 ]
 
+{ #category : 'private' }
+HTML5Styles >> elementNeededFor: aString of: anElement [
+	"The string is the size of the font. A size such as 2em needs that of the parent, and 2rem that of the root. Answer nil when it needs no other."
+
+	| length parent |
+	(aString = 'initial' or: [ HTML5StyleLength fontSizes includesKey: aString ]) ifTrue: [ ^ nil ].
+	parent := flat parentOf: anElement.
+	parent ifNil: [ ^ nil ].
+	length := HTML5StyleLength on: aString.
+	length ifNil: [ ^ parent ].
+	length unit = 'rem' ifTrue: [ ^ self topOf: anElement ].
+	^ (#( 'em' '%' ) includes: length unit) ifTrue: [ parent ]
+]
+
 { #category : 'accessing' }
 HTML5Styles >> flat [
 
@@ -334,8 +358,9 @@ HTML5Styles >> fontSizeOf: anElement in: aNumber root: aRoot [
 	"The number is the size of the parent."
 
 	| value length |
-	value := self valueOf: 'font-size' for: anElement.
-	(value isNil or: [ value = 'inherit' ]) ifTrue: [ ^ aNumber ].
+	value := self wordOf: 'font-size' for: anElement.
+	(value isNil or: [ #( 'inherit' 'unset' 'revert' 'revert-layer' ) includes: value ]) ifTrue: [ ^ aNumber ].
+	value = 'initial' ifTrue: [ ^ 16 ].
 	HTML5StyleLength fontSizes at: value ifPresent: [ :pixels | ^ pixels ].
 	value = 'larger' ifTrue: [ ^ aNumber ifNotNil: [ aNumber * 1.2 ] ].
 	value = 'smaller' ifTrue: [ ^ aNumber ifNotNil: [ aNumber / 1.2 ] ].
@@ -367,6 +392,20 @@ HTML5Styles >> hasAllSheets [
 	^ self unreadSheets isEmpty
 ]
 
+{ #category : 'testing' }
+HTML5Styles >> hasFixedFontSize: anElement [
+	"Is the size of the font the same with every style sheet? Then a style attribute fixes it."
+
+	| element |
+	element := anElement.
+	[ element isNil ] whileFalse: [
+			| declaration |
+			declaration := self declarationOf: 'font-size' for: element.
+			(declaration isNotNil and: [ self isFixed: declaration for: element ]) ifFalse: [ ^ false ].
+			element := self elementNeededFor: declaration keyword of: element ].
+	^ true
+]
+
 { #category : 'private' }
 HTML5Styles >> hasNoBox: aNode [
 	"I look at the node and its parent, not further."
@@ -382,10 +421,10 @@ HTML5Styles >> hasNoBox: aNode [
 
 { #category : 'testing' }
 HTML5Styles >> hasOrientationRules [
-	"Does the page have styles that depend on how a person holds the screen?"
+	"Does the page have styles that depend on how a person holds the screen? They can be in a sheet that nobody gave me."
 
 	self readAll.
-	^ orientationRules isNotEmpty
+	^ orientationRules isNotEmpty or: [ unread anySatisfy: [ :each | HTML5StyleScreen isAboutOrientation: each value ] ]
 ]
 
 { #category : 'initialization' }
@@ -457,10 +496,34 @@ HTML5Styles >> isFarAway: anElement [
 ]
 
 { #category : 'testing' }
+HTML5Styles >> isFixed: aDeclaration for: anElement [
+	"No style sheet is stronger than a style attribute with !important."
+
+	^ aDeclaration isImportant and: [ (self inlineDeclarationsOf: anElement) identityIncludes: aDeclaration ]
+]
+
+{ #category : 'testing' }
 HTML5Styles >> isForOrientation: aDeclaration [
 	"Does the declaration count only on an upright screen, or only on one that lies?"
 
 	^ orientationRules anySatisfy: [ :each | each declarations identityIncludes: aDeclaration ]
+]
+
+{ #category : 'testing' }
+HTML5Styles >> isInCircle: aName of: anElement [
+	"Does the variable need its own value? It needs those of all variables in its declaration, also after a comma. Only declarations for the same element can make a circle. When it needs more than 1000 others, I take it for a circle too."
+
+	| seen waiting |
+	seen := Set new.
+	waiting := OrderedCollection with: aName.
+	[ waiting isEmpty ] whileFalse: [
+			(self declarationOf: waiting removeLast for: anElement) ifNotNil: [ :declaration |
+					declaration variableNames do: [ :each |
+							(each = aName or: [ seen size > 1000 ]) ifTrue: [ ^ true ].
+							(seen includes: each) ifFalse: [
+									seen add: each.
+									waiting addLast: each ] ] ] ].
+	^ false
 ]
 
 { #category : 'testing' }
@@ -517,14 +580,12 @@ HTML5Styles >> isRendered: aNode [
 
 { #category : 'testing' }
 HTML5Styles >> isSheetLink: anElement [
-	"A sheet for paper, one that is turned off, and one that a person must choose change nothing."
+	"A sheet that is turned off, and one that a person must choose change nothing."
 
 	| words |
 	((anElement isHTMLNamed: 'link') and: [ (anElement attributeAt: 'href' ifAbsent: [ '' ]) isNotEmpty ]) ifFalse: [ ^ false ].
 	words := (HTML5Characters lowercase: (anElement attributeAt: 'rel' ifAbsent: [ '' ])) substrings: HTML5Characters whitespace.
-	^ (words includes: 'stylesheet') and: [
-			  (words includes: 'alternate') not and: [
-				  (anElement includesAttribute: 'disabled') not and: [ screen holds: (anElement attributeAt: 'media' ifAbsent: [ '' ]) ] ] ]
+	^ (words includes: 'stylesheet') and: [ (words includes: 'alternate') not and: [ (anElement includesAttribute: 'disabled') not ] ]
 ]
 
 { #category : 'private' }
@@ -555,6 +616,12 @@ HTML5Styles >> isVisible: aNode [
 	^ (self isRendered: aNode) and: [ (self visibilityOf: aNode) = 'visible' and: [ self isOnScreen: aNode ] ]
 ]
 
+{ #category : 'private - rules' }
+HTML5Styles >> mediaOf: anElement [
+
+	^ anElement attributeAt: 'media' ifAbsent: [ '' ]
+]
+
 { #category : 'private' }
 HTML5Styles >> numbersIn: aString [
 	"Answer those in the brackets of a function, without their units."
@@ -567,15 +634,27 @@ HTML5Styles >> numbersIn: aString [
 ]
 
 { #category : 'private' }
+HTML5Styles >> ownVariable: aName of: anElement [
+	"Answer nil when the variable has the value of the element around, and #none when it has no value."
+
+	| declaration text word |
+	declaration := self declarationOf: aName for: anElement.
+	declaration ifNil: [ ^ nil ].
+	(self isInCircle: aName of: anElement) ifTrue: [ ^ #none ].
+	text := (self textIn: declaration for: anElement) ifNil: [ ^ #none ].
+	word := HTML5Characters lowercase: text.
+	word = 'initial' ifTrue: [ ^ #none ].
+	^ (HTML5StyleDeclaration wordsForAll includes: word) ifFalse: [ text ]
+]
+
+{ #category : 'private' }
 HTML5Styles >> ownVisibilityOf: anElement [
 	"Answer nil when the element has that of its parent."
 
-	| declaration word |
-	declaration := self declarationOf: 'visibility' for: anElement.
-	declaration ifNil: [ ^ nil ].
-	declaration keyword = 'initial' ifTrue: [ ^ 'visible' ].
-	word := self valueOf: 'visibility' for: anElement.
-	^ word = 'inherit' ifFalse: [ word ]
+	| word |
+	word := self wordOf: 'visibility' for: anElement.
+	word = 'initial' ifTrue: [ ^ 'visible' ].
+	^ (#( 'inherit' 'unset' 'revert' 'revert-layer' ) includes: word) ifFalse: [ word ]
 ]
 
 { #category : 'accessing' }
@@ -601,21 +680,21 @@ HTML5Styles >> pixelsOf: aProperty for: anElement [
 HTML5Styles >> rankOf: aDeclaration in: aRule strength: anInteger [
 	"Answer four numbers. The first that differs decides. The strength is 0 for the browser and 1 for the page. Rules outside of all layers are stronger than those in a layer, but the mark turns this around."
 
-	| layer |
-	layer := aRule layer ifNil: [ SmallInteger maxVal ].
+	| place |
+	place := aRule layer place.
 	^ aDeclaration isImportant
 		  ifTrue: [
 				  {
 					  (anInteger = 0
 						   ifTrue: [ 6 ]
 						   ifFalse: [ 4 ]).
-					  layer negated.
+					  place negated.
 					  aRule weight.
 					  aRule order } ]
 		  ifFalse: [
 				  {
 					  anInteger.
-					  layer.
+					  place.
 					  aRule weight.
 					  aRule order } ]
 ]
@@ -700,8 +779,15 @@ HTML5Styles >> sheetOf: anElement [
 	(self isSheetLink: anElement) ifFalse: [ ^ nil ].
 	address := anElement attributeAt: 'href'.
 	^ given at: address ifAbsent: [
-			  unread add: address.
+			  unread add: address -> { (self mediaOf: anElement) }.
 			  nil ]
+]
+
+{ #category : 'private' }
+HTML5Styles >> textIn: aDeclaration for: anElement [
+	"Answer its value with the values of the variables for the element, or nil when one is missing."
+
+	^ aDeclaration textWith: [ :name | self variable: name of: anElement ]
 ]
 
 { #category : 'private' }
@@ -749,53 +835,38 @@ HTML5Styles >> turned [
 
 { #category : 'accessing' }
 HTML5Styles >> unreadSheets [
-	"Answer the addresses of the style sheets that the page names and that I do not have."
+	"Answer the addresses of the style sheets that the page names for my screen and that I do not have."
+
+	^ self unreadSheetsOn: screen
+]
+
+{ #category : 'accessing' }
+HTML5Styles >> unreadSheetsOn: aScreen [
 
 	self readAll.
-	^ unread copyWithoutDuplicates asArray
+	^ (unread select: [ :each | aScreen holdsAll: each value ] thenCollect: [ :each | each key ]) copyWithoutDuplicates asArray
 ]
 
 { #category : 'accessing' }
 HTML5Styles >> valueOf: aProperty for: anElement [
 	"Answer the text of the declaration that wins, or nil without one. For revert, it is nil too: what the browser says is not far from it."
 
-	| declaration word |
-	declaration := self declarationOf: aProperty for: anElement.
-	declaration ifNil: [ ^ nil ].
-	word := declaration usesVariable
-		        ifTrue: [
-		        HTML5Characters lowercase: ((self valueOfVariableIn: declaration value for: anElement depth: 1) ifNil: [ ^ nil ]) ]
-		        ifFalse: [ declaration keyword ].
+	| word |
+	word := self wordOf: aProperty for: anElement.
 	^ (#( 'initial' 'unset' 'revert' 'revert-layer' ) includes: word) ifFalse: [ word ]
 ]
 
-{ #category : 'private' }
-HTML5Styles >> valueOfVariableIn: aString for: anElement depth: anInteger [
-	"The string is like var(--box, none). The text after the comma counts when no element around has the variable. Two variables can name each other, so there is a limit."
+{ #category : 'accessing' }
+HTML5Styles >> variable: aName of: anElement [
+	"Answer the value of the variable, or nil when it has none. An element without a declaration of its own has the value of the element around. A var() in the declaration is one of the element with the declaration, not of the elements in it."
 
-	| inside name found |
-	inside := aString copyFrom: 5 to: aString size - 1.
-	name := (inside copyUpTo: $,) trimBoth.
+	| found |
 	found := flat
-		         inherited: name asSymbol
+		         inherited: aName asSymbol
 		         of: anElement
-		         default: ''
-		         do: [ :each |
-		         each isElement ifTrue: [ (self declarationOf: name for: each) ifNotNil: [ :one | self variableIn: one ] ] ].
-	found isEmpty ifTrue: [ found := (inside copyAfter: $,) trimBoth ].
-	found isEmpty ifTrue: [ ^ nil ].
-	((HTML5Characters lowercase: found) beginsWith: 'var(') ifFalse: [ ^ found ].
-	^ anInteger < 10 ifTrue: [ self valueOfVariableIn: found for: anElement depth: anInteger + 1 ]
-]
-
-{ #category : 'private' }
-HTML5Styles >> variableIn: aDeclaration [
-	"Answer nil when the variable has the value of the element around, and an empty text when it has none."
-
-	| word |
-	word := aDeclaration keyword.
-	word = 'initial' ifTrue: [ ^ '' ].
-	^ (HTML5StyleDeclaration wordsForAll includes: word) ifFalse: [ aDeclaration value ]
+		         default: #none
+		         do: [ :each | each isElement ifTrue: [ self ownVariable: aName of: each ] ].
+	^ found == #none ifFalse: [ found ]
 ]
 
 { #category : 'accessing' }
@@ -814,4 +885,25 @@ HTML5Styles >> winnersFor: anElement [
 	"Answer the declarations that win for the element, by the name of the property, with that of the pseudo-element before it."
 
 	^ winners at: anElement ifAbsentPut: [ self cascadeFor: anElement ]
+]
+
+{ #category : 'private' }
+HTML5Styles >> wordIn: aDeclaration for: anElement [
+	"Answer the value in lowercase. Answer nil when a variable in it has no value, or one that makes the declaration wrong."
+
+	| declaration |
+	aDeclaration usesVariable ifFalse: [ ^ aDeclaration keyword ].
+	declaration := HTML5StyleDeclaration new
+		               property: aDeclaration property
+		               value: ((self textIn: aDeclaration for: anElement) ifNil: [ ^ nil ])
+		               isImportant: false;
+		               yourself.
+	^ declaration isRight ifTrue: [ declaration keyword ]
+]
+
+{ #category : 'private' }
+HTML5Styles >> wordOf: aProperty for: anElement [
+	"Answer nil without a declaration."
+
+	^ (self declarationOf: aProperty for: anElement) ifNotNil: [ :declaration | self wordIn: declaration for: anElement ]
 ]

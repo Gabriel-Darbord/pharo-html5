@@ -30,6 +30,21 @@ HTML5StylesTest >> testBrokenRules [
 		self assert: sheet -> (HTML5StyleReader new readSheet: sheet) size equals: sheet -> expected ]
 ]
 
+{ #category : 'tests - values' }
+HTML5StylesTest >> testCirclesOfVariables [
+	"All variables in a circle have no value, also with a text after a comma. One that only asks for them has its own text."
+
+	self
+		assertAll:
+			#( '<p style="--a:var(--a); display:var(--a, none)" data-test>' false '<p style="--a:var(--b, block); --b:var(--a, block); display:var(--a, none)" data-test>'
+			   false '<p style="--a:var(--b, block); --b:var(--a, block); display:var(--b, none)" data-test>'
+			   false '<p style="--a:var(--b) var(--c, block); --b:var(--a); --c:var(--b, block); display:var(--c, none)" data-test>'
+			   false '<p style="--a:var(--b); --b:var(--a); --c:var(--b, none); display:var(--c)" data-test>'
+			   false '<div style="--a:none"><p style="--b:var(--a); display:var(--b)" data-test>'
+			   false )
+		with: [ :node | node styles isRendered: node element ]
+]
+
 { #category : 'tests - cascade' }
 HTML5StylesTest >> testConditions [
 
@@ -45,17 +60,50 @@ HTML5StylesTest >> testConditions [
 ]
 
 { #category : 'tests - reader' }
+HTML5StylesTest >> testConditionsOfSupport [
+	"What a browser cannot read is false, and the whole condition is false when its form is wrong."
+
+	#( '(display: grid)' true '(display: bogus)' false 'not (display: grid)' false 'NOT (display: bogus)' true '(gap: 1px)'
+	   true '(--a: b)' true '(display: grid !important)' true '(color: var(--a))' true '(color: var(a))' false '(display:)'
+	   false '(display)' false 'not (display)' true '(display: grid) and (display: bogus)' false '(display: grid) or (display: bogus)'
+	   true '(display: bogus) or (not (display: bogus))' true '((display: grid) and (gap: 1px)) or (display: bogus)'
+	   true '(display: grid) and (gap: 1px) or (color: red)' false '(display: grid) (gap: 1px)' false '(display: grid) and'
+	   false 'not (display: bogus) and (gap: 1px)' false 'not not (gap: 1px)' false 'selector(a > b)' true 'selector(a:nothing)'
+	   false 'not selector(a:nothing)' true 'font-tech(variations)' true 'nothing(a)' false 'not(display: bogus)'
+	   false 'display: grid' false '' false ) pairsDo: [ :condition :expected |
+		self assert: condition -> (HTML5StyleReader new isSupported: condition) equals: condition -> expected ]
+]
+
+{ #category : 'tests - reader' }
 HTML5StylesTest >> testCutSheets [
 	"A sheet can end at every place. The reader makes the best of it."
 
 	| sheet |
-	sheet := '@charset "a"; @import url("b.css") layer(x) supports(display: grid) print; @import (; @import url(c.css); @layer a, b;
+	sheet := '@charset "a"; @import url("b.css") layer(x) supports(display: grid) print; @import (; @import url(c.css); @layer a, b.c;
 @media (min-width: 3px) { p > a:not(.b) { display: none !important; --A: var(--b, none) } @supports not (a: b) { u { display: none } } }
-@layer q { i { visibility: hidden } } b { display: var( --A ); c: "x" }'.
+@supports (selector(a > b) or (not (c: d !important))) and (e: f) { s { display: none } }
+@layer q { @layer r { i { visibility: hidden } } } b { display: var( --A ) var(--b, var(--c)); c: "x" }'.
 	0 to: sheet size do: [ :each |
 			HTML5StyleReader new readSheet: (sheet first: each).
 			HTML5StyleReader new readSheet: (sheet allButFirst: each).
-			HTML5StyleReader new readDeclarations: (sheet allButFirst: each) ]
+			HTML5StyleReader new readDeclarations: (sheet allButFirst: each).
+			HTML5StyleReader new isSupported: (sheet allButFirst: each).
+			HTML5StyleReader new readValue: (sheet allButFirst: each) ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testFixedFontSize [
+	"Only a style attribute with the mark is stronger than each sheet."
+
+	self
+		assertAll:
+			#( '<p data-test>' false '<p style="font-size:20px" data-test>' false '<p style="font-size:20px!important" data-test>'
+			   true '<p style="font:20px serif!important" data-test>' true '<style>p{font-size:20px!important}</style><p data-test>'
+			   false '<p style="font-size:2em!important" data-test>' false '<body style="font-size:20px!important"><p style="font-size:2em!important" data-test>'
+			   true '<body style="font-size:20px!important"><p style="font-size:2rem!important" data-test>'
+			   false '<html style="font-size:2rem!important"><p style="font-size:2rem!important" data-test>'
+			   true )
+		with: [ :node | node styles hasFixedFontSize: node element ]
 ]
 
 { #category : 'tests - values' }
@@ -65,7 +113,9 @@ HTML5StylesTest >> testFontSize [
 		assertAll: #( '<p data-test>' 16 '<h1 data-test>' 32 '<div style="font-size:20px"><p style="font-size:150%" data-test>'
 			   30 '<div style="font-size:20px"><p style="font-size:2rem" data-test>'
 			   32 '<p style="font-size:10vw" data-test>' nil '<p style="font:italic 12px/1.5 serif" data-test>'
-			   12 )
+			   12 '<div style="font-size:20px"><p style="font-size:initial" data-test>'
+			   16 '<div style="font-size:20px"><p style="font-size:unset" data-test>'
+			   20 )
 		with: [ :node | node styles fontSizeOf: node element ]
 ]
 
@@ -103,6 +153,58 @@ HTML5StylesTest >> testImports [
 			reader := HTML5StyleReader new.
 			reader readSheet: sheet.
 			self assert: sheet -> reader unread equals: sheet -> expected ]
+]
+
+{ #category : 'tests - sheets' }
+HTML5StylesTest >> testImportsWithConditions [
+	"The words in the brackets of supports() can also be a declaration without brackets."
+
+	#( 'supports(display: grid)' false 'supports(display: bogus)' true 'supports(not (display: bogus))'
+	   false 'supports(not (display: grid))' true 'supports((display: grid) and (gap: 1px))'
+	   false 'supports((display: grid) and (display: bogus))' true 'layer(a) supports(display: bogus) screen'
+	   true 'layer(a) supports(display: grid) screen' false ) pairsDo: [ :conditions :expected |
+			| page styles |
+			page := HTML5Parser parse: ('<style>@import "hide.css" {1};</style><p>x' format: { conditions }).
+			styles := HTML5Styles on: page.
+			styles at: 'hide.css' putSheet: 'p { display: none }'.
+			self assert: conditions -> (styles isRendered: (page firstElementNamed: 'p')) equals: conditions -> expected ]
+]
+
+{ #category : 'tests - cascade' }
+HTML5StylesTest >> testLayersInLayers [
+	"A layer in a layer has its place in the layer around, and the rules of the layer around are stronger. With the mark all of this turns around."
+
+	self
+		assertAll: #( '<style>@layer a,b; @layer a{@layer c{p{display:none}}} @layer b{p{display:block}}</style><p data-test>'
+			   true '<style>@layer a,b; @layer b{@layer c{p{display:none}}} @layer a{p{display:block}}</style><p data-test>'
+			   false '<style>@layer a{p{display:none} @layer c{p{display:block}}}</style><p data-test>'
+			   false '<style>@layer a{p{display:none!important} @layer c{p{display:block!important}}}</style><p data-test>'
+			   true '<style>@layer a.c, b; @layer a{@layer c{p{display:none}}} @layer b{p{display:block}}</style><p data-test>'
+			   true '<style>@layer a.c, a.b; @layer a.b{p{display:none}} @layer a{@layer c{p{display:block}}}</style><p data-test>'
+			   false '<style>@layer a{@layer b,c; @layer c{p{display:none}}} @layer a.b{p{display:block}}</style><p data-test>'
+			   false '<style>@layer c; @layer a{@layer c{p{display:none}}} @layer c{p{display:block}}</style><p data-test>'
+			   false '<style>@layer a{p{display:block}} @layer a, b{p{display:none}}</style><p data-test>'
+			   true '<style>@media print{@layer b;} @layer a{p{display:block}} @layer b{p{display:none}}</style><p data-test>'
+			   false )
+		with: [ :node | node styles isRendered: node element ]
+]
+
+{ #category : 'tests - sheets' }
+HTML5StylesTest >> testLayersOfImports [
+	"The layers in an imported sheet are in the layer of the import."
+
+	#( '@layer base, theme; @import "inner.css" layer(base); @layer theme { p { display: block } }'
+	   true '@layer base, theme; @import "inner.css" layer(theme); @layer base { p { display: block } }'
+	   false '@import "inner.css" layer; @layer theme { p { display: block } }'
+	   true '@import "inner.css"; @layer widgets { p { display: block } }'
+	   true '@import "inner.css" layer(a); @layer a.other { p { display: block } }'
+	   true '@layer a.other; @import "inner.css" layer(a); @layer a.other { p { display: block } }'
+	   false ) pairsDo: [ :sheet :expected |
+			| page styles |
+			page := HTML5Parser parse: '<style>' , sheet , '</style><p>x'.
+			styles := HTML5Styles on: page.
+			styles at: 'inner.css' putSheet: '@layer widgets { p { display: none } }'.
+			self assert: sheet -> (styles isRendered: (page firstElementNamed: 'p')) equals: sheet -> expected ]
 ]
 
 { #category : 'tests - values' }
@@ -169,6 +271,24 @@ HTML5StylesTest >> testShadowTreesHaveTheirOwnSheets [
 ]
 
 { #category : 'tests - sheets' }
+HTML5StylesTest >> testSheetForTheTurnedScreen [
+	"A sheet that counts only on an upright screen is missing there, and not on the first screen."
+
+	| page styles |
+	page := HTML5Parser parse:
+		        '<link rel=stylesheet href=a.css media="(orientation: portrait)"><link rel=stylesheet href=b.css media=print><p>x'.
+	styles := HTML5Styles on: page.
+	self assertEmpty: styles unreadSheets.
+	self assert: styles isComplete.
+	self deny: styles turned isComplete.
+	self assert: styles allUnreadSheets equals: #( 'a.css' ).
+	styles at: 'a.css' putSheet: 'p { display: none }'.
+	self assertEmpty: styles allUnreadSheets.
+	self assert: (styles isRendered: (page firstElementNamed: 'p')).
+	self deny: (styles turned isRendered: (page firstElementNamed: 'p'))
+]
+
+{ #category : 'tests - sheets' }
 HTML5StylesTest >> testUnreadSheets [
 	"The page names two sheets for the screen. I answer their addresses, until somebody gives me the text."
 
@@ -200,6 +320,34 @@ HTML5StylesTest >> testVariables [
 		with: [ :node | node styles isRendered: node element ]
 ]
 
+{ #category : 'tests - values' }
+HTML5StylesTest >> testVariablesOfParents [
+	"A child gets the value of a variable, and not the var() in it."
+
+	self
+		assertAll: #( '<div style="--x:none;--box:var(--x)"><p style="--x:block;display:var(--box)" data-test>'
+			   false '<div style="--x:block;--box:var(--x)"><p style="--x:none;display:var(--box)" data-test>'
+			   true '<div style="--box:var(--x)"><p style="--x:none;display:var(--box)" data-test>'
+			   true '<div style="--box:var(--x)"><p style="--x:block;display:var(--box, none)" data-test>'
+			   false '<div style="--box:none"><p style="--box:var(--x, inherit);display:var(--box)" data-test>'
+			   false '<div style="--box:none"><p style="--box:var(--x, initial);display:var(--box)" data-test>'
+			   true )
+		with: [ :node | node styles isRendered: node element ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testVariablesWithoutValue [
+	"The text after the comma counts for a variable without a value, also when the value needs another one that is missing. An empty value is a value."
+
+	self
+		assertAll:
+			#( '<p style="--a:var(--b); display:var(--a, none)" data-test>' false '<p style="--a:block var(--b); display:var(--a, none)" data-test>'
+			   false '<p style="--a:var(--b, none); display:var(--a, block)" data-test>'
+			   false '<p style="--a:; display:var(--a, none)" data-test>' true '<p style="--a:bogus; display:var(--a, none)" data-test>'
+			   true '<p style="display:none; display:var(--a)" data-test>' true )
+		with: [ :node | node styles isRendered: node element ]
+]
+
 { #category : 'tests - boxes' }
 HTML5StylesTest >> testVisible [
 
@@ -210,4 +358,19 @@ HTML5StylesTest >> testVisible [
 			   false '<p style="clip-path:inset(50%)" data-test>' false '<p style="width:1px;overflow:hidden" data-test>'
 			   false '<p style="width:1px" data-test>' true )
 		with: [ :node | node styles isVisible: node element ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testWrongNamesOfVariables [
+	"The name of a variable starts with two signs. A browser drops a declaration with another name, so the one before it counts. These names are also those of things that the styles remember."
+
+	self
+		assertAll: #( '<p style="display:var(inline)" data-test>' true '<p style="display:var(isRendered)" data-test>'
+			   true '<p style="display:none; display:var(isRendered)" data-test>'
+			   false '<p style="display:none; display:var()" data-test>' false '<p style="display:none; display:var(--)" data-test>'
+			   false '<p style="display:none; display:var(--a block)" data-test>'
+			   false '<p style="display:none; display:var(--a, var(b))" data-test>'
+			   false '<p style="display:var( --a , none )" data-test>' false '<p style="display:var(--a, none" data-test>'
+			   false )
+		with: [ :node | node styles isRendered: node element ]
 ]

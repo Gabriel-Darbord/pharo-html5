@@ -9,7 +9,7 @@ rules first conditions. ""#('(orientation: landscape)')""
 rules last pseudoElement. ""'before'""
 ```
 
-My conditions are the texts of the media queries around me. All of them must hold.
+My conditions are the texts of the media queries around me. All of them must hold. My layer is an HTML5StyleLayer, also outside of all layers.
 "
 Class {
 	#name : 'HTML5StyleRule',
@@ -35,12 +35,11 @@ HTML5StyleRule >> conditions [
 ]
 
 { #category : 'initialization' }
-HTML5StyleRule >> conditions: anArray layer: anInteger order: anotherInteger [
-	"The layer is nil outside of all layers."
+HTML5StyleRule >> conditions: anArray layer: aLayer order: anInteger [
 
 	conditions := anArray.
-	layer := anInteger.
-	order := anotherInteger
+	layer := aLayer.
+	order := anInteger
 ]
 
 { #category : 'accessing' }
@@ -53,7 +52,7 @@ HTML5StyleRule >> declarations [
 HTML5StyleRule >> isOrientationRule [
 	"Do I hold only when the screen is upright, or only when it lies?"
 
-	^ conditions anySatisfy: [ :each | (HTML5Characters lowercase: each) includesSubstring: 'orientation' ]
+	^ HTML5StyleScreen isAboutOrientation: conditions
 ]
 
 { #category : 'accessing' }
