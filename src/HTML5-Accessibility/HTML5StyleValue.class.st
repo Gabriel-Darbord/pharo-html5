@@ -5,8 +5,8 @@ I am the value of a declaration in a style, cut at each `var()`. So I can put th
 | value |
 value := HTML5StyleReader new readValue: 'inline var(--box, var(--other, flex))'.
 value names. ""#('--box' '--other')""
-value textWith: [ :name | name = '--box' ifTrue: [ 'grid' ] ]. ""'inline grid'""
-value textWith: [ :name | nil ]. ""'inline flex'""
+(value textWith: [ :name | name = '--box' ifTrue: [ HTML5StyleText on: 'grid' ] ]) contents. ""'inline grid'""
+(value textWith: [ :name | nil ]) contents. ""'inline flex'""
 ```
 
 I have one text more than references. A reference is an association from the name of the variable to the value after its comma, or to nil without a comma.
@@ -32,21 +32,17 @@ HTML5StyleValue >> names [
 
 { #category : 'converting' }
 HTML5StyleValue >> textWith: aBlock [
-	"The block answers the text of the variable with this name, or nil. Answer nil when a variable has no text and no comma. Variables in variables can make a text longer and longer. So I add no more after 10000 characters: a text that long is a value, and wrong for each property whose words I know."
+	"The block answers the HTML5StyleText of the variable with this name, or nil. Answer such a text, or nil when a variable has none and no comma."
 
-	| found size |
-	found := OrderedCollection with: texts first.
-	size := 0.
+	| found |
+	found := OrderedCollection with: (HTML5StyleText on: texts first).
 	references withIndexDo: [ :each :index |
 			| text |
 			text := (aBlock value: each key) ifNil: [ each value ifNotNil: [ :other | other textWith: aBlock ] ].
-			text ifNil: [ ^ nil ].
-			size > 10000 ifFalse: [
-					found
-						add: (text first: (text size min: 10001));
-						add: (texts at: index + 1).
-					size := size + text size ] ].
-	^ ' ' join: (found reject: [ :each | each isEmpty ])
+			found
+				add: (text ifNil: [ ^ nil ]);
+				add: (HTML5StyleText on: (texts at: index + 1)) ].
+	^ HTML5StyleText joining: found asArray
 ]
 
 { #category : 'initialization' }

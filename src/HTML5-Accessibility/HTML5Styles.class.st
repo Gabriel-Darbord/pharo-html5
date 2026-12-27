@@ -27,7 +27,8 @@ Class {
 		'unread',
 		'orientationRules',
 		'isAllRead',
-		'ignoresUnread'
+		'ignoresUnread',
+		'leavesOut'
 	],
 	#classInstVars : [
 		'browserRules'
@@ -136,17 +137,6 @@ HTML5Styles >> at: anAddress putSheet: aString [
 	self forget
 ]
 
-{ #category : 'private' }
-HTML5Styles >> attributeNamedIn: tokens from: anInteger of: anElement [
-
-	| place |
-	place := anInteger.
-	[ (tokens at: place) type == #whitespace ] whileTrue: [ place := place + 1 ].
-	^ (tokens at: place) isIdentifier
-		  ifTrue: [ anElement attributeAt: (HTML5Characters lowercase: (tokens at: place) value) ifAbsent: [ '' ] ]
-		  ifFalse: [ '' ]
-]
-
 { #category : 'private - rules' }
 HTML5Styles >> authorRulesOf: aRoot [
 
@@ -162,6 +152,7 @@ HTML5Styles >> authorRulesOf: aRoot [
 	reader
 		numberLayersOn: screen;
 		unreadDo: [ :address :queries | unread add: address -> queries ].
+	reader hasDroppedRules ifTrue: [ self leaveOut ].
 	^ rules
 ]
 
@@ -196,11 +187,12 @@ HTML5Styles >> cascadeFor: anElement [
 
 { #category : 'accessing' }
 HTML5Styles >> contentOf: anElement pseudo: aName [
-	"Answer the text before or after the element that a sheet adds, or nil. The name is before, after or marker. A text for screen readers can follow after a slash."
+	"Answer the text before or after the element that a sheet adds, or nil. The name is before, after or marker."
 
 	((self wordOf: 'display' for: anElement pseudo: aName) = 'none' or: [
-		 (self wordOf: 'visibility' for: anElement pseudo: aName) = 'hidden' ]) ifTrue: [ ^ nil ].
-	^ (self textOf: 'content' for: anElement pseudo: aName) ifNotNil: [ :text | self textOfContent: text for: anElement ]
+		 #( 'hidden' 'collapse' ) includes: (self wordOf: 'visibility' for: anElement pseudo: aName) ]) ifTrue: [ ^ nil ].
+	^ (self textOf: 'content' for: anElement pseudo: aName) ifNotNil: [ :text |
+		  (HTML5StyleReader new readContent: text) textFor: anElement ]
 ]
 
 { #category : 'accessing' }
@@ -401,6 +393,7 @@ HTML5Styles >> forget [
 	winners := IdentityDictionary new.
 	roots := IdentityDictionary new.
 	isAllRead := false.
+	leavesOut := false.
 	flat ifNotNil: [ flat forget ]
 ]
 
@@ -611,6 +604,19 @@ HTML5Styles >> isVisible: aNode [
 	^ (self isRendered: aNode) and: [ (self visibilityOf: aNode) = 'visible' and: [ self isOnScreen: aNode ] ]
 ]
 
+{ #category : 'private' }
+HTML5Styles >> leaveOut [
+
+	leavesOut := true
+]
+
+{ #category : 'testing' }
+HTML5Styles >> leavesOut [
+	"Did I leave out a rule or a text up to now, because it is too long for me? Then an element can be hidden, or have a text, and I do not know it."
+
+	^ leavesOut
+]
+
 { #category : 'private - rules' }
 HTML5Styles >> mediaOf: anElement [
 
@@ -781,27 +787,6 @@ HTML5Styles >> textOf: aProperty for: anElement pseudo: aName [
 			  declaration usesVariable
 				  ifTrue: [ (self scopeOf: anElement pseudo: aName) textOf: aProperty ]
 				  ifFalse: [ declaration value ] ]
-]
-
-{ #category : 'private' }
-HTML5Styles >> textOfContent: aString for: anElement [
-	"Answer nil when there is no text, and nothing for a picture or a counter."
-
-	| text tokens found |
-	tokens := (HTML5SelectorTokenizer on: aString) tokens.
-	text := WriteStream on: ''.
-	found := false.
-	tokens withIndexDo: [ :each :index |
-			each type == #string ifTrue: [
-					found := true.
-					text nextPutAll: each value ].
-			(each type == #function and: [ (HTML5Characters lowercase: each value) = 'attr' ]) ifTrue: [
-					found := true.
-					text nextPutAll: (self attributeNamedIn: tokens from: index + 1 of: anElement) ].
-			(each isDelimiter: $/) ifTrue: [
-					found := true.
-					text := WriteStream on: '' ] ].
-	^ found ifTrue: [ text contents ]
 ]
 
 { #category : 'private' }

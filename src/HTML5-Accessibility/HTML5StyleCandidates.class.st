@@ -47,15 +47,22 @@ HTML5StyleCandidates class >> on: someAssociations [
 		  yourself
 ]
 
+{ #category : 'accessing' }
+HTML5StyleCandidates >> at: anInteger [
+	"Answer the declaration at this place, or nil after the last one."
+
+	^ anInteger <= pairs size ifTrue: [ (pairs at: anInteger) value ]
+]
+
 { #category : 'initialization' }
 HTML5StyleCandidates >> pairs: someAssociations [
 
 	pairs := someAssociations
 ]
 
-{ #category : 'private' }
+{ #category : 'accessing' }
 HTML5StyleCandidates >> placeAfter: anInteger for: aWord [
-	"With revert, only the sheet of the browser counts. With revert-layer, neither the layer counts nor what is between its rules with the mark and those without. But an attribute style with the mark takes only itself away: https://www.w3.org/TR/css-cascade-5/#revert-layer"
+	"Answer where to go on when the declaration at this place has this word. With revert, only the sheet of the browser counts. With revert-layer, neither the layer counts nor what is between its rules with the mark and those without. But an attribute style with the mark takes only itself away: https://www.w3.org/TR/css-cascade-5/#revert-layer"
 
 	| rank isAttribute limit |
 	rank := (pairs at: anInteger) key.
@@ -91,17 +98,9 @@ HTML5StyleCandidates >> strongestWith: aBlock [
 	| place |
 	place := 1.
 	[ place <= pairs size ] whileTrue: [
-			| pair word |
-			pair := pairs at: place.
-			word := aBlock value: pair value.
-			(HTML5StyleDeclaration wordsToGoBack includes: word) ifFalse: [ ^ pair value ].
+			| word |
+			word := aBlock value: (self at: place).
+			(HTML5StyleDeclaration wordsToGoBack includes: word) ifFalse: [ ^ self at: place ].
 			place := self placeAfter: place for: word ].
 	^ nil
-]
-
-{ #category : 'accessing' }
-HTML5StyleCandidates >> variableNames [
-	"Answer those of the variables in all my declarations."
-
-	^ pairs flatCollect: [ :each | each value variableNames ] as: Array
 ]

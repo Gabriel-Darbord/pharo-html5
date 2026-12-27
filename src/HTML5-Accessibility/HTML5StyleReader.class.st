@@ -7,7 +7,7 @@ I read a style sheet, or the text of a `style` attribute, as far as a check of a
 
 I read rules, rules in rules, `@media`, `@supports` and `@layer`. I skip the other rules with an at sign, and the properties that no check asks for. What is wrong in a sheet I skip, as a browser does.
 
-I read the condition of an `@supports`, and also that of an `@import`. I know the words of `display`, `visibility`, `letter-spacing` and `word-spacing`. I take it that a browser supports the other properties, with every value.
+I read the condition of an `@supports`, and also that of an `@import`. I know the values of `display`, `visibility`, `opacity`, `content`, `letter-spacing` and `word-spacing`. I take it that a browser supports the other properties, with every value.
 
 ```smalltalk
 HTML5StyleReader new isSupported: '(display: grid) and (not (display: bogus))'. ""true""
@@ -36,7 +36,8 @@ Class {
 		'given',
 		'opened',
 		'stage',
-		'top'
+		'top',
+		'dropped'
 	],
 	#category : 'HTML5-Accessibility-Styles',
 	#package : 'HTML5-Accessibility',
@@ -80,6 +81,13 @@ HTML5StyleReader >> declarationTo: anInteger [
 		  yourself
 ]
 
+{ #category : 'testing' }
+HTML5StyleReader >> hasDroppedRules [
+	"Did I leave out a rule in other rules, because its whole selector is too long for me?"
+
+	^ dropped isNotEmpty
+]
+
 { #category : 'reading - imports' }
 HTML5StyleReader >> import: anAddress conditions: anArray layer: aLayer [
 	"The rules of the other sheet come before those that I read next. My copy adds to the same rules, layers and addresses as I do. Two sheets can name each other, so nobody reads a sheet inside itself."
@@ -115,6 +123,7 @@ HTML5StyleReader >> initialize [
 	super initialize.
 	rules := OrderedCollection new.
 	unread := OrderedCollection new.
+	dropped := OrderedCollection new.
 	layer := top := HTML5StyleLayer new.
 	conditions := #(  ).
 	given := Dictionary new.
@@ -151,11 +160,13 @@ HTML5StyleReader >> isSupported: aString [
 
 { #category : 'private' }
 HTML5StyleReader >> nested: aString [
-	"An ampersand stands for the selector around. Without one, it is in front. A bad page could make the text longer and longer, so there is a limit."
+	"An ampersand stands for the selector around. Without one, it is in front. A bad page could make the text longer and longer, so there is a limit. I remember that I left the rule out. A selector without text is wrong, so nobody reads the rule."
 
 	| outer |
 	outer := ':is(<1p>)' expandMacrosWith: selectors.
-	aString size + (outer size * ((aString occurrencesOf: $&) max: 1)) > 10000 ifTrue: [ ^ '' ].
+	aString size + (outer size * ((aString occurrencesOf: $&) max: 1)) > 10000 ifTrue: [
+			dropped add: aString.
+			^ '' ].
 	(aString includes: $&) ifTrue: [ ^ aString copyReplaceAll: '&' with: outer ].
 	^ String streamContents: [ :stream |
 			  (self partsOf: aString)
@@ -395,6 +406,16 @@ HTML5StyleReader >> readConditionTo: anInteger [
 	^ self readConditionPart ifNil: [ false ] ifNotNil: [ :answer |
 			  self skipSpaces.
 			  index >= anInteger and: [ answer not ] ]
+]
+
+{ #category : 'reading - values' }
+HTML5StyleReader >> readContent: aString [
+	"Answer an HTML5StyleContent. It says itself whether it is right."
+
+	self read: aString.
+	^ HTML5StyleContent new
+		  tokens: tokens closers: closers;
+		  yourself
 ]
 
 { #category : 'reading' }

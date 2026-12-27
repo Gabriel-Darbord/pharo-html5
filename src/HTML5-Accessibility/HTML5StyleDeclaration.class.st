@@ -93,7 +93,7 @@ HTML5StyleDeclaration >> isRight [
 
 { #category : 'testing' }
 HTML5StyleDeclaration >> isSupported [
-	"A browser drops a declaration whose value it cannot read. I know the words of some properties, and take the values of the others for right. With a variable, a browser reads the value only later."
+	"A browser drops a declaration whose value it cannot read. I know the values of some properties, and take those of the others for right. With a variable, a browser reads the value only later."
 
 	| word |
 	self usesVariable ifTrue: [ ^ self parsedValue isNotNil ].
@@ -103,6 +103,8 @@ HTML5StyleDeclaration >> isSupported [
 	(self class wordsForAll includes: word) ifTrue: [ ^ true ].
 	property = 'display' ifTrue: [ ^ self isDisplay: word substrings ].
 	property = 'visibility' ifTrue: [ ^ #( 'visible' 'hidden' 'collapse' ) includes: word ].
+	property = 'content' ifTrue: [ ^ (HTML5StyleReader new readContent: value) isRight ].
+	property = 'opacity' ifTrue: [ ^ HTML5StyleLength isShare: word ].
 	(property = 'letter-spacing' or: [ property = 'word-spacing' ]) ifTrue: [
 		^ word = 'normal' or: [ HTML5StyleLength isLength: word ] ].
 	^ true
@@ -182,11 +184,11 @@ HTML5StyleDeclaration >> property: aString value: aValue isImportant: aBoolean [
 
 { #category : 'accessing' }
 HTML5StyleDeclaration >> textWith: aBlock [
-	"Answer my value, with the texts that the block answers for the names of the variables in it. Answer nil when one is missing."
+	"Answer my value as an HTML5StyleText. The block answers such a text for the name of each variable in it, or nil. Answer nil when one is missing."
 
 	^ self usesVariable
 		  ifTrue: [ self parsedValue textWith: aBlock ]
-		  ifFalse: [ value ]
+		  ifFalse: [ HTML5StyleText on: value ]
 ]
 
 { #category : 'testing' }

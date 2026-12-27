@@ -9,6 +9,18 @@ Class {
 	#tag : 'Styles'
 }
 
+{ #category : 'private' }
+HTML5StylesTest >> assertContents: pairs [
+	"Each pair is the style of p::before and the text that it adds to the paragraph, or nil."
+
+	pairs pairsDo: [ :style :expected |
+			| page |
+			page := HTML5Parser parse: ('<style>p::before\{{1}\}</style><p title=T>' format: { style }).
+			self
+				assert: style -> ((HTML5Styles on: page) contentOf: (page firstElementNamed: 'p') pseudo: 'before')
+				equals: style -> expected ]
+]
+
 { #category : 'tests' }
 HTML5StylesTest >> testBoxesOfTheBrowser [
 
@@ -45,6 +57,15 @@ HTML5StylesTest >> testCirclesOfVariables [
 		with: [ :node | node styles isRendered: node element ]
 ]
 
+{ #category : 'tests - values' }
+HTML5StylesTest >> testCirclesStayWithoutValue [
+	"The same variables are asked for more than once."
+
+	self assertContents: #( '--a:var(--b);--b:var(--a,"x");--c:var(--b);display:var(--a,block);content:var(--c)'
+		   nil '--a:var(--b);--b:var(--a,"x");--c:var(--a,"y");display:var(--b,block);content:var(--c)'
+		   'y' )
+]
+
 { #category : 'tests - cascade' }
 HTML5StylesTest >> testConditions [
 
@@ -74,6 +95,23 @@ HTML5StylesTest >> testConditionsOfSupport [
 	   false '(bogus (display: grid))' false 'not (bogus (display: grid))' true '(display: grid) bogus (gap: 1px)'
 	   false '(display: grid flex)' false 'not (letter-spacing: 1s)' true '(word-spacing: 1em)' true ) pairsDo: [ :condition :expected |
 		self assert: condition -> (HTML5StyleReader new isSupported: condition) equals: condition -> expected ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testContents [
+	"A browser drops a value of content that it cannot read, and then the one before counts. A value that is wrong because of a variable leaves nothing."
+
+	self assertContents:
+		#( 'content:"x"' 'x' 'content:"x" "y"' 'xy' 'content:"x" / "y"' 'y' 'content:"x" / ""' '' 'content:none' nil 'content:normal'
+		   nil 'content:url(a.png)' nil 'content:url("a.png")' nil 'content:url("a.png") / "y" "z"' 'yz' 'content:URL(a.png) "x"'
+		   'x' 'content:counters(a, ".") "x"' 'x' 'content:open-quote "x" close-quote' 'x' 'content:attr(title)' 'T' 'content:attr(title, "x")'
+		   'T' 'content:attr(class)' '' 'content:attr(class, "x")' 'x' 'content:attr(class, attr(title))'
+		   'T' 'content:linear-gradient(red, blue) / "x"' 'x' 'content:"a";content:5px "x"' 'a' 'content:"a";content:none "x"'
+		   'a' 'content:"a";content:"x", "y"' 'a' 'content:"a";content:/ "x"' 'a' 'content:"a";content:"x" /'
+		   'a' 'content:"a";content:"x" / "y" / "z"' 'a' 'content:"a";content:"x" / url(b.png)' 'a' 'content:"a";content:bogus'
+		   'a' 'content:"a";content:bogus("x")' 'a' 'content:"a";content:("x")' 'a' 'content:"a";content:attr(5)'
+		   'a' '--x:5px;content:var(--x) "x"' nil 'content:"a";--x:5px;content:var(--x) "x"' nil '--x:"x";content:var(--x) / var(--x) "y"'
+		   'xy' '--x:none;content:var(--x)' nil 'content:var(--x, "x")' 'x' )
 ]
 
 { #category : 'tests - reader' }
@@ -146,6 +184,14 @@ HTML5StylesTest >> testGoBackToAnotherLayer [
 			   false '<svg><g display="none" style="display:revert-layer" data-test>'
 			   false '<svg><g display="none" style="display:revert" data-test>' true )
 		with: [ :node | node styles isRendered: node element ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testHiddenContents [
+
+	self assertContents: #( 'visibility:collapse;content:"x"' nil '--s:collapse;visibility:var(--s);content:"x"'
+		   nil 'visibility:HIDDEN;content:"x"' nil 'visibility:visible;content:"x"' 'x' 'display:none;content:"x"'
+		   nil )
 ]
 
 { #category : 'tests - sheets' }
@@ -266,6 +312,19 @@ HTML5StylesTest >> testLongChainsOfVariables [
 ]
 
 { #category : 'tests - values' }
+HTML5StylesTest >> testLongContents [
+	"A text of a variable counts like one that the sheet writes itself."
+
+	#( 9999 '--l:"{1}Save";content:var(--l)' 10000 '--l:"{1}Save";content:var(--l)' 200000 '--l:"{1}Save";content:var(--l)'
+	   20000 '--l:url({1});content:var(--l) / "Save"' ) pairsDo: [ :size :style |
+			| page found |
+			page := HTML5Parser parse:
+				        ('<style>p::before\{{1}\}</style><p>' format: { (style format: { (String new: size withAll: $a) }) }).
+			found := (HTML5Styles on: page) contentOf: (page firstElementNamed: 'p') pseudo: 'before'.
+			self assert: size -> (found last: 4) equals: size -> 'Save' ]
+]
+
+{ #category : 'tests - values' }
 HTML5StylesTest >> testLongValues [
 	"Variables in variables can make a very long text. It is wrong for display, but it is a value, so the text after the comma does not count."
 
@@ -293,6 +352,33 @@ HTML5StylesTest >> testNamesOfVariables [
 			   false '<div style="--Box:none"><p style="--Box:initial; display:var(--Box)" data-test>'
 			   true )
 		with: [ :node | node styles isRendered: node element ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testOnlyDeclarationsThatCount [
+	"A declaration that another one replaces makes no circle, also when a name or a text after a comma has the word revert in it."
+
+	self
+		assertAll: #( '<style>p{--x:var(--x);--revert:none;--x:var(--revert);display:var(--x,block)}</style><p data-test>'
+			   false '<style>@layer a{p{--x:var(--x)}} @layer b{p{--ok:none;--x:var(--ok,revert-layer)}} p{display:var(--x,block)}</style><p data-test>'
+			   false '<style>@layer a{p{--x:var(--x)}} @layer b{p{--x:var(--ok,revert-layer)}} p{display:var(--x,none)}</style><p data-test>'
+			   false '<style>@layer a{p{--x:var(--y);--y:none}} @layer b{p{--x:var(--ok,revert-layer)}} p{display:var(--x,block)}</style><p data-test>'
+			   false '<style>@layer a{p{--x:var(--y)}} @layer b{p{--x:var(--ok,revert-layer);--y:var(--x)}} p{display:var(--x,none)}</style><p data-test>'
+			   false )
+		with: [ :node | node styles isRendered: node element ]
+]
+
+{ #category : 'tests - values' }
+HTML5StylesTest >> testOpacity [
+	"The opacity is a number or a percentage, and not a length."
+
+	self
+		assertAll:
+			#( '<p style="opacity:0" data-test>' false '<p style="opacity:0%" data-test>' false '<p style="opacity:0px" data-test>'
+			   true '<p style="opacity:0;opacity:1px" data-test>' false '<p style="--o:0;opacity:var(--o)" data-test>'
+			   false '<p style="--o:0px;opacity:var(--o)" data-test>' true '<p style="opacity:0;opacity:calc(1 / 2)" data-test>'
+			   true '<p style="opacity:0;opacity:bogus" data-test>' false )
+		with: [ :node | node styles isVisible: node element ]
 ]
 
 { #category : 'tests - cascade' }

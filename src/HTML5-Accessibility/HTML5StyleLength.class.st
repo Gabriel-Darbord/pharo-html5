@@ -72,6 +72,15 @@ HTML5StyleLength class >> isLength: aString [
 ]
 
 { #category : 'testing' }
+HTML5StyleLength class >> isShare: aString [
+	"Is it a number or a percentage, as for the opacity? A calculation can be one."
+
+	^ (self on: aString)
+		  ifNil: [ self calculations anySatisfy: [ :each | aString beginsWith: each , '(' ] ]
+		  ifNotNil: [ :length | #( '' '%' ) includes: length unit ]
+]
+
+{ #category : 'testing' }
 HTML5StyleLength class >> isSize: aString [
 
 	^ (self isLength: aString) or: [ self fontSizes includesKey: aString ]

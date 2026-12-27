@@ -205,6 +205,9 @@ has the doubts, and the text of a report names them. These are the cases:
 
 - **A style sheet that the check does not have.** It can hide the element with the
   fault. [Style sheets](#style-sheets) says what to do.
+- **Styles that are too long.** Variables in variables, or rules in rules, can make a
+  text that no program can compute. The check stops at 100,000 signs for the text of
+  variables, and at 10,000 for a selector.
 - **New words of ARIA.** A role or an attribute is only in the draft of WAI-ARIA 1.3.
   Some browsers know it already.
 - **Elements that a script defines**, such as `my-list`. The script can give them a
@@ -262,10 +265,11 @@ What it reads of the sheets:
   not know the place, the size or the colour of an element.
 - `@media`, for a screen of 1280 by 720 pixels, and `@layer`, also with layers in a
   layer. The words `revert` and `revert-layer` go back to a weaker rule.
-- `@supports`, and `supports()` of an `@import`. The check knows the words of
-  `display`, `visibility`, `letter-spacing` and `word-spacing`, and the units of a
-  length, so `(display: bogus)` and `(letter-spacing: 1s)` are false. It takes it that
-  a browser supports the other properties, with every value.
+- `@supports`, and `supports()` of an `@import`. The check knows the values of
+  `display`, `visibility`, `opacity`, `content`, `letter-spacing` and `word-spacing`,
+  so `(display: bogus)` and `(letter-spacing: 1s)` are false. In a calculation such as
+  `calc()` it looks at the units at most. It takes it that a browser supports the other
+  properties, with every value.
 - Variables (`var()`) only in `display`, `visibility`, `opacity` and `content`. A
   pseudo-element such as `::before` can have its own.
 

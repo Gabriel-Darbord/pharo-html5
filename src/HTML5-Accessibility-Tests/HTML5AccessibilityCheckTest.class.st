@@ -295,3 +295,31 @@ HTML5AccessibilityCheckTest >> testTextOfManyFaults [
 	self assert: (text includesSubstring: 'and more').
 	self assert: text lines size < 500
 ]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testTooLongStyles [
+	"Variables in variables, and rules in rules, can make a text that nobody can compute. It can be the name of the button, or hide it. So a fault is a doubt."
+
+	| variables rules |
+	variables := String streamContents: [ :stream |
+			             0 to: 40 do: [ :each |
+					             stream nextPutAll: ('--v{1}:var(--v{2}) var(--v{2});' format: {
+								              each.
+								              (each + 1) }) ] ].
+	rules := String streamContents: [ :stream |
+			         stream nextPutAll: 'button{'.
+			         40 timesRepeat: [ stream nextPutAll: '&&{' ].
+			         stream nextPutAll: 'display:none' ].
+	{
+		('button::before\{{1}--v41:"Save";content:var(--v0)\}' format: { variables }).
+		rules.
+		('button\{{1}--v41:none;display:var(--v0)\}' format: { variables }) }
+		with: #( #cannotTell #cannotTell #failed )
+		do: [ :style :expected |
+				| result |
+				result := (HTML5AccessibilityCheck new
+					           rules: { HTML5ButtonNameRule };
+					           check: (HTML5Parser parse: ('<style>{1}</style><button></button>' format: { style }))) results first.
+				self assert: style -> result outcome equals: style -> expected.
+				self deny: result waitsForSheet ]
+]

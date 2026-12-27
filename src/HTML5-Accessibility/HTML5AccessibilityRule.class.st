@@ -172,11 +172,16 @@ HTML5AccessibilityRule >> doubt: anAccessibleElement because: aReason advice: an
 
 { #category : 'answering' }
 HTML5AccessibilityRule >> fail: anAccessibleElement because: aReason advice: anAdvice [
-	"A style sheet that nobody gave me can hide the element or give it a text. Then the page alone cannot decide."
+	"A style sheet that nobody gave me can hide the element or give it a text. So can a part of a sheet that is too long for the styles. Then the page alone cannot decide."
 
 	(self class readsStyles and: [ self hasStyles not ]) ifTrue: [
 			self doubt: anAccessibleElement because: aReason , ' A style sheet that I did not read can change this.' advice: anAdvice.
 			^ results last waitForSheet ].
+	(self class readsStyles and: [ self styles leavesOut ]) ifTrue: [
+			^ self
+				  doubt: anAccessibleElement
+				  because: aReason , ' A part of the styles that is too long for me can change this.'
+				  advice: anAdvice ].
 	self
 		add: #failed
 		of: anAccessibleElement

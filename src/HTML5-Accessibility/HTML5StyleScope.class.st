@@ -6,14 +6,16 @@ I know the values of the variables that a style declares for one element, or for
 page := HTML5Parser parse: '<style>p { --a: 1 } p::before { --b: var(--a) 2 }</style><p>'.
 styles := HTML5Styles on: page.
 scope := HTML5StyleScope on: styles element: (page firstElementNamed: 'p') pseudo: 'before'.
-scope variable: '--a'. ""'1'""
-scope variable: '--b'. ""'1 2'""
+(scope variable: '--a') contents. ""'1'""
+(scope variable: '--b') contents. ""'1 2'""
 scope variable: '--c'. ""nil""
 ```
 
 The name of the pseudo-element is empty when I am for the element. A pseudo-element has the variables of its element, and an element those of the element around it, unless they declare their own.
 
 A variable can need others. I compute the values in an order in which each one is there before somebody needs it. Variables that need each other have no value.
+
+My `values` have an HTML5StyleText for each variable that I computed, nil when the value comes from outside, and `#none` when there is no value. While I compute a variable that goes back to a weaker declaration, `places` says at which of its declarations I am.
 "
 Class {
 	#name : 'HTML5StyleScope',
@@ -22,7 +24,8 @@ Class {
 		'styles',
 		'element',
 		'pseudo',
-		'values'
+		'values',
+		'places'
 	],
 	#category : 'HTML5-Accessibility-Styles',
 	#package : 'HTML5-Accessibility',
@@ -44,45 +47,59 @@ HTML5StyleScope >> candidatesFor: aName [
 ]
 
 { #category : 'private' }
-HTML5StyleScope >> computeAll: someNames [
-	"They need each other when they are more than one. A name alone can need itself."
+HTML5StyleScope >> compute: aName [
+	"Answer the names of the variables that I must compute before, or nothing when I know the value of this one. A weaker declaration counts only when those before it go back to it."
 
-	| isCircle |
-	isCircle := someNames size > 1 or: [ (self namesNeededBy: someNames first) includes: someNames first ].
-	someNames do: [ :each |
-			values at: each put: (isCircle
-					 ifTrue: [ #none ]
-					 ifFalse: [ self computeVariable: each ]) ]
+	| candidates place declaration |
+	(values includesKey: aName) ifTrue: [ ^ #(  ) ].
+	candidates := self declarationsOf: aName.
+	place := places at: aName ifAbsent: [ 1 ].
+	[ (declaration := candidates at: place) isNil ] whileFalse: [
+			| missing text |
+			missing := self namesMissingFor: declaration.
+			missing ifNotEmpty: [
+					places at: aName put: place.
+					^ missing ].
+			text := self textIn: declaration.
+			(self goesBack: text) ifFalse: [
+					values at: aName put: (self variableWith: text).
+					^ #(  ) ].
+			place := candidates placeAfter: place for: text keyword ].
+	values at: aName put: nil.
+	^ #(  )
 ]
 
 { #category : 'private' }
-HTML5StyleScope >> computeVariable: aName [
-	"The values of the variables that it needs are there already."
+HTML5StyleScope >> declarationsOf: aName [
+	"To find all of them takes time, and mostly the strongest is enough."
 
-	| text word |
-	text := (self textOf: aName ifAbsent: [ ^ nil ]) ifNil: [ ^ #none ].
-	word := HTML5Characters lowercase: text.
-	word = 'initial' ifTrue: [ ^ #none ].
-	^ (HTML5StyleDeclaration wordsForAll includes: word) ifFalse: [ text ]
+	| declaration |
+	declaration := styles declarationOf: pseudo , aName for: element.
+	declaration ifNil: [ ^ HTML5StyleCandidates on: #(  ) ].
+	(declaration value includesSubstring: 'revert' caseSensitive: false) ifTrue: [ ^ self candidatesFor: aName ].
+	^ HTML5StyleCandidates on: { (#( 0 0 0 0 ) -> declaration) }
+]
+
+{ #category : 'testing' }
+HTML5StyleScope >> goesBack: aText [
+
+	^ aText isNotNil and: [ HTML5StyleDeclaration wordsToGoBack includes: aText keyword ]
 ]
 
 { #category : 'initialization' }
 HTML5StyleScope >> initialize [
 
 	super initialize.
-	values := Dictionary new
+	values := Dictionary new.
+	places := Dictionary new
 ]
 
 { #category : 'private' }
-HTML5StyleScope >> namesNeededBy: aName [
-	"These are all variables in its declaration, also after a comma, but only those that I did not compute before. When the declaration can go back to a weaker one, I take the names in all of them."
+HTML5StyleScope >> namesMissingFor: aDeclaration [
+	"Answer the variables in it that have a declaration here, and that I did not compute."
 
-	| declaration |
-	(values includesKey: aName) ifTrue: [ ^ #(  ) ].
-	declaration := (styles declarationOf: pseudo , aName for: element) ifNil: [ ^ #(  ) ].
-	^ (declaration usesVariable and: [ declaration value includesSubstring: 'revert' caseSensitive: false ])
-		  ifTrue: [ (self candidatesFor: aName) variableNames ]
-		  ifFalse: [ declaration variableNames ]
+	^ aDeclaration variableNames select: [ :each |
+		  (values includesKey: each) not and: [ (styles declarationOf: pseudo , each for: element) isNotNil ] ]
 ]
 
 { #category : 'initialization' }
@@ -98,7 +115,10 @@ HTML5StyleScope >> ownVariable: aName [
 	"Answer nil when the variable has its value from outside, and #none when it has no value."
 
 	values at: aName ifPresent: [ :value | ^ value ].
-	(HTML5StyleNameGroups needs: [ :name | self namesNeededBy: name ]) groupsFrom: aName do: [ :group | self computeAll: group ].
+	HTML5StyleNameGroups new groupsFrom: aName do: [ :group :isCircle |
+			isCircle
+				ifTrue: [ group do: [ :each | values at: each put: #none ] ]
+				ifFalse: [ self compute: group first ] ].
 	^ values at: aName
 ]
 
@@ -110,25 +130,27 @@ HTML5StyleScope >> textIn: aDeclaration [
 
 { #category : 'accessing' }
 HTML5StyleScope >> textOf: aProperty [
-	"Answer the value of the property, with those of the variables in it. Answer nil without a declaration, when a variable has no value, or when its value makes the declaration wrong."
+	"Answer the value of the property, with those of the variables in it. Answer nil without a declaration, when a variable has no value, or when its value makes the declaration wrong. The properties that I know have a few words as their value, but the content can have a long text. When it is too long for me, I tell it."
 
 	| text |
-	text := (self textOf: aProperty ifAbsent: [ ^ nil ]) ifNil: [ ^ nil ].
+	text := (self valueOf: aProperty) ifNil: [ ^ nil ].
+	text isTooLong ifTrue: [
+			aProperty = 'content' ifTrue: [ styles leaveOut ].
+			^ nil ].
 	^ (HTML5StyleDeclaration new
-		   property: aProperty value: text isImportant: false;
-		   isRight) ifTrue: [ text ]
+		   property: aProperty value: text contents isImportant: false;
+		   isRight) ifTrue: [ text contents ]
 ]
 
 { #category : 'private' }
-HTML5StyleScope >> textOf: aName ifAbsent: aBlock [
+HTML5StyleScope >> valueOf: aProperty [
 	"Answer nil when a variable in the value has none. A value such as var(--box, revert-layer) goes back to a weaker declaration only when the variable has no value."
 
-	| declaration text |
-	declaration := (styles declarationOf: pseudo , aName for: element) ifNil: [ ^ aBlock value ].
-	text := self textIn: declaration.
-	(HTML5StyleDeclaration wordsToGoBack includes: (self wordIn: declaration)) ifFalse: [ ^ text ].
-	declaration := (self candidatesFor: aName) strongestWith: [ :each | self wordIn: each ].
-	^ self textIn: (declaration ifNil: [ ^ aBlock value ])
+	| text |
+	text := self textIn: ((styles declarationOf: pseudo , aProperty for: element) ifNil: [ ^ nil ]).
+	(self goesBack: text) ifFalse: [ ^ text ].
+	^ ((self candidatesFor: aProperty) strongestWith: [ :each | (self textIn: each) ifNotNil: [ :other | other keyword ] ])
+		  ifNotNil: [ :declaration | self textIn: declaration ]
 ]
 
 { #category : 'accessing' }
@@ -143,7 +165,11 @@ HTML5StyleScope >> variable: aName [
 ]
 
 { #category : 'private' }
-HTML5StyleScope >> wordIn: aDeclaration [
+HTML5StyleScope >> variableWith: aText [
 
-	^ (self textIn: aDeclaration) ifNotNil: [ :text | HTML5Characters lowercase: text ]
+	| word |
+	aText ifNil: [ ^ #none ].
+	word := aText keyword.
+	word = 'initial' ifTrue: [ ^ #none ].
+	^ (HTML5StyleDeclaration wordsForAll includes: word) ifFalse: [ aText ]
 ]
