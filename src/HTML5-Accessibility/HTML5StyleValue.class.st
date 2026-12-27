@@ -23,6 +23,12 @@ Class {
 	#tag : 'Styles'
 }
 
+{ #category : 'testing' }
+HTML5StyleValue >> hasNames [
+
+	^ references isNotEmpty
+]
+
 { #category : 'accessing' }
 HTML5StyleValue >> names [
 	"Answer those of all variables, also of those after a comma."

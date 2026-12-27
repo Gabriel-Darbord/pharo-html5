@@ -147,6 +147,30 @@ HTML5StylesTest >> testCutSheets [
 ]
 
 { #category : 'tests' }
+HTML5StylesTest >> testDamagedContents [
+	"No value of content stops the check, however wrong it is."
+
+	| random parts |
+	random := Random seed: 75477.
+	parts := #( '"var(--x)"' 'var(' 'var(--x)' 'var(--x,' 'attr(' 'attr(a' 'type(<number>#)' 'type(<string>+' 'counter(' 'counters(n,'
+	            'url(' 'url("var(")' 'env(' 'calc(1' ')' ',' '/' '"' '''' ' ' '|' '#' '{' '}' '(' ';' 'content:' '--x:' '&' '\' '5px'
+	            'none' 'revert' 'open-quote' 'linear-gradient(' ).
+	3000 timesRepeat: [
+			| sheet page styles |
+			sheet := String streamContents: [ :stream |
+					         stream nextPutAll: 'p::before{--x:"b";content:'.
+					         (random nextInteger: 9) timesRepeat: [ stream nextPutAll: (parts atRandom: random) ] ].
+			page := HTML5Parser parse: ('<style>{1}</style><p a="1,">' format: { sheet }).
+			styles := (HTML5Styles on: page) readAs: #showing.
+			[ styles contentOf: (page firstElementNamed: 'p') pseudo: 'before' ]
+				on: Error
+				do: [ :error |
+						self fail: ('{1}: {2}' format: {
+									 sheet.
+									 error description }) ] ]
+]
+
+{ #category : 'tests' }
 HTML5StylesTest >> testDeepNesting [
 	"A selector in many others is read in a short time."
 
@@ -320,6 +344,36 @@ HTML5StylesTest >> testLengths [
 	   false 'calc(1px + 1s)' false 'calc(2px * sin(30deg))' true 'max(1px, 2%)' true 'max(1px) 2px' false 'calc(1px' true 'rotate(1px)'
 	   false 'calc(1px) + (2px)' false ) pairsDo: [ :text :expected |
 		self assert: text -> (HTML5StyleLength isLength: text) equals: text -> expected ]
+]
+
+{ #category : 'tests' }
+HTML5StylesTest >> testListsInAttributes [
+	"A list needs its commas or its spaces in the right places. With a comma, the type is right, but the property content can have none."
+
+	| lists |
+	lists := #( '<number>#' ',' nil '<number>#' '1 2' nil '<number>#' '1,,2' nil '<number>#' '1,' nil '<number>#' ',1' nil '<number>#'
+	            '' nil '<number>#' '1' #wrong '<number>#' '1, 2' #wrong '<number>#' '1, a' nil '<number>#' 'calc(1), 2' #wrong '<number>#'
+	            'calc(1,2)' #unknown '<number>#' 'min(1, 2) 3' nil '<number>+' '1 2' #wrong '<number>+' '1, 2' nil '<number>+'
+	            'calc(1) calc(2)' #unknown '<number>' '1 2' nil '<number>' 'calc(1) 2' nil '<number>' 'calc(1' #unknown '<color>#'
+	            ',' nil '<color>#' 'red,' nil '<color>#' 'rgb(1, 2, 3), red' #unknown '<color>' 'red blue' nil '<color>' ',' nil '<transform-list>'
+	            'scale(1) scale(2)' #unknown '<string>#' '"a"' #text '<string>#' '"a", "b"' #wrong '<string>+' '"a" "b"' #text '<string> | <number>#'
+	            '1,' nil '<string> | <number>' '1' #wrong ).
+	lists groupsOf: 3 atATimeDo: [ :syntax :value :expected |
+			| found |
+			found := (HTML5StyleAttributeType on: ('type({1})' format: { syntax })) read: value.
+			self
+				assert: {
+						syntax.
+						value.
+						(found ifNotNil: [ found key ]) }
+				equals: {
+						syntax.
+						value.
+						expected } ].
+	self assert: ((HTML5StyleAttributeType on: 'type(<string>+)') read: '"a" "b"') value equals: 'ab'.
+	#( 'type(<number>#)' true 'type( <number> | auto )' true 'type(" <number> ")' true 'type(< number>)' false 'type(<number> #)'
+	   false 'type(<transform-list>#)' false 'type( )' false 'type(" ")' false 'type(<number>|)' false 'type(<url>)' false )
+		pairsDo: [ :text :expected | self assert: text -> (HTML5StyleAttributeType on: text) isRight equals: text -> expected ]
 ]
 
 { #category : 'tests - values' }
@@ -503,6 +557,18 @@ HTML5StylesTest >> testSheetForTheTurnedScreen [
 	self assertEmpty: styles allUnreadSheets.
 	self assert: (styles isRendered: (page firstElementNamed: 'p')).
 	self deny: (styles turned isRendered: (page firstElementNamed: 'p'))
+]
+
+{ #category : 'tests' }
+HTML5StylesTest >> testSignsOfVariablesInStrings [
+	"In a string or in an address, var( is no variable. So the rest of the value must be right."
+
+	self assertContents:
+		#( 'content:"var(--x)"' 'var(--x)' 'content:"a";content:"var(--x)" attr()' 'a' 'content:"a";content:"var(--x)" 5px'
+		   'a' 'content:"a";content:url("var(--x)") attr(,)' 'a' 'content:url("var(--x)") / "x"' 'x' '--x:"b";content:"var(--x)" var(--x)'
+		   'var(--x)b' '--x:"var(";content:var(--x) "b"' 'var(b' '--x:"b";content:"a";content:var(--x) attr()'
+		   nil 'content:"a";content:"var(" var()' 'a' ).
+	self deny: (HTML5StyleReader new isSupported: '(content: "var(--x)" attr())')
 ]
 
 { #category : 'tests' }

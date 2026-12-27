@@ -16,7 +16,8 @@ The rules for the value are in https://www.w3.org/TR/css-content-3/#content-prop
 I have the tokens, and for each one that opens a bracket the place of the token that closes it. For an element, I make parts of them. A part is an association of its kind and its text:
 
 - `#text` has the text of a string or of an attribute.
-- `#counter` and `#quote` add a text that only a browser knows.
+- `#number` is a counter with ordinary numbers. Only a browser knows the number.
+- `#counter` is any other counter, and `#quote` a quotation mark. Only a browser knows the text.
 - `#unknown` is a value that only a browser knows, such as an `env()`. It can also be a wrong one.
 - `#picture` adds no text, and `#slash` is the slash.
 - `#wrong` makes the whole value wrong.
@@ -43,7 +44,7 @@ HTML5StyleContent >> areRight: someParts [
 	slash := kinds indexOf: #slash.
 	slash = 0 ifTrue: [ ^ true ].
 	^ slash > 1 and: [
-		  slash < kinds size and: [ (kinds allButFirst: slash) allSatisfy: [ :each | #( #text #counter ) includes: each ] ] ]
+		  slash < kinds size and: [ (kinds allButFirst: slash) allSatisfy: [ :each | #( #text #number #counter ) includes: each ] ] ]
 ]
 
 { #category : 'private' }
@@ -81,6 +82,13 @@ HTML5StyleContent >> commaAfter: anInteger [
 	^ (self placesFrom: anInteger + 1 to: close - 1) detect: [ :each | (tokens at: each) isDelimiter: $, ] ifNone: [ close ]
 ]
 
+{ #category : 'accessing' }
+HTML5StyleContent >> components [
+	"Answer the tokens of each part that is in no brackets, without the spaces between them. A function has all tokens up to its closing bracket."
+
+	^ (self placesFrom: 1 to: tokens size - 1) collect: [ :each | tokens copyFrom: each to: ((closers at: each) ifNil: [ each ]) ]
+]
+
 { #category : 'private' }
 HTML5StyleContent >> counterAt: anInteger [
 	"In the brackets there is the name of the counter, for counters() a string to put between the numbers, and perhaps the way to write the numbers. With the word none, a browser writes nothing."
@@ -94,9 +102,10 @@ HTML5StyleContent >> counterAt: anInteger [
 		^ #wrong -> nil ].
 	(self isName: arguments first first) ifFalse: [ ^ #wrong -> nil ].
 	(size = 2 and: [ (tokens at: arguments second first) type ~~ #string ]) ifTrue: [ ^ #wrong -> nil ].
-	arguments size = size ifTrue: [ ^ #counter -> nil ].
+	arguments size = size ifTrue: [ ^ (self kindOfCounter: arguments) -> nil ].
 	style := arguments last first.
 	(self wordAt: style) = 'none' ifTrue: [ ^ #text -> '' ].
+	(self wordAt: style) = 'decimal' ifTrue: [ ^ (self kindOfCounter: arguments) -> nil ].
 	^ ((self isName: style) or: [ (self functionAt: style) = 'symbols' ])
 		  ifTrue: [ #counter -> nil ]
 		  ifFalse: [ #wrong -> nil ]
@@ -173,6 +182,20 @@ HTML5StyleContent >> isRightReference: anInteger [
 	(name isNotEmpty and: [ name last isIdentifier ]) ifFalse: [ ^ false ].
 	(self functionAt: anInteger) = 'env' ifTrue: [ ^ name size = 1 ].
 	^ (self typeIn: head) ifNil: [ true ] ifNotNil: [ :type | type isRight ]
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> kindOfCounter: someArguments [
+	"The counter has ordinary numbers. A string between them can have words."
+
+	| hasWords |
+	hasWords := someArguments anySatisfy: [ :each |
+			            | token |
+			            token := tokens at: each first.
+			            token type == #string and: [ token value anySatisfy: [ :character | character isLetter ] ] ].
+	^ hasWords
+		  ifTrue: [ #counter ]
+		  ifFalse: [ #number ]
 ]
 
 { #category : 'private' }
@@ -253,20 +276,23 @@ HTML5StyleContent >> textFor: anElement [
 
 { #category : 'accessing' }
 HTML5StyleContent >> textFor: anElement ifUnknown: aBlock [
-	"Answer nil when I add no text. The block answers what stands for a text that only a browser knows, or nil."
+	"Answer nil when I add no text. The block gets the kind of a text that only a browser knows: #number or #text. It answers what stands for this text, or nil."
 
 	| parts slash texts |
 	parts := self partsFrom: 1 to: tokens size - 1 for: anElement.
-	(parts anySatisfy: [ :each | each key == #unknown ]) ifTrue: [ ^ aBlock value ].
+	(parts anySatisfy: [ :each | each key == #unknown ]) ifTrue: [ ^ aBlock cull: #text ].
 	(self areRight: parts) ifFalse: [ ^ nil ].
 	slash := parts findFirst: [ :each | each key == #slash ].
-	texts := (parts allButFirst: slash)
-		         collect: [ :each |
-				         (#( #counter #quote ) includes: each key)
-					         ifTrue: [ aBlock value ]
-					         ifFalse: [ each value ] ]
-		         thenReject: [ :each | each isNil ].
+	texts := (parts allButFirst: slash) collect: [ :each | self textOf: each ifUnknown: aBlock ] thenReject: [ :each | each isNil ].
 	^ (slash > 0 or: [ texts isNotEmpty ]) ifTrue: [ '' join: texts ]
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> textOf: aPart ifUnknown: aBlock [
+
+	aPart key == #number ifTrue: [ ^ aBlock cull: #number ].
+	(#( #counter #quote ) includes: aPart key) ifTrue: [ ^ aBlock cull: #text ].
+	^ aPart value
 ]
 
 { #category : 'initialization' }

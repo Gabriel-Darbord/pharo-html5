@@ -132,6 +132,16 @@ HTML5AccessibilityCheckTest >> testAssertionNeedsTheSheets [
 ]
 
 { #category : 'tests' }
+HTML5AccessibilityCheckTest >> testContentThatStoppedTheCheck [
+	"A list with a comma alone, and a wrong attr() after a string with var(, give no text. The check goes on."
+
+	self assertOutcomes:
+		#( '<style>button::before{content:attr(data-n type(<number>#), "Save")}</style><button data-n=","></button><button data-n="1 2"></button><button data-n="1,,2"></button><button data-n="1,"></button><button data-n="1, 2"></button>'
+		   #( #passed #passed #passed #passed #failed ) '<style>button::before{content:"var(--x)" attr()}</style><button></button>'
+		   #( #failed ) )
+]
+
+{ #category : 'tests' }
 HTML5AccessibilityCheckTest >> testDoubtForContents [
 	"Only a browser knows the number of a counter, the marks for a quotation and the values of env(). A value that is wrong gives no name."
 
@@ -164,6 +174,65 @@ HTML5AccessibilityCheckTest >> testDoubtForLongSelectors [
 			#( #failed ).
 			('<style>.other\{{1}</style><button></button><button class=other></button>' format: { nested }).
 			#( #failed #cannotTell ) }
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testDoubtForNegatedSelectors [
+	"A rule that finds perhaps too many elements finds perhaps too few in a :not(), also one rule deeper."
+
+	#( '&{button:not(&){' '&{&{button:not(&){' 'button:not(&){' '&{:nth-child(1 of :not(&)){' '&{&:not(.a){button:not(&){' ) do: [
+			:rules |
+			self assertOutcomes: {
+					('<style>.{1}\{{2}display:none</style><button></button>' format: {
+							 (String new: 10001 withAll: $x).
+							 rules }).
+					#( #cannotTell ) } ].
+	self assertOutcomes: #( '<style>.xxx{&{button:not(&){display:none}}}</style><button></button>'
+		   #( #inapplicable ) )
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testDoubtOfAttributes [
+	"Each attribute of an element has a fault of its own."
+
+	| results |
+	results := (HTML5AccessibilityCheck new
+		            rules: { HTML5AriaAttributeAllowedRule };
+		            check: (HTML5Parser parse:
+					             '<style>button::before{content:counter(a)}</style><button aria-checked=true aria-level=1 aria-label=Go></button>'))
+		           results.
+	self assert: (results collect: [ :each | each attribute -> each outcome ] as: Array) equals: {
+			('aria-checked' -> #failed).
+			('aria-level' -> #failed).
+			('aria-label' -> #passed) }
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testDoubtOfTheReason [
+	"The words of the reason can differ with what I cannot compute. The fault is the same, unless the unknown text can have the words that a person sees."
+
+	#( 'counter(section)' 'Save' #failed 'counter(section, decimal)' 'Save' #failed 'counters(section, ".")' 'Save' #failed 'counter(section)'
+	   'Delete 9' #cannotTell 'counters(section, "Save")' 'Save' #cannotTell 'counter(section, names)' 'Save' #cannotTell 'open-quote'
+	   'Save' #cannotTell 'env(a)' 'Save' #cannotTell '"9"' 'Save' #failed 'counter(section)' 'Delete' #passed )
+		groupsOf: 3
+		atATimeDo: [ :content :label :expected |
+				| page results |
+				page := '<style>#lab\{counter-reset:section 9\}#lab::after\{content:{1}\}</style><span id=lab>Delete </span><button aria-labelledby=lab>{2}</button>'
+					        format: {
+							        content.
+							        label }.
+				results := (HTML5AccessibilityCheck new
+					            rules: { HTML5VisibleLabelRule };
+					            check: (HTML5Parser parse: page)) results.
+				self
+					assert: {
+							content.
+							label.
+							results first outcome }
+					equals: {
+							content.
+							label.
+							expected } ]
 ]
 
 { #category : 'tests' }

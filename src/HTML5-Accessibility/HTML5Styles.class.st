@@ -104,6 +104,20 @@ HTML5Styles class >> reset [
 	browserRules := nil
 ]
 
+{ #category : 'accessing' }
+HTML5Styles class >> signForNumber [
+	"In a reading that shows, it stands for a number that I cannot compute. Unicode keeps this sign free, and no page may have it."
+
+	^ Character value: 16rFFFF
+]
+
+{ #category : 'accessing' }
+HTML5Styles class >> signForText [
+	"In a reading that shows, it stands for a text that I cannot compute. Such a text can have every word."
+
+	^ Character value: 16rFFFC
+]
+
 { #category : 'private - cascade' }
 HTML5Styles >> add: aDeclaration at: aKey rank: anArray to: aDictionary [
 	"With the same rank, the last declaration of the rule wins."
@@ -192,7 +206,10 @@ HTML5Styles >> contentOf: anElement pseudo: aName [
 	((self wordOf: 'display' for: anElement pseudo: aName) = 'none' or: [
 		 #( 'hidden' 'collapse' ) includes: (self wordOf: 'visibility' for: anElement pseudo: aName) ]) ifTrue: [ ^ nil ].
 	^ (self textOf: 'content' for: anElement pseudo: aName) ifNotNil: [ :text |
-		  (HTML5StyleReader new readContent: text) textFor: anElement ifUnknown: [ self unknownText ] ]
+			  (HTML5StyleReader new readContent: text) textFor: anElement ifUnknown: [ :kind |
+					  kind == #number
+						  ifTrue: [ self unknownNumber ]
+						  ifFalse: [ self unknownText ] ] ]
 ]
 
 { #category : 'private' }
@@ -838,11 +855,24 @@ HTML5Styles >> turned [
 ]
 
 { #category : 'private' }
+HTML5Styles >> unknown: aCharacter [
+
+	isUnsure := true.
+	^ reading == #showing ifTrue: [ String with: aCharacter ]
+]
+
+{ #category : 'private' }
+HTML5Styles >> unknownNumber [
+	"Answer what stands for a number that I cannot compute, or nil. It has no letters."
+
+	^ self unknown: self class signForNumber
+]
+
+{ #category : 'private' }
 HTML5Styles >> unknownText [
 	"Answer what stands for a text that I cannot compute, or nil."
 
-	isUnsure := true.
-	^ reading == #showing ifTrue: [ String with: (Character value: 16rFFFC) ]
+	^ self unknown: self class signForText
 ]
 
 { #category : 'accessing' }

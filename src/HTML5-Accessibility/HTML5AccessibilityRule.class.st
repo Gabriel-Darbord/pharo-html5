@@ -133,16 +133,16 @@ HTML5AccessibilityRule >> checkLanguageOf: anAccessibleElement [
 
 { #category : 'checking' }
 HTML5AccessibilityRule >> checkTree: aTree [
-	"When the styles have something that they cannot compute, I check the page again with their guesses. A fault that is not there each time is a doubt."
+	"When the styles have something that they cannot compute, I check the page again with their guesses. A fault that is not there each time is a doubt. The words of its reason can differ, because they can have a name or a role that the styles change."
 
 	| found |
 	found := self resultsIn: aTree.
 	(self class readsStyles and: [ self isUnsure and: [ found anySatisfy: [ :each | each isFailed ] ] ]) ifFalse: [ ^ found ].
 	aTree otherReadings do: [ :each |
-			| reasons |
-			reasons := self class new faultsIn: each.
+			| faults |
+			faults := self class new faultsIn: each.
 			found do: [ :result |
-					(result isFailed and: [ ((reasons at: result element ifAbsent: [ #(  ) ]) includes: result reason) not ]) ifTrue: [
+					(result isFailed and: [ ((faults at: result element ifAbsent: [ #(  ) ]) includes: result attribute) not ]) ifTrue: [
 						result becomeDoubtBecause: 'A part of the styles that I cannot compute can change this.' ] ] ].
 	^ found
 ]
@@ -187,14 +187,14 @@ HTML5AccessibilityRule >> fail: anAccessibleElement because: aReason advice: anA
 
 { #category : 'private' }
 HTML5AccessibilityRule >> faultsIn: aTree [
-	"Answer the reasons of the faults by their elements."
+	"Answer for each element with a fault the attributes that the faults are about, or nil for the element itself."
 
-	| reasons |
-	reasons := IdentityDictionary new.
+	| faults |
+	faults := IdentityDictionary new.
 	(self resultsIn: aTree)
 		select: [ :each | each isFailed ]
-		thenDo: [ :each | (reasons at: each element ifAbsentPut: [ Set new ]) add: each reason ].
-	^ reasons
+		thenDo: [ :each | (faults at: each element ifAbsentPut: [ OrderedCollection new ]) add: each attribute ].
+	^ faults
 ]
 
 { #category : 'testing' }

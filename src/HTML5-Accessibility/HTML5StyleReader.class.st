@@ -160,7 +160,8 @@ HTML5StyleReader >> nested: aString [
 
 	| nesting |
 	nesting := HTML5StyleNesting outer: selectors printString parts: (self partsOf: aString).
-	nesting isExact ifFalse: [ isCertain := false ].
+	isCertain ifFalse: [ nesting beOuterUncertain ].
+	isCertain := nesting isExact.
 	^ nesting text
 ]
 

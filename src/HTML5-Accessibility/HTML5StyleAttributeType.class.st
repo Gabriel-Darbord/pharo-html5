@@ -105,36 +105,50 @@ HTML5StyleAttributeType >> isWord [
 	^ tokens size = 1 and: [ tokens first isIdentifier or: [ tokens first isDelimiter: $% ] ]
 ]
 
+{ #category : 'private' }
+HTML5StyleAttributeType >> itemsIn: someComponents multiplier: aCharacter [
+	"Answer the parts of the value without the commas between them, or nothing when their number or a comma is wrong. The multiplier is a plus sign for a list with spaces, and # for one with commas. Without it there is one part."
+
+	| isComma items |
+	isComma := [ :each | each first isDelimiter: $, ].
+	aCharacter = $# ifFalse: [
+			^ ((aCharacter isNil and: [ someComponents size > 1 ]) or: [ someComponents anySatisfy: isComma ])
+				  ifTrue: [ #(  ) ]
+				  ifFalse: [ someComponents ] ].
+	"The property content can have no comma, but the type is right."
+	items := someComponents splitOn: isComma.
+	^ (items allSatisfy: [ :each | each size = 1 ])
+		  ifTrue: [ items collect: [ :each | each first ] ]
+		  ifFalse: [ #(  ) ]
+]
+
 { #category : 'reading' }
 HTML5StyleAttributeType >> read: aString [
 	"Answer nil when the attribute with this value does not have my type. Else answer what the value is in the property content, as HTML5StyleContent has it."
 
-	| values |
+	| components |
 	self isWord ifTrue: [ ^ self readWord: aString ].
-	values := (HTML5SelectorTokenizer on: aString) tokens allButLast reject: [ :each | each type == #whitespace ].
-	self syntax do: [ :each | (self read: values as: each key multiplier: each value) ifNotNil: [ :found | ^ found ] ].
+	components := (HTML5StyleReader new readContent: aString) components.
+	self syntax do: [ :each | (self read: components as: each key multiplier: each value) ifNotNil: [ :found | ^ found ] ].
 	^ nil
 ]
 
 { #category : 'reading' }
-HTML5StyleAttributeType >> read: someTokens as: aName multiplier: aCharacter [
-	"Answer nil when these tokens do not have the type with this name. The multiplier is a plus sign for a list with spaces, and # for one with commas."
+HTML5StyleAttributeType >> read: someComponents as: aName multiplier: aCharacter [
+	"Answer nil when these parts of a value do not have the type with this name."
 
-	| values |
+	| items |
 	aName = '*' ifTrue: [ ^ #unknown -> nil ].
-	someTokens ifEmpty: [ ^ nil ].
-	values := aCharacter = $#
-		          ifTrue: [ someTokens reject: [ :each | each isDelimiter: $, ] ]
-		          ifFalse: [ someTokens ].
-	(aCharacter isNil and: [ values size > 1 and: [ values first type ~~ #function ] ]) ifTrue: [ ^ nil ].
+	items := self itemsIn: someComponents multiplier: (aName = '<transform-list>'
+			          ifTrue: [ $+ ]
+			          ifFalse: [ aCharacter ]).
+	items ifEmpty: [ ^ nil ].
 	(#( '<color>' '<image>' '<transform-function>' '<transform-list>' ) includes: aName) ifTrue: [ ^ #unknown -> nil ].
-	(self isCalculation: values as: aName) ifTrue: [ ^ #unknown -> nil ].
-	(values allSatisfy: [ :each | self is: each a: aName ]) ifFalse: [ ^ nil ].
-	aName = '<string>' ifTrue: [
-			^ values size = 1
-				  ifTrue: [ #text -> values first value ]
-				  ifFalse: [ #unknown -> nil ] ].
-	^ (aName = '<custom-ident>' or: [ (aName beginsWith: '<') not ])
+	(items allSatisfy: [ :each | (self isCalculation: each as: aName) or: [ each size = 1 and: [ self is: each first a: aName ] ] ])
+		ifFalse: [ ^ nil ].
+	(aCharacter = $# and: [ items size > 1 ]) ifTrue: [ ^ #wrong -> nil ].
+	aName = '<string>' ifTrue: [ ^ #text -> ('' join: (items collect: [ :each | each first value ])) ].
+	^ (aName = '<custom-ident>' or: [ (aName beginsWith: '<') not or: [ items anySatisfy: [ :each | each size > 1 ] ] ])
 		  ifTrue: [ #unknown -> nil ]
 		  ifFalse: [ #wrong -> nil ]
 ]
@@ -158,19 +172,19 @@ HTML5StyleAttributeType >> syntax [
 	(tokens size > 2 and: [ tokens first type == #function and: [ (HTML5Characters lowercase: tokens first value) = 'type' ] ])
 		ifFalse: [ ^ nil ].
 	(tokens last isDelimiter: $)) ifFalse: [ ^ nil ].
-	parts := tokens copyFrom: 2 to: tokens size - 1.
+	parts := self withoutSpacesAround: (tokens copyFrom: 2 to: tokens size - 1).
 	(parts size = 1 and: [ parts first type == #string ]) ifTrue: [
-		parts := (HTML5SelectorTokenizer on: parts first value) tokens allButLast ].
-	parts := parts reject: [ :each | each type == #whitespace ].
+		parts := self withoutSpacesAround: (HTML5SelectorTokenizer on: parts first value) tokens allButLast ].
 	(parts size = 1 and: [ parts first isDelimiter: $* ]) ifTrue: [ ^ { ('*' -> nil) } ].
 	found := OrderedCollection new.
-	(parts splitOn: [ :each | each isDelimiter: $| ]) do: [ :each | found add: ((self syntaxIn: each) ifNil: [ ^ nil ]) ].
+	(parts splitOn: [ :each | each isDelimiter: $| ]) do: [ :each |
+		found add: ((self syntaxIn: (self withoutSpacesAround: each)) ifNil: [ ^ nil ]) ].
 	^ found asArray
 ]
 
 { #category : 'private' }
 HTML5StyleAttributeType >> syntaxIn: someTokens [
-	"The tokens are one part of the syntax, such as <length>+ or auto. Answer nil when they are wrong."
+	"The tokens are one part of the syntax, such as <length>+ or auto. Answer nil when they are wrong. A list of transforms is a list already."
 
 	| name multiplier |
 	someTokens ifEmpty: [ ^ nil ].
@@ -180,6 +194,7 @@ HTML5StyleAttributeType >> syntaxIn: someTokens [
 	(name size = 3 and: [ (name first isDelimiter: $<) and: [ name second isIdentifier and: [ name third isDelimiter: $> ] ] ])
 		ifFalse: [ ^ nil ].
 	name := name second value.
+	(name = 'transform-list' and: [ multiplier isNotNil ]) ifTrue: [ ^ nil ].
 	^ (self class names includes: name) ifTrue: [ ('<{1}>' format: { name }) -> multiplier ]
 ]
 
@@ -187,6 +202,16 @@ HTML5StyleAttributeType >> syntaxIn: someTokens [
 HTML5StyleAttributeType >> tokens: someTokens [
 
 	tokens := someTokens
+]
+
+{ #category : 'private' }
+HTML5StyleAttributeType >> withoutSpacesAround: someTokens [
+
+	| first last |
+	first := someTokens findFirst: [ :each | each type ~~ #whitespace ].
+	first = 0 ifTrue: [ ^ #(  ) ].
+	last := someTokens findLast: [ :each | each type ~~ #whitespace ].
+	^ someTokens copyFrom: first to: last
 ]
 
 { #category : 'private' }

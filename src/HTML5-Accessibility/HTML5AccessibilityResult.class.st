@@ -27,7 +27,8 @@ Class {
 		'advice',
 		'acceptance',
 		'accessibleElement',
-		'waitsForSheet'
+		'waitsForSheet',
+		'attribute'
 	],
 	#category : 'HTML5-Accessibility-Checking',
 	#package : 'HTML5-Accessibility',
@@ -71,6 +72,19 @@ HTML5AccessibilityResult >> advice [
 	"Answer what to change, or, when the page alone cannot decide, what to look at."
 
 	^ advice
+]
+
+{ #category : 'accessing' }
+HTML5AccessibilityResult >> attribute [
+	"Answer the name of the attribute that I am about, or nil when I am about the whole element. A rule can say something of each attribute."
+
+	^ attribute
+]
+
+{ #category : 'accessing' }
+HTML5AccessibilityResult >> attribute: aString [
+
+	attribute := aString
 ]
 
 { #category : 'initialization' }

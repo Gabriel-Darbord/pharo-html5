@@ -46,6 +46,14 @@ HTML5VisibleLabelRule >> appliesTo: anAccessibleElement [
 						  and: [ self hasVisibleText: element ] ] ]
 ]
 
+{ #category : 'private' }
+HTML5VisibleLabelRule >> canHold: aLabel in: aName [
+	"Is there a text in the name that the styles cannot compute, and that can have the words that are missing? A number can only have those with a digit."
+
+	^ (aName includes: HTML5Styles signForText) or: [
+		  (aName includes: HTML5Styles signForNumber) and: [ aLabel anySatisfy: [ :each | each isDigit ] ] ]
+]
+
 { #category : 'checking' }
 HTML5VisibleLabelRule >> checkElement: anAccessibleElement [
 
@@ -87,6 +95,7 @@ HTML5VisibleLabelRule >> isPictureFont: aString [
 HTML5VisibleLabelRule >> isUncertain: aLabel in: aName [
 	"When somebody says that the sheets that I did not read hide nothing, their fonts can still show a picture for a word."
 
+	(self canHold: aLabel in: aName) ifTrue: [ ^ true ].
 	^ (self styles isComplete and: [ self styles hasAllSheets not ]) or: [
 			  (self hasAbbreviation: aLabel) or: [
 					  {

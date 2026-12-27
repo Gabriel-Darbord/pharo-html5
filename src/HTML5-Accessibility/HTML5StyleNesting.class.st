@@ -11,6 +11,7 @@ Each rule in a rule can write the selector around many times, so a short sheet c
 
 - `parts` has for each selector of the list the texts between its ampersands.
 - `isReversed` says whether an ampersand is in a `:not()` or in a function that counts. There, more elements for the ampersand can mean fewer for the whole selector.
+- `isOuterExact` is false when the selector around can already find too many elements.
 "
 Class {
 	#name : 'HTML5StyleNesting',
@@ -18,7 +19,8 @@ Class {
 	#instVars : [
 		'outer',
 		'parts',
-		'isReversed'
+		'isReversed',
+		'isOuterExact'
 	],
 	#category : 'HTML5-Accessibility-Styles',
 	#package : 'HTML5-Accessibility',
@@ -47,9 +49,22 @@ HTML5StyleNesting >> anyElement [
 	^ ':is(*, :host)'
 ]
 
+{ #category : 'initialization' }
+HTML5StyleNesting >> beOuterUncertain [
+	"The selector around can already find more elements than the right one."
+
+	isOuterExact := false
+]
+
 { #category : 'testing' }
 HTML5StyleNesting >> isExact [
 	"Is my text the right one, and not one that can find more elements?"
+
+	^ isOuterExact and: [ self isShort ]
+]
+
+{ #category : 'testing' }
+HTML5StyleNesting >> isShort [
 
 	^ outer size * (parts sum: [ :each | each size - 1 ]) <= self class longest
 ]
@@ -58,6 +73,7 @@ HTML5StyleNesting >> isExact [
 HTML5StyleNesting >> outer: aString parts: someStrings [
 
 	outer := ':is({1})' format: { aString }.
+	isOuterExact := true.
 	isReversed := false.
 	parts := someStrings collect: [ :each | self piecesOf: each ]
 ]
@@ -102,8 +118,8 @@ HTML5StyleNesting >> text [
 	"Answer an empty text when a selector of the list is missing: nobody reads such a rule."
 
 	(parts anySatisfy: [ :each | each isEmpty ]) ifTrue: [ ^ '' ].
-	self isExact ifTrue: [ ^ self textWith: outer last: outer ].
-	isReversed ifTrue: [ ^ '*, :host, *::before, *::after' ].
+	(self isExact not and: [ isReversed ]) ifTrue: [ ^ '*, :host, *::before, *::after' ].
+	self isShort ifTrue: [ ^ self textWith: outer last: outer ].
 	^ self textWith: self anyElement last: (outer size * parts size > self class longest
 			   ifTrue: [ self anyElement ]
 			   ifFalse: [ outer ])

@@ -29,9 +29,10 @@ HTML5AriaAttributeRule >> checkAttribute: aName value: aString of: anAccessibleE
 
 { #category : 'checking' }
 HTML5AriaAttributeRule >> checkElement: anAccessibleElement [
-	"The parser writes the names in lowercase."
+	"The parser writes the names in lowercase. Each check adds one result."
 
 	anAccessibleElement element attributes do: [ :each |
 			((each name beginsWith: 'aria-') and: [ self appliesToAttribute: each name value: each value ]) ifTrue: [
-				self checkAttribute: each name value: each value of: anAccessibleElement ] ]
+					self checkAttribute: each name value: each value of: anAccessibleElement.
+					results last attribute: each name ] ]
 ]

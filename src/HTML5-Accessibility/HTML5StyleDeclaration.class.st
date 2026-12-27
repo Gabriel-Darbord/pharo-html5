@@ -206,9 +206,9 @@ HTML5StyleDeclaration >> textWith: aBlock [
 
 { #category : 'testing' }
 HTML5StyleDeclaration >> usesVariable [
-	"Answer whether the value has a variable, as in var(--box, none)."
+	"Answer whether the value has a variable, as in var(--box, none). A var() that is wrong counts too. In a string or in an address, these signs mean nothing."
 
-	^ value includesSubstring: 'var(' caseSensitive: false
+	^ (value includes: $() and: [ self parsedValue ifNil: [ true ] ifNotNil: [ :found | found hasNames ] ]
 ]
 
 { #category : 'accessing' }
