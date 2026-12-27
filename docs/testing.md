@@ -1,7 +1,7 @@
 # Tests
 
 Load the group `Tests` and run the packages `HTML5-Tests`, `HTML5-Selectors-Tests`,
-`HTML5-Markdown-Tests` and `HTML5-Article-Tests`:
+`HTML5-Markdown-Tests`, `HTML5-Article-Tests` and `HTML5-Accessibility-Tests`:
 
 ```smalltalk
 Metacello new
@@ -266,12 +266,95 @@ node benchmark.mjs
 CI does this with [`.smalltalk.article.ston`](../.smalltalk.article.ston): the test
 pages on Pharo 13 and 14, and the benchmark on Pharo 14.
 
+## Accessibility
+
+`HTML5AccessibilityCasesTest` runs the rules on the
+[test cases of the W3C](https://www.w3.org/WAI/content-assets/wcag-act-rules/testcases.json).
+Each case is a page. The W3C says whether it passes the rule, fails it, or whether the
+rule does not apply. [`tests/act`](../tests/README.md) has all 1,211 cases of 87
+rules.
+
+| Test | What is checked |
+| --- | --- |
+| `testExpectedOutcomes` | each rule of this library gives the expected answer for all its cases |
+| `testNoErrors` | each rule has an answer for the pages of all rules |
+| `testEveryRuleHasCases` | no rule is without a case, and the titles are those of the W3C |
+
+[`extract.mjs`](../scripts/accessibility/extract.mjs) takes the cases from two
+checkouts, at the commits that it names. In a few cases, a script builds a shadow
+tree. For these, it runs the script in jsdom and writes the page a second time, with
+the tree in it.
+
+```sh
+cd scripts/accessibility
+npm ci --ignore-scripts
+node extract.mjs path/to/wcag-act-rules path/to/act-rules.github.io
+```
+
+Other tests:
+
+- `HTML5AccessibilityFaultsTest` checks the tests themselves. It plants a fault into
+  the library: it reads `aria-labelledby` in the wrong order, counts a hidden text, or
+  takes a role from the wrong element. The cases must find each one.
+- `HTML5DamagedPagesTest` cuts, copies and adds pieces in 2,000 pages by chance. The
+  random numbers start from a fixed seed, so the pages are always the same. The check
+  must have an answer for each one.
+- `HTML5AccessibilityDocumentationTest` compares the
+  [page about accessibility](accessibility.md) with the rules.
+
+### The specifications of ARIA
+
+The package `HTML5-Accessibility-Generator` writes the roles, the attributes and the
+languages from the specifications.
+[`fetch-specifications.sh`](../scripts/accessibility/fetch-specifications.sh)
+downloads them into `scripts/accessibility/cache/specifications`. Start Pharo with the
+environment variable `HTML5_ARIA_SPECIFICATIONS`, which names this folder by its whole
+path, and run `HTML5AriaTest`. It tells whether the written methods are still right.
+Without the variable, it is skipped.
+
+The list of languages has no fixed version. So a new language makes this test fail.
+CI runs it as an optional job, and no change waits for it.
+
+### Comparison with axe-core
+
+[`axe.mjs`](../scripts/accessibility/axe.mjs) asks
+[axe-core](https://github.com/dequelabs/axe-core) 4.14.1 for the role and the name of
+each element, and for the faults. It runs under jsdom 31.3.0.
+`HTML5AxeComparisonTest` compares the answers with those of this library. Each
+difference must have an explanation, and the
+[page about accessibility](accessibility.md#axe-core) has all of them. The test also
+plants faults in the cases of the W3C, and the comparison must see them.
+
+```sh
+cd scripts/accessibility
+npm ci --ignore-scripts
+node axe.mjs cache/axe-cases.json
+```
+
+Start Pharo with the environment variable `HTML5_AXE_ANSWERS`, which names this file
+by its whole path, and run `HTML5AxeComparisonTest`. Without the variable, it is
+skipped. CI does this for the cases of the W3C, with
+[`.smalltalk.accessibility.ston`](../.smalltalk.accessibility.ston).
+
+For pages of the web, get them with `fetch.mjs`, as [below](#to-repeat-it-1). The
+number says how many of them to take:
+
+```sh
+node axe.mjs cache/axe-pages.json ../compare/cache/pages 160
+```
+
+Name this file in `HTML5_AXE_ANSWERS`, and the folder with the pages in
+`HTML5_AXE_PAGES`. In December 2026 we did this with 160 pages, and each difference
+had an explanation. The test plants no faults here, because real pages do not always
+have the elements where a planted fault shows.
+
 ## The examples
 
 `HTML5ExamplesTest` runs the examples in the class comments, in the README and in
 these pages, and compares the results that they show. `HTML5MarkdownExamplesTest`
-does it for the class comments of `HTML5-Markdown`, and `HTML5ArticleExamplesTest` for
-those of `HTML5-Article`.
+does it for the class comments of `HTML5-Markdown`, `HTML5ArticleExamplesTest` for
+those of `HTML5-Article`, and `HTML5AccessibilityExamplesTest` for those of
+`HTML5-Accessibility`.
 
 ## Random pages
 

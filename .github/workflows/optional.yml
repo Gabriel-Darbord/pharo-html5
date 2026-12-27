@@ -1,8 +1,10 @@
 name: Optional CI
 
-# The jobs no merge waits for: Pharo 15, the development version, which can
-# break from upstream. They run on the same changes as CI and show on the pull
-# request, but a failure fails neither this run nor a merge.
+# The jobs no merge waits for, because upstream can break them: Pharo 15, the
+# development version, and the comparison with the specifications of ARIA and
+# the list of languages, which has no fixed version. They run on the same
+# changes as CI and show on the pull request, but a failure fails neither this
+# run nor a merge.
 
 on:
   push:
@@ -34,6 +36,29 @@ jobs:
         with:
           smalltalk-image: ${{ matrix.smalltalk }}
       - run: smalltalkci -s ${{ matrix.smalltalk }}
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Tells whether the roles, the attributes and the languages in the package
+  # HTML5-Accessibility are still those of the specifications.
+  specifications:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    name: Roles and languages compared with the specifications
+    env:
+      HTML5_ARIA_SPECIFICATIONS: ${{ github.workspace }}/scripts/accessibility/cache/specifications
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sh scripts/accessibility/fetch-specifications.sh
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: Pharo64-14
+      - run: smalltalkci -s Pharo64-14 .smalltalk.specifications.ston
         shell: bash
         timeout-minutes: 15
         env:

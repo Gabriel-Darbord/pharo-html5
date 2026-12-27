@@ -1,0 +1,11 @@
+{
+  "name": "check-accessibility",
+  "private": true,
+  "description": "Takes the test cases of the ACT rules, and compares the answers of this library with those of axe-core",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "axe-core": "4.14.1",
+    "jsdom": "31.3.0"
+  }
+}

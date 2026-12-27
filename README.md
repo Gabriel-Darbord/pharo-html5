@@ -46,8 +46,20 @@ article author. "'Ada Winter'"
 article text. "'It snowed today, and nobody knew why.'"
 ```
 
-Inspect a page to see its tree, its HTML, its text, its parse errors and its article,
-and to try a selector.
+The accessibility faults of a page, for people who use a screen reader or a keyboard:
+
+```smalltalk
+| report |
+report := (HTML5Parser parse: '<html lang=en><title>Search</title><form><input name=q></form>') accessibilityReport.
+report faults size. "1"
+report faults first reason. "'It has no name.'"
+report faults first advice. "'Add a label element for the field. When there is no place for one, use the attribute aria-label.'"
+```
+
+In a test case, `assertAccessible: page` fails when somebody takes a label away.
+
+Inspect a page to see its tree, its HTML, its text, its parse errors, its article and
+its accessibility faults, and to try a selector.
 
 What broken tags give:
 
@@ -67,9 +79,10 @@ Metacello new
 ```
 
 This loads the parser, the selectors, the writers of text and Markdown, the reader of
-articles, and the inspector panes. The group `Core` is the parser alone, `Selectors`
-is the parser with the selectors, `Markdown` adds the writers of text and Markdown,
-`Article` adds the reader of articles, and `Tests` adds the tests. In a baseline:
+articles, the check of accessibility, and the inspector panes. The group `Core` is the
+parser alone, and `Selectors` is the parser with the selectors. To these two,
+`Markdown` adds the writers of text and Markdown, `Article` the reader of articles, and
+`Accessibility` the check. `Tests` has all of it with the tests. In a baseline:
 
 ```st
 spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-html5:main/src' ]
@@ -87,6 +100,8 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
   does.
 - Finds [the article of a page](docs/article.md), as the reader view of a browser
   does: its text, title, author, date, language and summary.
+- Finds [accessibility faults](docs/accessibility.md) in a page, in a test or in the
+  inspector, with 35 of the 87 rules for which the W3C has test cases.
 - Writes a tree back as HTML, as `outerHTML` does.
 - Turns a page into [text or Markdown](docs/markdown.md): the text of a browser,
   text for people, and CommonMark with the tables of GitHub. You can choose the
@@ -99,9 +114,16 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
   browser is not in its source.
 - It has no XPath.
 - It writes Markdown, but does not read it.
-- It reads CSS selectors, but no style sheets.
-  [CSSParser](https://github.com/pharo-contributions/CSSParser) reads those. Its
-  own selectors match on its own nodes of HTML, not on the tree of this library.
+- It finds only some of the accessibility faults. The other 52 rules need a picture of
+  the page, a script or a person, for example for the colours. A page without found
+  faults is not proven to be accessible.
+- The check of accessibility does not compute every style. An `attr()` with a type, a
+  counter in the text of a label, and a `:not()` in nested rules can give the answer
+  "cannot tell", or a wrong one. See [its limits](docs/accessibility.md#limits-of-the-styles).
+- It reads CSS selectors. Of style sheets, the check of accessibility reads only what
+  it needs. [CSSParser](https://github.com/pharo-contributions/CSSParser) reads
+  whole sheets. Its own selectors match on its own nodes of HTML, not on the tree of
+  this library.
 - It does not make HTML safe that you do not trust, and neither is the article of
   a page safe. Do not use it as a sanitizer.
 - It has no decoders for the older encodings of East Asia, such as Shift_JIS and
@@ -124,6 +146,7 @@ those of a browser.
 - [CSS selectors](docs/selectors.md): what you can write, and what is left out
 - [Text and Markdown](docs/markdown.md): what becomes of each element, the style, and your own rules
 - [The article of a page](docs/article.md): how it is found, the settings, and what is left out
+- [Accessibility](docs/accessibility.md): check a page or test it, the rules, and what is left out
 - [Parse errors](docs/errors.md): what they say, and their codes
 - [Encodings](docs/encodings.md): how the encoding is found, and which are decoded
 - [The standard](docs/standard.md): which version, what is left out, how the code is arranged
