@@ -2,5 +2,6 @@
 node_modules/
 /scripts/compare/cache/
 /scripts/selectors/cache/
+/scripts/markdown/cache/
 /scripts/accessibility/cache/
 /scripts/article/cache/

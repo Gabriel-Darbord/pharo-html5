@@ -27,6 +27,26 @@ HTML5Node >> inspectorLabel [
 ]
 
 { #category : '*HTML5-Inspector' }
+HTML5Node >> inspectorMarkdown: aBuilder [
+
+	<inspectorPresentationOrder: 5 title: 'Markdown'>
+	^ aBuilder newText
+		  text: self markdown;
+		  beNotEditable;
+		  yourself
+]
+
+{ #category : '*HTML5-Inspector' }
+HTML5Node >> inspectorText: aBuilder [
+
+	<inspectorPresentationOrder: 4 title: 'Text'>
+	^ aBuilder newText
+		  text: self readableText;
+		  beNotEditable;
+		  yourself
+]
+
+{ #category : '*HTML5-Inspector' }
 HTML5Node >> inspectorTree: aBuilder [
 	"My tree, with the content of templates and the shadow roots in their places. A double click opens a node."
 

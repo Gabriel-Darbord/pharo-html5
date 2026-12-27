@@ -35,6 +35,15 @@ HTML5InspectorTest >> testParseErrors [
 ]
 
 { #category : 'tests' }
+HTML5InspectorTest >> testText [
+
+	| page |
+	page := HTML5Parser parse: '<ul><li>a <em>b</em></ul>'.
+	self assert: (page inspectorText: SpPresenter new) text equals: '- a b'.
+	self assert: (page inspectorMarkdown: SpPresenter new) text equals: '- a *b*'
+]
+
+{ #category : 'tests' }
 HTML5InspectorTest >> testTree [
 
 	| document tree body |
