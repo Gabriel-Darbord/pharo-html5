@@ -323,7 +323,7 @@ each element, and for the faults. It runs under jsdom 31.3.0.
 `HTML5AxeComparisonTest` compares the answers with those of this library. Each
 difference must have an explanation, and the
 [page about accessibility](accessibility.md#axe-core) has all of them. The test also
-plants faults, and the comparison must see them.
+plants faults in the cases of the W3C, and the comparison must see them.
 
 ```sh
 cd scripts/accessibility
@@ -345,7 +345,8 @@ node axe.mjs cache/axe-pages.json ../compare/cache/pages 160
 
 Name this file in `HTML5_AXE_ANSWERS`, and the folder with the pages in
 `HTML5_AXE_PAGES`. In December 2026 we did this with 160 pages, and each difference
-had an explanation.
+had an explanation. The test plants no faults here, because real pages do not always
+have the elements where a planted fault shows.
 
 ## The examples
 

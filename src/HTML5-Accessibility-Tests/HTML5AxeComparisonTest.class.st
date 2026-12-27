@@ -1,7 +1,10 @@
 "
 I compare this library with axe-core, and each difference must have an explanation. The program `scripts/accessibility/axe.mjs` asks axe-core. The environment variable `HTML5_AXE_ANSWERS` names the file that it wrote. When the answers are about real pages, `HTML5_AXE_PAGES` names the folder with the pages. Without the first one, I am skipped.
 
+I also plant faults, to see that no explanation hides them. I do it only with the cases of the W3C: real pages do not always have the elements where a planted fault shows.
+
 The page docs/testing.md says how to make the file.
+
 "
 Class {
 	#name : 'HTML5AxeComparisonTest',
@@ -45,8 +48,9 @@ HTML5AxeComparisonTest >> testEachDifferenceIsExplained [
 
 { #category : 'tests' }
 HTML5AxeComparisonTest >> testPlantedFaultsAreFound [
-	"No explanation is so wide that it hides a fault."
+	"No explanation is so wide that it hides a fault. Only the cases of the W3C are sure to have a page for each of these faults. A choice of real pages can be without one."
 
+	(self fileNamedBy: 'HTML5_AXE_PAGES') ifNotNil: [ self skip: 'Only the cases of the W3C have a page for each planted fault' ].
 	{
 		[ :tree | tree nameClass: HTML5WrongOrderName ].
 		[ :tree | tree nameClass: HTML5HiddenTextName ].
