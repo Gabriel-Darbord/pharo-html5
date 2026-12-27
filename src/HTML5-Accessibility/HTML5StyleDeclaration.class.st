@@ -122,7 +122,7 @@ HTML5StyleDeclaration >> printOn: aStream [
 
 { #category : 'accessing' }
 HTML5StyleDeclaration >> property [
-	"Answer my name in lowercase."
+	"Answer my name in lowercase. That of a variable is as the page writes it."
 
 	^ property
 ]

@@ -44,6 +44,20 @@ HTML5StylesTest >> testConditions [
 		with: [ :node | node styles isRendered: node element ]
 ]
 
+{ #category : 'tests - reader' }
+HTML5StylesTest >> testCutSheets [
+	"A sheet can end at every place. The reader makes the best of it."
+
+	| sheet |
+	sheet := '@charset "a"; @import url("b.css") layer(x) supports(display: grid) print; @import (; @import url(c.css); @layer a, b;
+@media (min-width: 3px) { p > a:not(.b) { display: none !important; --A: var(--b, none) } @supports not (a: b) { u { display: none } } }
+@layer q { i { visibility: hidden } } b { display: var( --A ); c: "x" }'.
+	0 to: sheet size do: [ :each |
+			HTML5StyleReader new readSheet: (sheet first: each).
+			HTML5StyleReader new readSheet: (sheet allButFirst: each).
+			HTML5StyleReader new readDeclarations: (sheet allButFirst: each) ]
+]
+
 { #category : 'tests - values' }
 HTML5StylesTest >> testFontSize [
 
@@ -55,13 +69,40 @@ HTML5StylesTest >> testFontSize [
 		with: [ :node | node styles fontSizeOf: node element ]
 ]
 
+{ #category : 'tests - sheets' }
+HTML5StylesTest >> testImportedRules [
+	"The rules of an imported sheet come before those of the sheet around. Here the page has the first sheet, and the others are given."
+
+	#( '@import "hide.css"; p { display: block }' true '@import "hide.css";' false '@import "show.css"; p { display: none }'
+	   false '@import "hide.css"; @import "show.css";' true '@import "show.css"; @import "hide.css";'
+	   false '@import "hide.css" print;' true '@import "hide.css" screen;' false '@import "twice.css";' true '@import "circle.css";'
+	   false '@import "hide.css" layer; p { display: block }' true '@layer a, b; @import "hide.css" layer(b); @layer a { p { display: block } }'
+	   false '@layer a, b; @import "hide.css" layer(a); @layer b { p { display: block } }'
+	   true 'p { display: block } @import "hide.css";' true ) pairsDo: [ :sheet :expected |
+			| page styles |
+			page := HTML5Parser parse: '<style>' , sheet , '</style><p>x'.
+			styles := HTML5Styles on: page.
+			styles
+				at: 'hide.css' putSheet: 'p { display: none }';
+				at: 'show.css' putSheet: 'p { display: block }';
+				at: 'twice.css' putSheet: '@import "hide.css"; p { display: block }';
+				at: 'circle.css' putSheet: '@import "circle.css"; @import "hide.css";'.
+			self assert: sheet -> (styles isRendered: (page firstElementNamed: 'p')) equals: sheet -> expected.
+			self assertEmpty: styles unreadSheets ]
+]
+
 { #category : 'tests - reader' }
 HTML5StylesTest >> testImports [
 
-	| reader |
-	reader := HTML5StyleReader new.
-	reader readSheet: '@import "a.css"; @import url(b.css) print; a { display: none }'.
-	self assert: reader unread size equals: 2
+	#( '@import "a.css"; @import url(b.css) print; a { display: none }'
+	   #( 'a.css' 'b.css' ) '@IMPORT url( a.css ); @import url("b.css")' #( 'a.css' 'b.css' ) '@charset "x"; @layer a; @import "a.css" layer(a) supports(display: grid) print;'
+	   #( 'a.css' ) '@import(' #(  ) '@import url' #(  ) '@import;' #(  ) '@import "";' #(  ) '@import("a.css");' #(  ) '@import "a.css" supports(not (display: grid));'
+	   #(  ) 'a { display: none } @import "a.css";' #(  ) '@media print { @import "a.css"; }' #(  ) '@import "a.css"; @layer a; @import "b.css";'
+	   #( 'a.css' ) 'a:nothing { display: none } @import "a.css";' #( 'a.css' ) ) pairsDo: [ :sheet :expected |
+			| reader |
+			reader := HTML5StyleReader new.
+			reader readSheet: sheet.
+			self assert: sheet -> reader unread equals: sheet -> expected ]
 ]
 
 { #category : 'tests - values' }
@@ -70,6 +111,21 @@ HTML5StylesTest >> testLengths [
 	#( '1.5px' true '.5em' true '-3px' true '0' true '3' false 'px' false 'calc(1px + 2em)' true '1px 2px' false '' false ) pairsDo: [
 		:text
 		:expected | self assert: text -> (HTML5StyleLength isLength: text) equals: text -> expected ]
+]
+
+{ #category : 'tests' }
+HTML5StylesTest >> testNamesOfVariables [
+	"A capital letter in the name of a variable makes another variable. The rest has no such difference."
+
+	self
+		assertAll: #( '<p style="--Box:none; --box:block; display:var(--Box)" data-test>'
+			   false '<p style="--Box:none; --box:block; display:var(--box)" data-test>'
+			   true '<p style="--Box:none; display:var(--box)" data-test>' true '<style>p { DISPLAY: VAR(--Box) } div { --Box: NONE }</style><div><p data-test>'
+			   false '<p style="--Box:VAR(--In); --In:none; display:var(--Box)" data-test>'
+			   false '<div style="--Box:none"><p style="--Box:inherit; display:var(--Box)" data-test>'
+			   false '<div style="--Box:none"><p style="--Box:initial; display:var(--Box)" data-test>'
+			   true )
+		with: [ :node | node styles isRendered: node element ]
 ]
 
 { #category : 'tests - cascade' }
@@ -118,14 +174,18 @@ HTML5StylesTest >> testUnreadSheets [
 
 	| page styles paragraph |
 	page := HTML5Parser parse:
-		        '<link rel=stylesheet href=a.css><link rel=stylesheet href=print.css media=print><style>@import "b.css";</style><p>x'.
+		        '<link rel=stylesheet href=a.css><link rel=stylesheet href=print.css media=print><style>@import "b.css"; @import "print.css" print;</style><style>@import "b.css";</style><p>x'.
 	paragraph := page firstElementNamed: 'p'.
 	styles := HTML5Styles on: page.
 	self assert: styles unreadSheets equals: #( 'a.css' 'b.css' ).
+	self deny: styles isComplete.
 	self assert: (styles isRendered: paragraph).
-	styles at: 'a.css' putSheet: 'p { display: none }'.
-	self assert: styles unreadSheets equals: #( 'b.css' ).
-	self deny: (styles isRendered: paragraph)
+	styles at: 'a.css' putSheet: '@import "c.css"; p { display: none }'.
+	self assert: styles unreadSheets equals: #( 'c.css' 'b.css' ).
+	self deny: (styles isRendered: paragraph).
+	styles ignoreUnreadSheets.
+	self assert: styles isComplete.
+	self assert: styles unreadSheets equals: #( 'c.css' 'b.css' )
 ]
 
 { #category : 'tests' }

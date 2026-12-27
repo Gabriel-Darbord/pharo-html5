@@ -25,7 +25,9 @@ Class {
 		'searches',
 		'roots',
 		'unread',
-		'orientationRules'
+		'orientationRules',
+		'isAllRead',
+		'ignoresUnread'
 	],
 	#classInstVars : [
 		'browserRules'
@@ -140,14 +142,15 @@ HTML5Styles >> attributeNamedIn: tokens from: anInteger of: anElement [
 HTML5Styles >> authorRulesOf: aRoot [
 
 	| reader rules |
-	reader := HTML5StyleReader new.
+	reader := HTML5StyleReader new
+		          sheets: given;
+		          yourself.
 	rules := #(  ).
 	(aRoot isElement
 		 ifTrue: [ { aRoot } ]
 		 ifFalse: [ #(  ) ]) , (aRoot elementsSelect: [ :each | true ]) do: [ :each |
 		(self sheetOf: each) ifNotNil: [ :text | rules := reader readSheet: text media: (each attributeAt: 'media' ifAbsent: [ '' ]) ] ].
-	reader unread do: [ :each |
-		given at: each ifPresent: [ :text | rules := reader readSheet: text media: '' ] ifAbsent: [ unread add: each ] ].
+	unread addAll: (reader unreadOn: screen).
 	^ rules
 ]
 
@@ -353,6 +356,7 @@ HTML5Styles >> forget [
 	orientationRules := OrderedCollection new.
 	winners := IdentityDictionary new.
 	roots := IdentityDictionary new.
+	isAllRead := false.
 	flat ifNotNil: [ flat forget ]
 ]
 
@@ -378,11 +382,19 @@ HTML5Styles >> hasOrientationRules [
 ]
 
 { #category : 'initialization' }
+HTML5Styles >> ignoreUnreadSheets [
+	"Take it that the sheets that nobody gives me hide nothing, show nothing and add no text."
+
+	ignoresUnread := true
+]
+
+{ #category : 'initialization' }
 HTML5Styles >> initialize [
 
 	super initialize.
 	screen := HTML5StyleScreen new.
 	given := Dictionary new.
+	ignoresUnread := false.
 	self forget
 ]
 
@@ -421,8 +433,9 @@ HTML5Styles >> isClipped: anElement [
 
 { #category : 'testing' }
 HTML5Styles >> isComplete [
+	"Do I know all that the style sheets say, or did somebody tell me that the others do not matter?"
 
-	^ self unreadSheets isEmpty
+	^ ignoresUnread or: [ self unreadSheets isEmpty ]
 ]
 
 { #category : 'private' }
@@ -603,8 +616,10 @@ HTML5Styles >> rankOf: aDeclaration in: aRule strength: anInteger [
 { #category : 'private' }
 HTML5Styles >> readAll [
 
+	isAllRead ifTrue: [ ^ self ].
 	self rulesOf: flat root.
-	flat elementsDo: [ :each | each shadowRoot ifNotNil: [ :shadow | self rulesOf: shadow ] ]
+	flat elementsDo: [ :each | each shadowRoot ifNotNil: [ :shadow | self rulesOf: shadow ] ].
+	isAllRead := true
 ]
 
 { #category : 'private - cascade' }
@@ -719,6 +734,7 @@ HTML5Styles >> turned [
 	| copy |
 	copy := self class onTree: (HTML5FlatTree on: flat root).
 	given keysAndValuesDo: [ :address :text | copy at: address putSheet: text ].
+	ignoresUnread ifTrue: [ copy ignoreUnreadSheets ].
 	^ copy
 		  screen: screen turned;
 		  yourself
@@ -729,7 +745,7 @@ HTML5Styles >> unreadSheets [
 	"Answer the addresses of the style sheets that the page names and that I do not have."
 
 	self readAll.
-	^ unread asArray
+	^ unread copyWithoutDuplicates asArray
 ]
 
 { #category : 'accessing' }
@@ -740,7 +756,8 @@ HTML5Styles >> valueOf: aProperty for: anElement [
 	declaration := self declarationOf: aProperty for: anElement.
 	declaration ifNil: [ ^ nil ].
 	word := declaration usesVariable
-		        ifTrue: [ self valueOfVariableIn: declaration keyword for: anElement depth: 1 ]
+		        ifTrue: [
+		        HTML5Characters lowercase: ((self valueOfVariableIn: declaration value for: anElement depth: 1) ifNil: [ ^ nil ]) ]
 		        ifFalse: [ declaration keyword ].
 	^ (#( 'initial' 'unset' 'revert' 'revert-layer' ) includes: word) ifFalse: [ word ]
 ]
@@ -756,11 +773,22 @@ HTML5Styles >> valueOfVariableIn: aString for: anElement depth: anInteger [
 		         inherited: name asSymbol
 		         of: anElement
 		         default: ''
-		         do: [ :each | each isElement ifTrue: [ (self declarationOf: name for: each) ifNotNil: [ :one | one keyword ] ] ].
+		         do: [ :each |
+		         each isElement ifTrue: [ (self declarationOf: name for: each) ifNotNil: [ :one | self variableIn: one ] ] ].
 	found isEmpty ifTrue: [ found := (inside copyAfter: $,) trimBoth ].
 	found isEmpty ifTrue: [ ^ nil ].
-	(found beginsWith: 'var(') ifFalse: [ ^ found ].
+	((HTML5Characters lowercase: found) beginsWith: 'var(') ifFalse: [ ^ found ].
 	^ anInteger < 10 ifTrue: [ self valueOfVariableIn: found for: anElement depth: anInteger + 1 ]
+]
+
+{ #category : 'private' }
+HTML5Styles >> variableIn: aDeclaration [
+	"Answer nil when the variable has the value of the element around, and an empty text when it has none."
+
+	| word |
+	word := aDeclaration keyword.
+	word = 'initial' ifTrue: [ ^ '' ].
+	^ (HTML5StyleDeclaration wordsForAll includes: word) ifFalse: [ aDeclaration value ]
 ]
 
 { #category : 'accessing' }
