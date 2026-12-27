@@ -207,7 +207,10 @@ has the doubts, and the text of a report names them. These are the cases:
   fault. [Style sheets](#style-sheets) says what to do.
 - **Styles that are too long.** Variables in variables, or rules in rules, can make a
   text that no program can compute. The check stops at 100,000 signs for the text of
-  variables, and at 10,000 for a selector.
+  variables, and at 10,000 for what the rules around add to a selector.
+- **A text that only a browser knows.** The property `content` can add the number of a
+  counter, the marks for a quotation, a value of `env()`, or an attribute with a type
+  such as `<color>`.
 - **New words of ARIA.** A role or an attribute is only in the draft of WAI-ARIA 1.3.
   Some browsers know it already.
 - **Elements that a script defines**, such as `my-list`. The script can give them a
@@ -225,6 +228,10 @@ has the doubts, and the text of a report names them. These are the cases:
 - **Tables that have only a part of their rows or columns**, with `aria-rowcount`,
   `aria-colcount` or `aria-busy`.
 - **An `object` with an unknown type.**
+
+For styles that it cannot compute, the check looks at the page two more times. Once
+these styles hide as much as they can, and once they show as much as they can. Only a
+fault that is not there each time becomes a doubt. The others stay faults.
 
 ## Style sheets
 
@@ -272,6 +279,10 @@ What it reads of the sheets:
   properties, with every value.
 - Variables (`var()`) only in `display`, `visibility`, `opacity` and `content`. A
   pseudo-element such as `::before` can have its own.
+- `attr()` only in `content`, with the types of
+  [CSS Values 5](https://www.w3.org/TR/css-values-5/#attr-notation). Some browsers do
+  not know these types yet. For a picture in `content`, such as `linear-gradient()`,
+  the check knows the name of the function and does not look at its arguments.
 
 [CSSParser](https://github.com/pharo-contributions/CSSParser) reads whole sheets. We
 tried it, and wrote a small reader instead. CSSParser drops what follows an `@layer`,

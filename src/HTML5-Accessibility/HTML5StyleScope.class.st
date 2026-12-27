@@ -130,13 +130,11 @@ HTML5StyleScope >> textIn: aDeclaration [
 
 { #category : 'accessing' }
 HTML5StyleScope >> textOf: aProperty [
-	"Answer the value of the property, with those of the variables in it. Answer nil without a declaration, when a variable has no value, or when its value makes the declaration wrong. The properties that I know have a few words as their value, but the content can have a long text. When it is too long for me, I tell it."
+	"Answer the value of the property, with those of the variables in it. Answer nil without a declaration, when a variable has no value, or when its value makes the declaration wrong. The properties that I know have a few words as their value, but the content can have a long text. When it is too long for me, the styles say what stands for it."
 
 	| text |
 	text := (self valueOf: aProperty) ifNil: [ ^ nil ].
-	text isTooLong ifTrue: [
-			aProperty = 'content' ifTrue: [ styles leaveOut ].
-			^ nil ].
+	text isTooLong ifTrue: [ ^ aProperty = 'content' ifTrue: [ styles unknownText ifNotNil: [ :sign | '"{1}"' format: { sign } ] ] ].
 	^ (HTML5StyleDeclaration new
 		   property: aProperty value: text contents isImportant: false;
 		   isRight) ifTrue: [ text contents ]

@@ -73,6 +73,16 @@ HTML5AccessibilityResult >> advice [
 	^ advice
 ]
 
+{ #category : 'initialization' }
+HTML5AccessibilityResult >> becomeDoubtBecause: aString [
+	"I was a fault, but something can change this."
+
+	outcome := #cannotTell.
+	reason := '{1} {2}' format: {
+			          reason.
+			          aString }
+]
+
 { #category : 'accessing' }
 HTML5AccessibilityResult >> criteria [
 	"Answer the numbers of the success criteria of WCAG that the rule is about."

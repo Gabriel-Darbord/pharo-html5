@@ -133,17 +133,18 @@ HTML5AccessibilityRule >> checkLanguageOf: anAccessibleElement [
 
 { #category : 'checking' }
 HTML5AccessibilityRule >> checkTree: aTree [
+	"When the styles have something that they cannot compute, I check the page again with their guesses. A fault that is not there each time is a doubt."
 
-	tree := aTree.
-	results := OrderedCollection new.
-	self check.
-	results ifEmpty: [
-			self
-				add: #inapplicable
-				of: nil
-				because: 'The page has nothing that this rule is about.'
-				advice: '' ].
-	^ results asArray
+	| found |
+	found := self resultsIn: aTree.
+	(self class readsStyles and: [ self isUnsure and: [ found anySatisfy: [ :each | each isFailed ] ] ]) ifFalse: [ ^ found ].
+	aTree otherReadings do: [ :each |
+			| reasons |
+			reasons := self class new faultsIn: each.
+			found do: [ :result |
+					(result isFailed and: [ ((reasons at: result element ifAbsent: [ #(  ) ]) includes: result reason) not ]) ifTrue: [
+						result becomeDoubtBecause: 'A part of the styles that I cannot compute can change this.' ] ] ].
+	^ found
 ]
 
 { #category : 'private' }
@@ -172,21 +173,28 @@ HTML5AccessibilityRule >> doubt: anAccessibleElement because: aReason advice: an
 
 { #category : 'answering' }
 HTML5AccessibilityRule >> fail: anAccessibleElement because: aReason advice: anAdvice [
-	"A style sheet that nobody gave me can hide the element or give it a text. So can a part of a sheet that is too long for the styles. Then the page alone cannot decide."
+	"A style sheet that nobody gave me can hide the element or give it a text. Then the page alone cannot decide."
 
 	(self class readsStyles and: [ self hasStyles not ]) ifTrue: [
 			self doubt: anAccessibleElement because: aReason , ' A style sheet that I did not read can change this.' advice: anAdvice.
 			^ results last waitForSheet ].
-	(self class readsStyles and: [ self styles leavesOut ]) ifTrue: [
-			^ self
-				  doubt: anAccessibleElement
-				  because: aReason , ' A part of the styles that is too long for me can change this.'
-				  advice: anAdvice ].
 	self
 		add: #failed
 		of: anAccessibleElement
 		because: aReason
 		advice: anAdvice
+]
+
+{ #category : 'private' }
+HTML5AccessibilityRule >> faultsIn: aTree [
+	"Answer the reasons of the faults by their elements."
+
+	| reasons |
+	reasons := IdentityDictionary new.
+	(self resultsIn: aTree)
+		select: [ :each | each isFailed ]
+		thenDo: [ :each | (reasons at: each element ifAbsentPut: [ Set new ]) add: each reason ].
+	^ reasons
 ]
 
 { #category : 'testing' }
@@ -226,6 +234,13 @@ HTML5AccessibilityRule >> isPicture: anElement [
 				  includes: anElement name ]
 ]
 
+{ #category : 'testing' }
+HTML5AccessibilityRule >> isUnsure [
+	"Did the styles come to something that they cannot compute?"
+
+	^ self styles isUnsure
+]
+
 { #category : 'private' }
 HTML5AccessibilityRule >> isWhite: aString [
 	"All white space of Unicode counts, not only that of HTML."
@@ -251,6 +266,22 @@ HTML5AccessibilityRule >> pass: anAccessibleElement because: aString [
 		of: anAccessibleElement
 		because: aString
 		advice: ''
+]
+
+{ #category : 'private' }
+HTML5AccessibilityRule >> resultsIn: aTree [
+	"There is always one."
+
+	tree := aTree.
+	results := OrderedCollection new.
+	self check.
+	results ifEmpty: [
+			self
+				add: #inapplicable
+				of: nil
+				because: 'The page has nothing that this rule is about.'
+				advice: '' ].
+	^ results asArray
 ]
 
 { #category : 'private' }

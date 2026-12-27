@@ -13,7 +13,7 @@ I use all rules that there are, unless somebody gives me others with `rules:`. A
 
 I load nothing. With `at:putSheet:` I get the text of a style sheet that the page names. Without the text, I cannot tell whether most faults are there, because the sheet can hide an element or give it a text. `ignoreUnreadSheets` says to me that the sheets do no such thing.
 
-When a part of the styles is too long for me, a fault is a doubt too.
+Some parts of the styles I cannot compute, such as a text that is too long or the number of a counter. A fault that such a part can change is a doubt too, and the others stay faults.
 
 A page without faults is not proven to be accessible. The rules find only what a program can see in the page, and they run no script.
 "

@@ -75,6 +75,12 @@ HTML5OrientationRule >> hasStyles [
 	^ super hasStyles and: [ turned isComplete ]
 ]
 
+{ #category : 'testing' }
+HTML5OrientationRule >> isUnsure [
+
+	^ super isUnsure or: [ turned isNotNil and: [ turned isUnsure ] ]
+]
+
 { #category : 'private' }
 HTML5OrientationRule >> turns: anElement with: someStyles [
 	"Do the styles turn the element only for one way to hold the screen? An angle of zero counts too."

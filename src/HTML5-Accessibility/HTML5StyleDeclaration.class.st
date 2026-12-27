@@ -62,6 +62,19 @@ HTML5StyleDeclaration >> goesBack [
 	^ self class wordsToGoBack includes: self keyword
 ]
 
+{ #category : 'testing' }
+HTML5StyleDeclaration >> hides [
+	"Do I hide an element or its text? Answer nil when my value alone does not say it."
+
+	| word |
+	word := self keyword.
+	(self usesVariable or: [ self class wordsForAll includes: word ]) ifTrue: [ ^ nil ].
+	property = 'display' ifTrue: [ ^ word = 'none' ].
+	property = 'visibility' ifTrue: [ ^ word ~= 'visible' ].
+	property = 'content' ifTrue: [ ^ #( 'none' 'normal' ) includes: word ].
+	^ nil
+]
+
 { #category : 'private' }
 HTML5StyleDeclaration >> isDisplay: someWords [
 	"Most words stand alone. Several words say how the box is in the page, what is in it, and whether it is an item of a list, each once and in every order: https://www.w3.org/TR/css-display-3/#the-display-properties"

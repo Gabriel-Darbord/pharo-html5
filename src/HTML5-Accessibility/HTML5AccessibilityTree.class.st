@@ -23,7 +23,8 @@ Class {
 		'owners',
 		'labels',
 		'grids',
-		'selectors'
+		'selectors',
+		'readings'
 	],
 	#category : 'HTML5-Accessibility-Tree',
 	#package : 'HTML5-Accessibility',
@@ -202,6 +203,13 @@ HTML5AccessibilityTree >> nameClass [
 	"Answer the class that finds the names."
 
 	^ HTML5AccessibleName
+]
+
+{ #category : 'accessing' }
+HTML5AccessibilityTree >> otherReadings [
+	"Answer two trees of the same page, with the guesses of the styles for what they cannot compute."
+
+	^ readings ifNil: [ readings := #( #hiding #showing ) collect: [ :each | self class withStyles: (styles readAs: each) ] ]
 ]
 
 { #category : 'accessing' }

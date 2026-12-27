@@ -37,7 +37,7 @@ Class {
 		'opened',
 		'stage',
 		'top',
-		'dropped'
+		'isCertain'
 	],
 	#category : 'HTML5-Accessibility-Styles',
 	#package : 'HTML5-Accessibility',
@@ -56,10 +56,13 @@ HTML5StyleReader >> addRules [
 
 	(selectors isNil or: [ declarations isEmpty ]) ifTrue: [ ^ self ].
 	selectors alternatives do: [ :each |
-			rules add: (HTML5StyleRule new
-					 selector: each declarations: declarations asArray;
-					 conditions: conditions layer: layer order: rules size + 1;
-					 yourself) ]
+			| rule |
+			rule := HTML5StyleRule new
+				        selector: each declarations: declarations asArray;
+				        conditions: conditions layer: layer order: rules size + 1;
+				        yourself.
+			isCertain ifFalse: [ rule beUncertain ].
+			rules add: rule ]
 ]
 
 { #category : 'private' }
@@ -79,13 +82,6 @@ HTML5StyleReader >> declarationTo: anInteger [
 				   ifFalse: [ HTML5Characters lowercase: name value ])
 		  value: (self textFrom: colon + 1 to: (mark ifNil: [ anInteger ]) - 1) isImportant: mark isNotNil;
 		  yourself
-]
-
-{ #category : 'testing' }
-HTML5StyleReader >> hasDroppedRules [
-	"Did I leave out a rule in other rules, because its whole selector is too long for me?"
-
-	^ dropped isNotEmpty
 ]
 
 { #category : 'reading - imports' }
@@ -123,7 +119,7 @@ HTML5StyleReader >> initialize [
 	super initialize.
 	rules := OrderedCollection new.
 	unread := OrderedCollection new.
-	dropped := OrderedCollection new.
+	isCertain := true.
 	layer := top := HTML5StyleLayer new.
 	conditions := #(  ).
 	given := Dictionary new.
@@ -160,22 +156,12 @@ HTML5StyleReader >> isSupported: aString [
 
 { #category : 'private' }
 HTML5StyleReader >> nested: aString [
-	"An ampersand stands for the selector around. Without one, it is in front. A bad page could make the text longer and longer, so there is a limit. I remember that I left the rule out. A selector without text is wrong, so nobody reads the rule."
+	"Answer the selector of a rule in my rule, without ampersands. When it is too long, the selector can find more elements than the right one."
 
-	| outer |
-	outer := ':is(<1p>)' expandMacrosWith: selectors.
-	aString size + (outer size * ((aString occurrencesOf: $&) max: 1)) > 10000 ifTrue: [
-			dropped add: aString.
-			^ '' ].
-	(aString includes: $&) ifTrue: [ ^ aString copyReplaceAll: '&' with: outer ].
-	^ String streamContents: [ :stream |
-			  (self partsOf: aString)
-				  do: [ :each |
-						  stream
-							  nextPutAll: outer;
-							  space;
-							  nextPutAll: each ]
-				  separatedBy: [ stream nextPutAll: ', ' ] ]
+	| nesting |
+	nesting := HTML5StyleNesting outer: selectors printString parts: (self partsOf: aString).
+	nesting isExact ifFalse: [ isCertain := false ].
+	^ nesting text
 ]
 
 { #category : 'private' }
@@ -429,10 +415,7 @@ HTML5StyleReader >> readDeclarationOrRuleTo: anInteger [
 				          ifTrue: [ ';' ]
 				          ifFalse: [ ';{' ])
 		         before: anInteger.
-	(place < anInteger and: [ (tokens at: place) isDelimiter: ${ ]) ifTrue: [
-			self addRules.
-			declarations := OrderedCollection new.
-			^ self readBlockAt: place with: (selectors ifNotNil: [ self selectorsIn: (self nested: (self textFrom: index to: place - 1)) ]) ].
+	(place < anInteger and: [ (tokens at: place) isDelimiter: ${ ]) ifTrue: [ ^ self readNestedRuleAt: place ].
 	self readDeclarationTo: place.
 	index := place + 1
 ]
@@ -510,6 +493,20 @@ HTML5StyleReader >> readJoinedPartsTo: anInteger [
 	words size = 1 ifFalse: [ ^ false ].
 	(words includes: 'and') ifTrue: [ ^ (parts includes: false) not ].
 	^ (words includes: 'or') and: [ parts includes: true ]
+]
+
+{ #category : 'reading' }
+HTML5StyleReader >> readNestedRuleAt: anInteger [
+	"At this place is the block. When I am not certain about a rule, I am not certain about the rules in it."
+
+	| wasCertain |
+	self addRules.
+	declarations := OrderedCollection new.
+	wasCertain := isCertain.
+	self
+		readBlockAt: anInteger
+		with: (selectors ifNotNil: [ self selectorsIn: (self nested: (self textFrom: index to: anInteger - 1)) ]).
+	isCertain := wasCertain
 ]
 
 { #category : 'reading' }

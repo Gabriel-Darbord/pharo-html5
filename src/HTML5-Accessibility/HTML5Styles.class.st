@@ -28,7 +28,8 @@ Class {
 		'orientationRules',
 		'isAllRead',
 		'ignoresUnread',
-		'leavesOut'
+		'reading',
+		'isUnsure'
 	],
 	#classInstVars : [
 		'browserRules'
@@ -152,7 +153,6 @@ HTML5Styles >> authorRulesOf: aRoot [
 	reader
 		numberLayersOn: screen;
 		unreadDo: [ :address :queries | unread add: address -> queries ].
-	reader hasDroppedRules ifTrue: [ self leaveOut ].
 	^ rules
 ]
 
@@ -192,7 +192,20 @@ HTML5Styles >> contentOf: anElement pseudo: aName [
 	((self wordOf: 'display' for: anElement pseudo: aName) = 'none' or: [
 		 #( 'hidden' 'collapse' ) includes: (self wordOf: 'visibility' for: anElement pseudo: aName) ]) ifTrue: [ ^ nil ].
 	^ (self textOf: 'content' for: anElement pseudo: aName) ifNotNil: [ :text |
-		  (HTML5StyleReader new readContent: text) textFor: anElement ]
+		  (HTML5StyleReader new readContent: text) textFor: anElement ifUnknown: [ self unknownText ] ]
+]
+
+{ #category : 'private' }
+HTML5Styles >> copyFor: aScreen reading: aSymbol [
+
+	| copy |
+	copy := self class onTree: (HTML5FlatTree on: flat root).
+	given keysAndValuesDo: [ :address :text | copy at: address putSheet: text ].
+	ignoresUnread ifTrue: [ copy ignoreUnreadSheets ].
+	^ copy
+		  screen: aScreen;
+		  reading: aSymbol;
+		  yourself
 ]
 
 { #category : 'accessing' }
@@ -210,7 +223,7 @@ HTML5Styles >> declarationsFor: anElement do: aBlock [
 	search := self searchFor: anElement.
 	self rulesFor: anElement do: [ :strength :rule |
 			(rule selector matches: anElement in: search) ifTrue: [
-					rule declarations do: [ :each |
+					(self declarationsOf: rule) do: [ :each |
 							aBlock
 								value: (rule pseudoElement ifNil: [ '' ]) , each property
 								value: (self rankOf: each in: rule strength: strength)
@@ -227,6 +240,16 @@ HTML5Styles >> declarationsFor: anElement do: aBlock [
 						0.
 						index }
 				value: each ]
+]
+
+{ #category : 'private - cascade' }
+HTML5Styles >> declarationsOf: aRule [
+	"The rule finds the element. When it is not certain that it should, I take what fits to my reading."
+
+	aRule isCertain ifTrue: [ ^ aRule declarations ].
+	isUnsure := true.
+	reading ifNil: [ ^ #(  ) ].
+	^ aRule declarations select: [ :each | each hides isNil or: [ each hides = (reading == #hiding) ] ]
 ]
 
 { #category : 'private' }
@@ -393,7 +416,7 @@ HTML5Styles >> forget [
 	winners := IdentityDictionary new.
 	roots := IdentityDictionary new.
 	isAllRead := false.
-	leavesOut := false.
+	isUnsure := false.
 	flat ifNotNil: [ flat forget ]
 ]
 
@@ -598,23 +621,17 @@ HTML5Styles >> isTransparent: anElement [
 ]
 
 { #category : 'testing' }
+HTML5Styles >> isUnsure [
+	"Did I come to a rule or a text that I cannot compute? What I say of some elements can be wrong then. My other readings show of which: see readAs:."
+
+	^ isUnsure
+]
+
+{ #category : 'testing' }
 HTML5Styles >> isVisible: aNode [
 	"Can a person see the node, if it has something to see? This is no question of colours, and I do not know what lies over what."
 
 	^ (self isRendered: aNode) and: [ (self visibilityOf: aNode) = 'visible' and: [ self isOnScreen: aNode ] ]
-]
-
-{ #category : 'private' }
-HTML5Styles >> leaveOut [
-
-	leavesOut := true
-]
-
-{ #category : 'testing' }
-HTML5Styles >> leavesOut [
-	"Did I leave out a rule or a text up to now, because it is too long for me? Then an element can be hidden, or have a text, and I do not know it."
-
-	^ leavesOut
 ]
 
 { #category : 'private - rules' }
@@ -693,6 +710,21 @@ HTML5Styles >> readAll [
 	self rulesOf: flat root.
 	flat elementsDo: [ :each | each shadowRoot ifNotNil: [ :shadow | self rulesOf: shadow ] ].
 	isAllRead := true
+]
+
+{ #category : 'converting' }
+HTML5Styles >> readAs: aSymbol [
+	"Answer the styles of the same page, with a guess for what I cannot compute. For #hiding, it hides as much as it can. For #showing, it shows as much as it can, and each text that I do not know is there."
+
+	^ self copyFor: screen reading: aSymbol
+]
+
+{ #category : 'initialization' }
+HTML5Styles >> reading: aSymbol [
+	"Without a reading, I take it that what I cannot compute is not there."
+
+	reading := aSymbol.
+	self forget
 ]
 
 { #category : 'private - cascade' }
@@ -802,13 +834,15 @@ HTML5Styles >> topOf: anElement [
 HTML5Styles >> turned [
 	"Answer the styles of the same page on a screen that is turned by a quarter."
 
-	| copy |
-	copy := self class onTree: (HTML5FlatTree on: flat root).
-	given keysAndValuesDo: [ :address :text | copy at: address putSheet: text ].
-	ignoresUnread ifTrue: [ copy ignoreUnreadSheets ].
-	^ copy
-		  screen: screen turned;
-		  yourself
+	^ self copyFor: screen turned reading: reading
+]
+
+{ #category : 'private' }
+HTML5Styles >> unknownText [
+	"Answer what stands for a text that I cannot compute, or nil."
+
+	isUnsure := true.
+	^ reading == #showing ifTrue: [ String with: (Character value: 16rFFFC) ]
 ]
 
 { #category : 'accessing' }

@@ -80,7 +80,7 @@ HTML5StylesTest >> testConditions [
 		with: [ :node | node styles isRendered: node element ]
 ]
 
-{ #category : 'tests - reader' }
+{ #category : 'tests' }
 HTML5StylesTest >> testConditionsOfSupport [
 	"What a browser cannot read is false, and the whole condition is false when its form is wrong."
 
@@ -93,7 +93,7 @@ HTML5StylesTest >> testConditionsOfSupport [
 	   false 'not selector(a:nothing)' true 'font-tech(variations)' true 'nothing(a)' false 'not(display: bogus)'
 	   false 'display: grid' false '' false 'bogus (display: grid)' false 'and (display: grid)' false 'or (gap: 1px) or (gap: 1px)'
 	   false '(bogus (display: grid))' false 'not (bogus (display: grid))' true '(display: grid) bogus (gap: 1px)'
-	   false '(display: grid flex)' false 'not (letter-spacing: 1s)' true '(word-spacing: 1em)' true ) pairsDo: [ :condition :expected |
+	   false '(display: grid flex)' false 'not (letter-spacing: 1s)' true '(word-spacing: 1em)' true '(content: linear-gradient(red, blue))' true '(content: bogus-gradient(red, blue))' false '(content: counters(n))' false '(content: counters(n, "."))' true '(content: attr(title type(<number>)))' true ) pairsDo: [ :condition :expected |
 		self assert: condition -> (HTML5StyleReader new isSupported: condition) equals: condition -> expected ]
 ]
 
@@ -114,6 +114,21 @@ HTML5StylesTest >> testContents [
 		   'xy' '--x:none;content:var(--x)' nil 'content:var(--x, "x")' 'x' )
 ]
 
+{ #category : 'tests' }
+HTML5StylesTest >> testContentsOfFunctions [
+	"A browser drops a function that it does not know, and one with wrong arguments. A counter is right, but I do not know its text."
+
+	self assertContents: #( 'content:"a";content:bogus-gradient(red, blue) / "x"'
+		   'a' 'content:"a";content:linear-gradient() / "x"' 'a' 'content:repeating-conic-gradient(red, blue) / "x"'
+		   'x' 'content:"a";content:counter(n) "x"' 'x' 'content:"a";content:counter(n, lower-roman) "x"'
+		   'x' 'content:"a";content:counter(n, symbols("*")) "x"' 'x' 'content:counter(n, none)' '' 'content:"a";content:counter() "x"'
+		   'a' 'content:"a";content:counter(none) "x"' 'a' 'content:"a";content:counter(n m) "x"' 'a' 'content:"a";content:counter(n, ".") "x"'
+		   'a' 'content:"a";content:counter(n, a, b) "x"' 'a' 'content:"a";content:counters(n) "x"'
+		   'a' 'content:"a";content:counters(n, a) "x"' 'a' 'content:"a";content:counters(n ".") "x"'
+		   'a' 'content:"a";content:counters(n, ".") "x"' 'x' 'content:"a";content:counters(n, ".", decimal) "x"'
+		   'x' 'content:"a";content:counters(n, ".", decimal, a) "x"' 'a' 'content:"x" no-close-quote' 'x' )
+]
+
 { #category : 'tests - reader' }
 HTML5StylesTest >> testCutSheets [
 	"A sheet can end at every place. The reader makes the best of it."
@@ -129,6 +144,21 @@ HTML5StylesTest >> testCutSheets [
 			HTML5StyleReader new readDeclarations: (sheet allButFirst: each).
 			HTML5StyleReader new isSupported: (sheet allButFirst: each).
 			HTML5StyleReader new readValue: (sheet allButFirst: each) ]
+]
+
+{ #category : 'tests' }
+HTML5StylesTest >> testDeepNesting [
+	"A selector in many others is read in a short time."
+
+	#( '&{' '& &{' ':is(&,&){' '.x &{' ) do: [ :open |
+			| page styles |
+			page := HTML5Parser parse: (String streamContents: [ :stream |
+						         stream nextPutAll: '<style>p{'.
+						         60 timesRepeat: [ stream nextPutAll: open ].
+						         stream nextPutAll: 'display:none</style><p>One</p><b>Two</b>' ]).
+			styles := HTML5Styles on: page.
+			self assert: (styles isRendered: (page firstElementNamed: 'b')).
+			self assert: open -> (styles isRendered: (page firstElementNamed: 'p')) equals: open -> (open ~= '&{') ]
 ]
 
 { #category : 'tests - values' }
@@ -324,6 +354,29 @@ HTML5StylesTest >> testLongContents [
 			self assert: size -> (found last: 4) equals: size -> 'Save' ]
 ]
 
+{ #category : 'tests' }
+HTML5StylesTest >> testLongNesting [
+	"What the rules around add to a selector counts, also for the selectors without an ampersand. The text that stands for the right one is short, and it finds at least as much."
+
+	| page button |
+	page := HTML5Parser parse: '<div class=x><button class=x></button></div>'.
+	button := page firstElementNamed: 'button'.
+	#( 6000 12000 ) do: [ :size |
+			| outer |
+			outer := '{1}, .x' format: { (String new: size withAll: $a) }.
+			{
+				((1 to: 120) collect: [ :each | 'button' ]).
+				#( '&&' ).
+				#( '.x & &' '&&' ).
+				#( ':not(&) &' ).
+				#( '> &' ) } do: [ :parts |
+					| nesting |
+					nesting := HTML5StyleNesting outer: outer parts: parts.
+					self deny: nesting isExact.
+					self assert: nesting text size < 10000.
+					self assert: ((HTML5Selector on: nesting text) matches: button) ] ]
+]
+
 { #category : 'tests - values' }
 HTML5StylesTest >> testLongValues [
 	"Variables in variables can make a very long text. It is wrong for display, but it is a value, so the text after the comma does not count."
@@ -352,6 +405,19 @@ HTML5StylesTest >> testNamesOfVariables [
 			   false '<div style="--Box:none"><p style="--Box:initial; display:var(--Box)" data-test>'
 			   true )
 		with: [ :node | node styles isRendered: node element ]
+]
+
+{ #category : 'tests' }
+HTML5StylesTest >> testNesting [
+	"Each selector of the list gets the selector around, also one without an ampersand."
+
+	#( #( 'b' ) ':is(p) b' #( '&' ) ':is(p)' #( '&.x' ) ':is(p).x' #( '.x &' ) '.x :is(p)' #( '&&' ) ':is(p):is(p)' #( 'b' '& i' )
+	   ':is(p) b, :is(p) i' #( '> b' ) ':is(p) > b' #( '> &' ) ':is(p) > :is(p)' #( '[title="&"]' ) ':is(p) [title="&"]'
+	   #( ':not(&)' ) ':not(:is(p))' #( 'b' '' ) '' ) pairsDo: [ :parts :expected |
+			| nesting |
+			nesting := HTML5StyleNesting outer: 'p' parts: parts.
+			self assert: nesting isExact.
+			self assert: parts -> nesting text equals: parts -> expected ]
 ]
 
 { #category : 'tests - values' }
@@ -437,6 +503,39 @@ HTML5StylesTest >> testSheetForTheTurnedScreen [
 	self assertEmpty: styles allUnreadSheets.
 	self assert: (styles isRendered: (page firstElementNamed: 'p')).
 	self deny: (styles turned isRendered: (page firstElementNamed: 'p'))
+]
+
+{ #category : 'tests' }
+HTML5StylesTest >> testTypesOfAttributes [
+	"An attr() with a type takes only an attribute that has this type. A number is no text."
+
+	#( 'title' 'T' 'title, "x"' 'T' 'title raw-string' 'T' 'title type(<string>), "x"' 'x' 'data-text type(<string>)'
+	   'text' 'data-empty type(<number>), "x"' 'x' 'data-word type(<number>), "x"' 'x' 'data-word type(<number>)'
+	   nil 'data-number type(<number>), "x"' nil 'data-number number, "x"' nil 'data-number px, "x"' nil 'data-word px, "x"'
+	   'x' 'data-number type(*), "x"' nil 'data-text type(*), "x"' nil 'none type(<number>), "x"' 'x' 'none type(<number>), attr(title)'
+	   'T' 'none px' nil 'none' '' ) pairsDo: [ :arguments :expected |
+			| page |
+			page := HTML5Parser parse:
+				        ('<style>p::before\{content:attr({1})\}</style><p title=T data-text="&quot;text&quot;" data-empty="" data-word=bad data-number=42>'
+					         format: { arguments }).
+			self
+				assert: arguments -> ((HTML5Styles on: page) contentOf: (page firstElementNamed: 'p') pseudo: 'before')
+				equals: arguments -> expected ]
+]
+
+{ #category : 'tests' }
+HTML5StylesTest >> testUnknownText [
+	"Only the reading that shows has a sign for the text that I cannot compute."
+
+	#( 'counter(n)' 'open-quote' 'attr(title type(<color>))' 'env(a)' ) do: [ :content |
+			| page paragraph styles |
+			page := HTML5Parser parse: ('<style>p::before\{content:{1}\}</style><p title=red>' format: { content }).
+			paragraph := page firstElementNamed: 'p'.
+			styles := HTML5Styles on: page.
+			self assert: content -> (styles contentOf: paragraph pseudo: 'before') equals: content -> nil.
+			self assert: styles isUnsure.
+			self assert: ((styles readAs: #hiding) contentOf: paragraph pseudo: 'before') isNil.
+			self denyEmpty: ((styles readAs: #showing) contentOf: paragraph pseudo: 'before') ]
 ]
 
 { #category : 'tests - sheets' }

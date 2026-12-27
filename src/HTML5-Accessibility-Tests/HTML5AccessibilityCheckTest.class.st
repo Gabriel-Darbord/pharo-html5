@@ -11,6 +11,18 @@ Class {
 	#tag : 'Checking'
 }
 
+{ #category : 'asserting - accessibility' }
+HTML5AccessibilityCheckTest >> assertOutcomes: aCollection [
+	"In the list are pages, and after each page what the rule for the name of a button says of its buttons."
+
+	aCollection pairsDo: [ :page :expected |
+			| results |
+			results := (HTML5AccessibilityCheck new
+				            rules: { HTML5ButtonNameRule };
+				            check: (HTML5Parser parse: page)) results.
+			self assert: page -> (results collect: [ :each | each outcome ] as: Array) equals: page -> expected ]
+]
+
 { #category : 'tests' }
 HTML5AccessibilityCheckTest >> form [
 	"The first field has a label, and the second has none."
@@ -117,6 +129,62 @@ HTML5AccessibilityCheckTest >> testAssertionNeedsTheSheets [
 	self assertAccessible: page with: (HTML5AccessibilityCheck new
 			 accept: 'e086e5' at: '.trap' because: 'A test.';
 			 yourself)
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testDoubtForContents [
+	"Only a browser knows the number of a counter, the marks for a quotation and the values of env(). A value that is wrong gives no name."
+
+	self assertOutcomes:
+		#( '<style>button{counter-reset:section 9}button::before{content:counter(section)}</style><button></button>'
+		   #( #cannotTell ) '<style>button::before{content:open-quote}</style><button></button>'
+		   #( #cannotTell ) '<style>button::before{content:env(a)}</style><button></button>'
+		   #( #cannotTell ) '<style>button::before{content:counter(section, none)}</style><button></button>'
+		   #( #failed ) '<style>button::before{content:counter(section) / ""}</style><button></button>'
+		   #( #failed ) '<style>button::before{content:counters(n) "Save"}</style><button></button>'
+		   #( #failed ) '<style>button::before{content:bogus-gradient(red,blue) / "Save"}</style><button></button>'
+		   #( #failed ) '<style>button::before{content:attr(data-score type(<number>), "Save")}</style><button data-score=""></button><button data-score=bad></button><button data-score=42></button>'
+		   #( #passed #passed #failed ) '<style>button::before{content:attr(data-score px)}</style><button data-score=42></button>'
+		   #( #failed ) )
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testDoubtForLongSelectors [
+	"A rule that is not for this screen, or not for the element, changes nothing."
+
+	| nested |
+	nested := String streamContents: [ :stream |
+			          20 timesRepeat: [ stream nextPutAll: '&&{' ].
+			          stream nextPutAll: 'display:none'.
+			          21 timesRepeat: [ stream nextPut: $} ] ].
+	self assertOutcomes: {
+			('<style>button\{{1}</style><button></button>' format: { nested }).
+			#( #cannotTell ).
+			('<style>@media print\{button\{{1}\}</style><button></button>' format: { nested }).
+			#( #failed ).
+			('<style>.other\{{1}</style><button></button><button class=other></button>' format: { nested }).
+			#( #failed #cannotTell ) }
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testDoubtOnlyWhereItMatters [
+	"What I cannot compute makes a doubt only of the faults that it can change. The order of the elements does not count."
+
+	| long |
+	long := String streamContents: [ :stream |
+			        stream nextPutAll: '--v18:"Save";'.
+			        0 to: 17 do: [ :each |
+					        stream nextPutAll: ('--v{1}:var(--v{2}) var(--v{2});' format: {
+								         each.
+								         (each + 1) }) ].
+			        stream nextPutAll: 'content:var(--v0)' ].
+	self assertOutcomes: {
+			('<style>#big::before\{{1}\}</style><button id=big>OK</button><button></button>' format: { long }).
+			#( #passed #failed ).
+			('<style>#big::before\{{1}\}</style><button></button><button id=big>OK</button>' format: { long }).
+			#( #failed #passed ).
+			('<style>#big::before\{{1}\}</style><button></button><button id=big></button>' format: { long }).
+			#( #failed #cannotTell ) }
 ]
 
 { #category : 'tests' }

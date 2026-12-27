@@ -11,9 +11,15 @@ content textFor: link. ""'Go to Home'""
 (HTML5StyleReader new readContent: '""Go"" 5px') isRight. ""false""
 ```
 
-The rules for the value are in https://www.w3.org/TR/css-content-3/#content-property and those for `attr()` in https://www.w3.org/TR/css-values-5/#attr-notation. A picture and a counter have no text that I know. The text after a slash is for screen readers, and it stands in the place of all before it.
+The rules for the value are in https://www.w3.org/TR/css-content-3/#content-property and those for `attr()` in https://www.w3.org/TR/css-values-5/#attr-notation. The text after a slash is for screen readers, and it stands in the place of all before it.
 
-I have the tokens, and for each one that opens a bracket the place of the token that closes it.
+I have the tokens, and for each one that opens a bracket the place of the token that closes it. For an element, I make parts of them. A part is an association of its kind and its text:
+
+- `#text` has the text of a string or of an attribute.
+- `#counter` and `#quote` add a text that only a browser knows.
+- `#unknown` is a value that only a browser knows, such as an `env()`. It can also be a wrong one.
+- `#picture` adds no text, and `#slash` is the slash.
+- `#wrong` makes the whole value wrong.
 "
 Class {
 	#name : 'HTML5StyleContent',
@@ -27,18 +33,73 @@ Class {
 	#tag : 'Styles'
 }
 
+{ #category : 'testing' }
+HTML5StyleContent >> areRight: someParts [
+	"Before a slash there can be texts and pictures, and after it only texts. Something must be on both sides."
+
+	| kinds slash |
+	kinds := someParts collect: [ :each | each key ].
+	(kinds isEmpty or: [ kinds includes: #wrong ]) ifTrue: [ ^ false ].
+	slash := kinds indexOf: #slash.
+	slash = 0 ifTrue: [ ^ true ].
+	^ slash > 1 and: [
+		  slash < kinds size and: [ (kinds allButFirst: slash) allSatisfy: [ :each | #( #text #counter ) includes: each ] ] ]
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> argumentsAt: anInteger [
+	"Answer for each argument of the function the places of its tokens."
+
+	^ (self placesFrom: anInteger + 1 to: (closers at: anInteger) - 1) splitOn: [ :each | (tokens at: each) isDelimiter: $, ]
+]
+
 { #category : 'private' }
 HTML5StyleContent >> attributeAt: anInteger for: anElement [
-	"At this place is an attr(). An attribute that is missing has the text after the comma, or an empty one. I know no types, such as attr(size px)."
+	"At this place is an attr(). When the attribute is missing or has another type, the text after the comma counts. Without a comma, it is empty, and with a type it is wrong."
 
-	| name comma |
-	name := self wordAt: (self placeOfNameAt: anInteger).
-	name ifNil: [ ^ nil ].
-	(anElement attributeAt: name) ifNotNil: [ :text | ^ text ].
-	comma := (self placesFrom: anInteger + 1 to: (closers at: anInteger) - 1)
-		         detect: [ :each | (tokens at: each) isDelimiter: $, ]
-		         ifNone: [ ^ '' ].
-	^ self textFrom: comma + 1 to: (closers at: anInteger) - 1 for: anElement
+	| head name type found comma |
+	head := self headAt: anInteger.
+	name := self nameIn: head.
+	name size > 1 ifTrue: [ ^ { (#unknown -> nil) } ].
+	type := self typeIn: head.
+	found := anElement attributeAt: (anElement isHTML
+			          ifTrue: [ HTML5Characters lowercase: name first value ]
+			          ifFalse: [ name first value ]).
+	found ifNotNil: [ found := type ifNil: [ #text -> found ] ifNotNil: [ type read: found ] ].
+	found ifNotNil: [ ^ { found } ].
+	comma := self commaAfter: anInteger.
+	comma < (closers at: anInteger) ifTrue: [ ^ self partsFrom: comma + 1 to: (closers at: anInteger) - 1 for: anElement ].
+	^ { (type ifNil: [ #text -> '' ] ifNotNil: [ #wrong -> nil ]) }
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> commaAfter: anInteger [
+	"Answer the place of the first comma in the brackets that open here, or that of the end of the brackets."
+
+	| close |
+	close := closers at: anInteger.
+	^ (self placesFrom: anInteger + 1 to: close - 1) detect: [ :each | (tokens at: each) isDelimiter: $, ] ifNone: [ close ]
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> counterAt: anInteger [
+	"In the brackets there is the name of the counter, for counters() a string to put between the numbers, and perhaps the way to write the numbers. With the word none, a browser writes nothing."
+
+	| arguments size style |
+	arguments := self argumentsAt: anInteger.
+	size := (self functionAt: anInteger) = 'counter'
+		        ifTrue: [ 1 ]
+		        ifFalse: [ 2 ].
+	((arguments size between: size and: size + 1) and: [ arguments allSatisfy: [ :each | each size = 1 ] ]) ifFalse: [
+		^ #wrong -> nil ].
+	(self isName: arguments first first) ifFalse: [ ^ #wrong -> nil ].
+	(size = 2 and: [ (tokens at: arguments second first) type ~~ #string ]) ifTrue: [ ^ #wrong -> nil ].
+	arguments size = size ifTrue: [ ^ #counter -> nil ].
+	style := arguments last first.
+	(self wordAt: style) = 'none' ifTrue: [ ^ #text -> '' ].
+	^ ((self isName: style) or: [ (self functionAt: style) = 'symbols' ])
+		  ifTrue: [ #counter -> nil ]
+		  ifFalse: [ #wrong -> nil ]
 ]
 
 { #category : 'private' }
@@ -50,61 +111,124 @@ HTML5StyleContent >> functionAt: anInteger [
 	^ token type == #function ifTrue: [ HTML5Characters lowercase: token value ]
 ]
 
-{ #category : 'accessing' }
-HTML5StyleContent >> functions [
-	"Answer those for pictures, and for texts that only a browser knows. I do not look at what is in their brackets."
+{ #category : 'testing' }
+HTML5StyleContent >> hasReferenceAt: anInteger [
+	"Is the function here, or one in its brackets, an attr() or an env()?"
 
-	^ #( 'url' 'src' 'image' 'image-set' '-webkit-image-set' 'cross-fade' '-webkit-cross-fade' 'element' 'paint' 'light-dark'
-	     'env' 'content' 'string' 'leader' 'target-counter' 'target-counters' 'target-text' )
+	^ (anInteger to: (closers at: anInteger)) anySatisfy: [ :each | self isReference: each ]
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> headAt: anInteger [
+	"Answer the tokens before the first comma in the brackets that open here, without the spaces around them."
+
+	| start stop |
+	start := anInteger + 1.
+	stop := (self commaAfter: anInteger) - 1.
+	[ start <= stop and: [ (tokens at: start) type == #whitespace ] ] whileTrue: [ start := start + 1 ].
+	[ start <= stop and: [ (tokens at: stop) type == #whitespace ] ] whileTrue: [ stop := stop - 1 ].
+	^ tokens copyFrom: start to: stop
 ]
 
 { #category : 'testing' }
-HTML5StyleContent >> isPart: anInteger [
-	"Can it be before a slash?"
+HTML5StyleContent >> isName: anInteger [
+	"Can an author give this name to a counter?"
 
-	| function |
-	((self isText: anInteger) or: [ (tokens at: anInteger) type == #url ]) ifTrue: [ ^ true ].
-	(#( 'open-quote' 'close-quote' 'no-open-quote' 'no-close-quote' 'contents' ) includes: (self wordAt: anInteger)) ifTrue: [
-		^ true ].
-	function := self functionAt: anInteger.
-	^ function isNotNil and: [ (function endsWith: '-gradient') or: [ self functions includes: function ] ]
+	| word |
+	word := self wordAt: anInteger.
+	^ word isNotNil and: [ (HTML5StyleDeclaration wordsForAll , #( 'none' 'default' ) includes: word) not ]
+]
+
+{ #category : 'testing' }
+HTML5StyleContent >> isNothing [
+
+	| places |
+	places := self placesFrom: 1 to: tokens size - 1.
+	^ places size = 1 and: [ #( 'none' 'normal' ) includes: (self wordAt: places first) ]
+]
+
+{ #category : 'testing' }
+HTML5StyleContent >> isReference: anInteger [
+	"Is it a function whose value a browser puts in before it reads the property?"
+
+	^ #( 'attr' 'env' ) includes: (self functionAt: anInteger)
 ]
 
 { #category : 'testing' }
 HTML5StyleContent >> isRight [
-	"Can a browser read me? The words that each property can have are not my question."
+	"Can a browser read me? With an attr() or an env() it reads me only later, and until then it takes me for right."
 
-	| places slash |
-	places := self placesFrom: 1 to: tokens size - 1.
-	(places size = 1 and: [ #( 'none' 'normal' ) includes: (self wordAt: places first) ]) ifTrue: [ ^ true ].
-	slash := places detectIndex: [ :each | self isSlash: each ] ifNone: [ places size + 1 ].
-	(slash = 1 or: [ slash = places size ]) ifTrue: [ ^ false ].
-	^ ((places first: slash - 1) allSatisfy: [ :each | self isPart: each ]) and: [
-		  (places allButFirst: (slash min: places size)) allSatisfy: [ :each | self isText: each ] ]
+	| references |
+	references := (1 to: tokens size) select: [ :each | self isReference: each ].
+	references ifNotEmpty: [ ^ references allSatisfy: [ :each | self isRightReference: each ] ].
+	^ self isNothing or: [ self areRight: (self partsFrom: 1 to: tokens size - 1 for: nil) ]
 ]
 
 { #category : 'testing' }
-HTML5StyleContent >> isSlash: anInteger [
+HTML5StyleContent >> isRightReference: anInteger [
 
-	^ (tokens at: anInteger) isDelimiter: $/
-]
-
-{ #category : 'testing' }
-HTML5StyleContent >> isText: anInteger [
-	"Can it be after a slash? A counter gives a text to the browser, but not to me."
-
-	(tokens at: anInteger) type == #string ifTrue: [ ^ true ].
-	^ (#( 'attr' 'counter' 'counters' ) includes: (self functionAt: anInteger)) and: [
-		  (tokens at: (self placeOfNameAt: anInteger)) isIdentifier ]
+	| head name |
+	head := self headAt: anInteger.
+	name := self nameIn: head.
+	(name isNotEmpty and: [ name last isIdentifier ]) ifFalse: [ ^ false ].
+	(self functionAt: anInteger) = 'env' ifTrue: [ ^ name size = 1 ].
+	^ (self typeIn: head) ifNil: [ true ] ifNotNil: [ :type | type isRight ]
 ]
 
 { #category : 'private' }
-HTML5StyleContent >> placeOfNameAt: anInteger [
-	"At this place is a function. The end is a token too, so there is always one more."
+HTML5StyleContent >> kindOfWord: aString [
+	"The word for no quotation mark adds as much text as a picture."
 
-	^ anInteger + ((tokens at: anInteger + 1) type == #whitespace
-		   ifTrue: [ 2 ]
-		   ifFalse: [ 1 ])
+	(#( 'open-quote' 'close-quote' ) includes: aString) ifTrue: [ ^ #quote ].
+	(#( 'no-open-quote' 'no-close-quote' ) includes: aString) ifTrue: [ ^ #picture ].
+	^ #wrong
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> nameIn: someTokens [
+	"Answer the tokens of the name of the attribute. A name can have a namespace before it, as in svg|width."
+
+	| size |
+	size := 1.
+	(someTokens size > 1 and: [ someTokens first isDelimiter: $| ]) ifTrue: [ size := 2 ].
+	(someTokens size > 2 and: [ someTokens second isDelimiter: $| ]) ifTrue: [ size := 3 ].
+	^ someTokens first: (size min: someTokens size)
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> partsAt: anInteger for: anElement [
+	"Mostly there is one part. The text after the comma of an attr() can have more."
+
+	| token name |
+	token := tokens at: anInteger.
+	token type == #string ifTrue: [ ^ { (#text -> token value) } ].
+	token type == #url ifTrue: [ ^ { (#picture -> nil) } ].
+	(token isDelimiter: $/) ifTrue: [ ^ { (#slash -> nil) } ].
+	token isIdentifier ifTrue: [ ^ { ((self kindOfWord: (self wordAt: anInteger)) -> nil) } ].
+	name := (self functionAt: anInteger) ifNil: [ ^ { (#wrong -> nil) } ].
+	name = 'attr' ifTrue: [ ^ self attributeAt: anInteger for: anElement ].
+	(self hasReferenceAt: anInteger) ifTrue: [ ^ { (#unknown -> nil) } ].
+	(#( 'counter' 'counters' ) includes: name) ifTrue: [ ^ { (self counterAt: anInteger) } ].
+	^ { (((self pictures includes: name) and: [ (self headAt: anInteger) isNotEmpty ])
+		   ifTrue: [ #picture -> nil ]
+		   ifFalse: [ #wrong -> nil ]) }
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> partsFrom: anInteger to: anotherInteger for: anElement [
+
+	^ (self placesFrom: anInteger to: anotherInteger) flatCollect: [ :each | self partsAt: each for: anElement ]
+]
+
+{ #category : 'accessing' }
+HTML5StyleContent >> pictures [
+	"Answer the functions for a picture that a browser knows. I do not look at what is in their brackets."
+
+	^ #( 'url' 'image-set' '-webkit-image-set' 'cross-fade' '-webkit-cross-fade' 'paint' '-moz-element' 'linear-gradient'
+	     'radial-gradient' 'conic-gradient' 'repeating-linear-gradient' 'repeating-radial-gradient' 'repeating-conic-gradient'
+	     '-webkit-gradient' '-webkit-linear-gradient' '-webkit-radial-gradient' '-webkit-repeating-linear-gradient'
+	     '-webkit-repeating-radial-gradient' '-moz-linear-gradient' '-moz-radial-gradient' '-moz-repeating-linear-gradient'
+	     '-moz-repeating-radial-gradient' )
 ]
 
 { #category : 'private' }
@@ -120,28 +244,28 @@ HTML5StyleContent >> placesFrom: anInteger to: anotherInteger [
 	^ found asArray
 ]
 
-{ #category : 'private' }
-HTML5StyleContent >> textAt: anInteger for: anElement [
-	"Answer nil for what is no text."
-
-	(tokens at: anInteger) type == #string ifTrue: [ ^ (tokens at: anInteger) value ].
-	^ (self functionAt: anInteger) = 'attr' ifTrue: [ self attributeAt: anInteger for: anElement ]
-]
-
 { #category : 'accessing' }
 HTML5StyleContent >> textFor: anElement [
 	"Answer nil when I add no text that I know."
 
-	^ self textFrom: 1 to: tokens size - 1 for: anElement
+	^ self textFor: anElement ifUnknown: [ nil ]
 ]
 
-{ #category : 'private' }
-HTML5StyleContent >> textFrom: anInteger to: anotherInteger for: anElement [
+{ #category : 'accessing' }
+HTML5StyleContent >> textFor: anElement ifUnknown: aBlock [
+	"Answer nil when I add no text. The block answers what stands for a text that only a browser knows, or nil."
 
-	| places slash texts |
-	places := self placesFrom: anInteger to: anotherInteger.
-	slash := places detectIndex: [ :each | self isSlash: each ] ifNone: [ 0 ].
-	texts := (places allButFirst: slash) collect: [ :each | self textAt: each for: anElement ] thenReject: [ :each | each isNil ].
+	| parts slash texts |
+	parts := self partsFrom: 1 to: tokens size - 1 for: anElement.
+	(parts anySatisfy: [ :each | each key == #unknown ]) ifTrue: [ ^ aBlock value ].
+	(self areRight: parts) ifFalse: [ ^ nil ].
+	slash := parts findFirst: [ :each | each key == #slash ].
+	texts := (parts allButFirst: slash)
+		         collect: [ :each |
+				         (#( #counter #quote ) includes: each key)
+					         ifTrue: [ aBlock value ]
+					         ifFalse: [ each value ] ]
+		         thenReject: [ :each | each isNil ].
 	^ (slash > 0 or: [ texts isNotEmpty ]) ifTrue: [ '' join: texts ]
 ]
 
@@ -150,6 +274,18 @@ HTML5StyleContent >> tokens: someTokens closers: someIntegers [
 
 	tokens := someTokens.
 	closers := someIntegers
+]
+
+{ #category : 'private' }
+HTML5StyleContent >> typeIn: someTokens [
+	"Answer nil when there is only a name."
+
+	| rest |
+	rest := someTokens allButFirst: (self nameIn: someTokens) size.
+	rest ifEmpty: [ ^ nil ].
+	^ HTML5StyleAttributeType onTokens: (rest first type == #whitespace
+			   ifTrue: [ rest allButFirst ]
+			   ifFalse: [ rest ])
 ]
 
 { #category : 'private' }

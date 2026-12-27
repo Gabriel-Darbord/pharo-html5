@@ -21,12 +21,21 @@ Class {
 		'declarations',
 		'conditions',
 		'layer',
-		'order'
+		'order',
+		'isCertain'
 	],
 	#category : 'HTML5-Accessibility-Styles',
 	#package : 'HTML5-Accessibility',
 	#tag : 'Styles'
 }
+
+{ #category : 'initialization' }
+HTML5StyleRule >> beUncertain [
+	"My selector can find too many elements, and nobody knows its weight. So I am stronger than all others in my layer."
+
+	isCertain := false.
+	weight := Float infinity
+]
 
 { #category : 'accessing' }
 HTML5StyleRule >> conditions [
@@ -46,6 +55,20 @@ HTML5StyleRule >> conditions: anArray layer: aLayer order: anInteger [
 HTML5StyleRule >> declarations [
 
 	^ declarations
+]
+
+{ #category : 'initialization' }
+HTML5StyleRule >> initialize [
+
+	super initialize.
+	isCertain := true
+]
+
+{ #category : 'testing' }
+HTML5StyleRule >> isCertain [
+	"Answer false when my selector is not the right one, because that one is too long."
+
+	^ isCertain
 ]
 
 { #category : 'testing' }
@@ -109,7 +132,7 @@ HTML5StyleRule >> selector: aComplexSelector declarations: anArray [
 	"A selector such as p::before is that of the paragraph, and I keep the name of the pseudo-element."
 
 	| last parts |
-	weight := aComplexSelector weight.
+	weight := aComplexSelector styleWeight.
 	declarations := anArray.
 	conditions := #(  ).
 	selector := aComplexSelector.
