@@ -1,7 +1,7 @@
 "
 When a person sees a text on a button or a link, its name must have the same words in the same order. Who speaks to the computer says what is to see.
 
-I follow the algorithm of the rule: https://www.w3.org/WAI/standards-guidelines/act/rules/2ee8b8/ I leave out the last step of it that puts the text in another form of Unicode. When this could make a difference, I cannot tell. I cannot tell either when there is an abbreviation, when the language writes no spaces, and when there is a style sheet that I do not have, because its font can show a picture for a word.
+I follow the algorithm of the rule: https://www.w3.org/WAI/standards-guidelines/act/rules/2ee8b8/ I leave out the last step of it that puts the text in another form of Unicode. When this could make a difference, I cannot tell. I cannot tell either when there is an abbreviation, and when the language writes no spaces. The font of a style sheet can show a picture for a word. So without the sheet I cannot tell, also when somebody says that it hides nothing.
 "
 Class {
 	#name : 'HTML5VisibleLabelRule',
@@ -85,8 +85,9 @@ HTML5VisibleLabelRule >> isPictureFont: aString [
 
 { #category : 'private' }
 HTML5VisibleLabelRule >> isUncertain: aLabel in: aName [
+	"When somebody says that the sheets that I did not read hide nothing, their fonts can still show a picture for a word."
 
-	^ self styles hasAllSheets not or: [
+	^ (self styles isComplete and: [ self styles hasAllSheets not ]) or: [
 			  (self hasAbbreviation: aLabel) or: [
 					  {
 						  aLabel.

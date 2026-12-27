@@ -124,7 +124,7 @@ HTML5AccessibilityCheckTest >> testDoubts [
 	"A doubt is no fault, so a test passes, but the report says it."
 
 	| page report |
-	page := HTML5Parser parseFragment: '<link rel=stylesheet href=a.css><button aria-label=Find>search</button>' in: 'body'.
+	page := HTML5Parser parseFragment: '<link rel=stylesheet href=a.css><button aria-label="Number 5">No. 5</button>' in: 'body'.
 	report := page accessibilityReport.
 	self assertAccessible: page.
 	self assert: (report doubts collect: [ :each | each rule ]) equals: { HTML5VisibleLabelRule }.
@@ -143,6 +143,20 @@ HTML5AccessibilityCheckTest >> testIgnoreUnreadSheets [
 	self assert: report faults size equals: 1.
 	self assertEmpty: report doubts.
 	self assert: report unreadSheets equals: #( 'a.css' )
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testLabelWithoutSheets [
+	"Without the sheet, other words in the name are a fault that waits for it. Somebody who says that it hides nothing does not say that its font shows no picture."
+
+	| page report |
+	page := HTML5Parser parseFragment: '<link rel=stylesheet href=a.css><button aria-label=Find>search</button>' in: 'body'.
+	self assert: (page accessibilityReport doubtsForSheets collect: [ :each | each rule ]) equals: { HTML5VisibleLabelRule }.
+	report := HTML5AccessibilityCheck new
+		          ignoreUnreadSheets;
+		          check: page.
+	self assert: (report doubts collect: [ :each | each rule ]) equals: { HTML5VisibleLabelRule }.
+	self assertEmpty: report faults , report doubtsForSheets
 ]
 
 { #category : 'tests' }
@@ -225,6 +239,49 @@ HTML5AccessibilityCheckTest >> testSheet [
 	self deny: (report text includesSubstring: 'ignoreUnreadSheets').
 	check at: 'a.css' putSheet: '.trap { color: red }'.
 	self assert: (check check: page) faults size equals: 1
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testSheetForTheTurnedScreen [
+	"The sheet that is missing counts only on an upright screen, and there it can take the rotation away."
+
+	| page check report |
+	page := HTML5Parser parse:
+		        '<html lang=en><title>A</title><style>@media (orientation:portrait){html{transform:rotate(90deg)}}</style><link rel=stylesheet href=a.css media="(orientation:portrait)"><p>Text'.
+	report := page accessibilityReport.
+	self assertEmpty: report faults.
+	self assert: (report doubtsForSheets collect: [ :each | each rule ]) equals: { HTML5OrientationRule }.
+	self assert: report unreadSheets equals: #( 'a.css' ).
+	check := HTML5AccessibilityCheck new.
+	check at: 'a.css' putSheet: 'html { transform: none }'.
+	self assertEmpty: (check check: page) faults.
+	check at: 'a.css' putSheet: 'html { color: red }'.
+	report := check check: page.
+	self assert: (report faults collect: [ :each | each rule ]) equals: { HTML5OrientationRule }.
+	self assertEmpty: report unreadSheets
+]
+
+{ #category : 'tests' }
+HTML5AccessibilityCheckTest >> testSpaceWithoutSheets [
+	"A sheet can change the size of a font, but not one that a style attribute fixes. A space that is too small is a fault that waits for the sheet."
+
+	#( 'font-size: 20px !important; letter-spacing: 1px !important' #( #cannotTell true #failed ) 'letter-spacing: 1px !important'
+	   #( #cannotTell true #cannotTell ) 'letter-spacing: 3px !important' #( #cannotTell false #cannotTell )
+	   'font-size: 20px !important; letter-spacing: 3px !important' #( #passed false #passed ) 'letter-spacing: 0.05em !important'
+	   #( #cannotTell true #failed ) 'letter-spacing: 1em !important' #( #passed false #passed ) ) pairsDo: [ :style :expected |
+			| page check first second |
+			page := HTML5Parser parse: ('<link rel=stylesheet href=a.css><p style="{1}">Test' format: { style }).
+			check := HTML5AccessibilityCheck new.
+			check rules: { HTML5LetterSpacingRule }.
+			first := (check check: page) results first.
+			check ignoreUnreadSheets.
+			second := (check check: page) results first.
+			self
+				assert: style -> {
+						first outcome.
+						first waitsForSheet.
+						second outcome }
+				equals: style -> expected ]
 ]
 
 { #category : 'tests' }

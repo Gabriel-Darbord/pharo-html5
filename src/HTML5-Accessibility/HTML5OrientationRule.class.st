@@ -68,6 +68,13 @@ HTML5OrientationRule >> checkElement: anAccessibleElement [
 		advice: 'Remove the rotation from the media query, and let the page fit both ways to hold the screen.'
 ]
 
+{ #category : 'testing' }
+HTML5OrientationRule >> hasStyles [
+	"A sheet can count only on the screen that a person turned."
+
+	^ super hasStyles and: [ turned isComplete ]
+]
+
 { #category : 'private' }
 HTML5OrientationRule >> turns: anElement with: someStyles [
 	"Do the styles turn the element only for one way to hold the screen? An angle of zero counts too."

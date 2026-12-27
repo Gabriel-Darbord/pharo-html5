@@ -176,7 +176,7 @@ HTML5AccessibilityReport >> tree: anAccessibilityTree [
 HTML5AccessibilityReport >> unreadSheets [
 	"Answer the addresses of the style sheets that the page names and that nobody gave to the check. They can hide an element or give it a text, so with one of them most faults are only doubts: see doubtsForSheets."
 
-	^ tree styles unreadSheets
+	^ tree styles allUnreadSheets
 ]
 
 { #category : 'accessing' }

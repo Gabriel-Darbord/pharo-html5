@@ -214,10 +214,11 @@ has the doubts, and the text of a report names them. These are the cases:
   a box without a role between the items, or a line between the items of a menu.
 - **The words of a label.** The name of a button must have the words that a person
   sees on it. A person must compare them when there is an abbreviation, or when the
-  language writes no spaces. The same is true when a style sheet is missing, because
-  its font can show a picture in the place of a word.
+  language writes no spaces. The same is true when you send `ignoreUnreadSheets`,
+  because the font of a sheet can show a picture in the place of a word.
 - **A size that the page does not say**, such as the size of the letters for the
-  distance of the letters, or a rotation that is computed.
+  distance of the letters, or a rotation that is computed. A missing sheet can change
+  the size of the letters, unless a `style` attribute sets it with `!important`.
 - **Tables that have only a part of their rows or columns**, with `aria-rowcount`,
   `aria-colcount` or `aria-busy`.
 - **An `object` with an unknown type.**
@@ -243,7 +244,8 @@ check := HTML5AccessibilityCheck new at: '/shop.css' putSheet: '.old { color: re
 
 The address is the one that the page writes. The report names the sheets that are
 missing. That can also be a sheet that another one takes in with `@import`: give it in
-the same way.
+the same way. When the page has styles for a screen that a person turns, the report
+also names the sheets that count only there.
 
 While a sheet is missing, a fault that the sheet can change is a doubt.
 `assertAccessible:` fails for such a doubt too, so that a test does not pass without
@@ -258,7 +260,12 @@ What it reads of the sheets:
 - The properties that hide an element, turn it, or set the distance of letters, words
   and lines, and the text of `::before` and `::after`. It has no layout, so it does
   not know the place, the size or the colour of an element.
-- `@media`, for a screen of 1280 by 720 pixels, `@supports` and `@layer`.
+- `@media`, for a screen of 1280 by 720 pixels, and `@layer`, also with layers in a
+  layer.
+- `@supports`, and `supports()` of an `@import`. The check knows the words of
+  `display`, `visibility`, `letter-spacing` and `word-spacing`, so
+  `(display: bogus)` is false. It takes it that a browser supports the other
+  properties, with every value.
 - Variables (`var()`) only in `display`, `visibility` and `opacity`.
 
 [CSSParser](https://github.com/pharo-contributions/CSSParser) reads whole sheets. We
