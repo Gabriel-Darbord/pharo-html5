@@ -224,6 +224,26 @@ HTML5SelectorParserTest >> testSpecificity [
 ]
 
 { #category : 'tests' }
+HTML5SelectorParserTest >> testSpecificityOfNestedSelectors [
+	"Each part is asked one time. When a level asks two times, 1,000 levels never end."
+
+	#( ':is(' ':not(' 'i:is(b, ' ':nth-child(1 of ' ':where(a) :is(' ) with: #( 0 0 1000 0 0 ) do: [ :start :names |
+			| text selector |
+			text := String streamContents: [ :stream |
+					        1000 timesRepeat: [ stream << start ].
+					        stream << 'p.new'.
+					        1000 timesRepeat: [ stream << ')' ] ].
+			selector := HTML5Selector on: text.
+			self should: [ selector specificity ] notTakeMoreThan: 1 second.
+			self assert: start -> selector specificity equals: start -> {
+					0.
+					((start beginsWith: ':nth')
+						 ifTrue: [ 1001 ]
+						 ifFalse: [ 1 ]).
+					(names + 1) } ]
+]
+
+{ #category : 'tests' }
 HTML5SelectorParserTest >> testUnfinished [
 	"The end of the text closes what is open, as at the end of a style sheet."
 

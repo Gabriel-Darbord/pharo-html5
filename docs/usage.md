@@ -50,6 +50,9 @@ response := ZnClient new
 HTML5Parser parseBytes: response contents charset: response contentType charSet
 ```
 
+To go from there to the text of an article in one message, see
+[From the bytes of a page to Markdown](article.md#from-the-bytes-of-a-page-to-markdown).
+
 ## Parse a part of a page
 
 What a tag means depends on what is around it. `parseFragment:in:` takes the

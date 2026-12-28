@@ -722,6 +722,22 @@ HTML5AxeExplanation class >> nameNotFromContent [
 ]
 
 { #category : 'names' }
+HTML5AxeExplanation class >> nameOfEmptySubmitButton [
+
+	<explanation>
+	^ self
+		  kind: #name
+		  statement: 'axe-core says "Submit" for a button such as `<input type="submit" value="">`, and "Reset" with the type `reset`.'
+		  reason:
+		  'HTML-AAM takes the word of the browser only when there is no `value`. With an empty one, the browser shows an empty button.'
+		  right: #library
+		  address: 'https://www.w3.org/TR/html-aam-1.0/#accname-computation'
+		  when: [ :difference |
+				  (difference element element includesAttribute: 'value') and: [
+					  difference ours isEmpty and: [ #( 'Submit' 'Reset' ) includes: difference theirs ] ] ]
+]
+
+{ #category : 'names' }
 HTML5AxeExplanation class >> nameOfOptionGroup [
 
 	<explanation>

@@ -3,9 +3,12 @@
 //
 //   node readability.mjs pages <file>       with Readability at the pinned commit
 //   node readability.mjs benchmark <file>   with @mozilla/readability 0.6.0
+//   node readability.mjs japanese           with Readability at the pinned commit
 //
 // The first is a check of compare.mjs. The second is what the benchmark
 // compares this library with; it does what its extractors/readability_js does.
+// The third writes what is expected of the pages in Shift_JIS next to them, for
+// compare.mjs. jsdom finds their encoding and decodes them.
 import { createRequire } from 'node:module'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
@@ -17,11 +20,12 @@ const [kind, file] = process.argv.slice(2)
 const cache = join(import.meta.dirname, 'cache')
 const results = {}
 
-if (kind === 'pages') {
+if (kind === 'pages' || kind === 'japanese') {
   const { Readability, isProbablyReaderable } = createRequire(import.meta.url)(join(cache, 'readability', 'index.js'))
-  const folder = join(cache, 'readability', 'test', 'test-pages')
+  const folder = kind === 'pages' ? join(cache, 'readability', 'test', 'test-pages') : join(cache, 'japanese')
   for (const name of readdirSync(folder)) {
-    const dom = new JSDOM(readFileSync(join(folder, name, 'source.html'), 'utf8').trim(), { url: 'http://fakehost/test/page.html' })
+    const bytes = readFileSync(join(folder, name, 'source.html'))
+    const dom = new JSDOM(kind === 'pages' ? bytes.toString('utf8').trim() : bytes, { url: 'http://fakehost/test/page.html' })
     const { document } = dom.window
     const readerable = isProbablyReaderable(document)
     const walker = document.createTreeWalker(document, 128 /* comments */)
@@ -31,6 +35,12 @@ if (kind === 'pages') {
     const result = new Readability(document, { classesToPreserve: ['caption'] }).parse()
     results[name] = { ...result, readerable }
     dom.window.close()
+    if (kind === 'japanese') {
+      const { title, byline, dir, lang, excerpt, siteName, publishedTime } = result
+      const facts = { title, byline, dir, lang, excerpt, siteName, publishedTime, readerable }
+      writeFileSync(join(folder, name, 'expected.html'), result.content)
+      writeFileSync(join(folder, name, 'expected-metadata.json'), JSON.stringify(facts, null, 2))
+    }
   }
 } else {
   const { Readability } = released.default ?? released
@@ -43,5 +53,5 @@ if (kind === 'pages') {
     dom.window.close()
   }
 }
-writeFileSync(file, JSON.stringify(results))
+if (file) writeFileSync(file, JSON.stringify(results))
 console.log(`${Object.keys(results).length} pages`)

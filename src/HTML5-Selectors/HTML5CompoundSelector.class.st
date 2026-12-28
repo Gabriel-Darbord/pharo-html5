@@ -66,6 +66,7 @@ HTML5CompoundSelector >> printOn: aStream [
 
 { #category : 'private' }
 HTML5CompoundSelector >> weight [
+	"The message sum: asks the first part two times, which doubles the time at each level of nested selectors."
 
-	^ parts sum: [ :each | each weight ]
+	^ parts sumNumbers: [ :each | each weight ]
 ]

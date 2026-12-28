@@ -40,6 +40,35 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # Reads the pages of web-platform-tests in the encodings of Japan, Korea and
+  # Taiwan, and checks each character.
+  encodings:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        smalltalk: [ Pharo64-13, Pharo64-14 ]
+    name: Pages in East Asian encodings (${{ matrix.smalltalk }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/encodings/fetch.mjs
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      - run: smalltalkci -s ${{ matrix.smalltalk }} .smalltalk.encodings.ston
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HTML5_ENCODING_PAGES: 'yes'
+
   # Asks jsdom and css-select which elements random selectors find, and compares
   # the answers with those of this library.
   selectors:
@@ -185,7 +214,7 @@ jobs:
   # would wait forever.
   gate:
     name: All jobs passed
-    needs: [changes, build, selectors, markdown, articles, accessibility]
+    needs: [changes, build, encodings, selectors, markdown, articles, accessibility]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

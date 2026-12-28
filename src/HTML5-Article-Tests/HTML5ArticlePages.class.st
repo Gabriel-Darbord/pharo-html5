@@ -2,6 +2,7 @@
 I read the test pages that `scripts/article/fetch.mjs` brings, and write what I find in them for the programs that compare it:
 
 - `writePages` reads the pages of Readability for `scripts/article/compare.mjs`;
+- `writeJapanesePages` reads the two pages in Shift_JIS, for the same program;
 - `writeBenchmark` reads those of article-extraction-benchmark for its own `evaluate.py`.
 
 The pages belong to others, so the repository does not have them. docs/testing.md says how to run all of it.
@@ -40,6 +41,13 @@ HTML5ArticlePages class >> filesIn: aPath select: aBlock [
 ]
 
 { #category : 'accessing' }
+HTML5ArticlePages class >> japaneseFolders [
+	"Answer the folders of the pages in Shift_JIS. scripts/article/readability.mjs writes there what is expected of them."
+
+	^ self filesIn: 'japanese' select: [ :each | each isDirectory ]
+]
+
+{ #category : 'accessing' }
 HTML5ArticlePages class >> pageFolders [
 	"Answer the folders of the test pages of Readability. Each has a page, and what is expected of it."
 
@@ -65,6 +73,15 @@ HTML5ArticlePages class >> parse: aString [
 	^ HTML5Parser new
 		  isScripting: false;
 		  parse: aString
+]
+
+{ #category : 'accessing' }
+HTML5ArticlePages class >> parseJapanesePageIn: aFolder [
+	"The servers of both pages give no charset, so the page itself names its encoding."
+
+	^ HTML5Parser new
+		  isScripting: false;
+		  parseBytes: (aFolder / 'source.html' binaryReadStreamDo: [ :stream | stream upToEnd ])
 ]
 
 { #category : 'writing' }
@@ -114,6 +131,18 @@ HTML5ArticlePages class >> writeBenchmark [
 				at: (each basename copyUpTo: $.)
 				put: (Dictionary with: 'articleBody' -> (article ifNil: [ '' ] ifNotNil: [ article text ])) ].
 	file := self cache / 'pharo-benchmark.json'.
+	self write: results to: file.
+	^ file
+]
+
+{ #category : 'writing' }
+HTML5ArticlePages class >> writeJapanesePages [
+	"Answer the file that scripts/article/compare.mjs reads with --japanese."
+
+	| results file |
+	results := Dictionary new.
+	self japaneseFolders do: [ :each | results at: each basename put: (self resultOf: (self parseJapanesePageIn: each)) ].
+	file := self cache / 'japanese.json'.
 	self write: results to: file.
 	^ file
 ]

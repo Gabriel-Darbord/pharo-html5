@@ -135,13 +135,25 @@ HTML5BytesTest >> testUTF16WithoutMark [
 
 { #category : 'tests' }
 HTML5BytesTest >> testUnsupported [
+	"The group EastAsian is loaded with the tests, so the test puts in the encodings of an image without it."
 
-	self
-		should: [ HTML5Parser parseBytes: '<meta charset=shift_jis>' asByteArray ]
-		raise: HTML5UnsupportedEncoding
-		whoseDescriptionIncludes: 'Shift_JIS'
-		description: 'the name of the encoding'.
-	self should: [ HTML5Parser parseBytes: #[ 65 ] charset: 'gbk' ] raise: HTML5UnsupportedEncoding
+	| encodings |
+	encodings := HTML5Encoding encodings.
+	[
+		#( 'Shift_JIS' 'GBK' ) do: [ :each |
+				encodings at: each asLowercase put: (HTML5MissingEncoding new
+						 name: each;
+						 yourself) ].
+		self
+			should: [ HTML5Parser parseBytes: '<meta charset=shift_jis>' asByteArray ]
+			raise: HTML5UnsupportedEncoding
+			whoseDescriptionIncludes: 'Shift_JIS'
+			description: 'the name of the encoding'.
+		self
+			should: [ HTML5Parser parseBytes: #[ 65 ] charset: 'gbk' ]
+			raise: HTML5UnsupportedEncoding
+			whoseDescriptionIncludes: 'load the group EastAsian of BaselineOfHTML5'
+			description: 'what to load' ] ensure: [ HTML5Encoding reset ]
 ]
 
 { #category : 'tests' }

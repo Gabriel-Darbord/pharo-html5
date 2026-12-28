@@ -30,13 +30,22 @@ HTML5EncodingTest >> testEveryLabel [
 
 { #category : 'tests' }
 HTML5EncodingTest >> testMissingDecoder [
+	"Without the package HTML5-EastAsian, these encodings have no decoder. The text of the error says so, and its group is one of the baseline."
 
-	#( 'gbk' 'gb18030' 'big5' 'euc-jp' 'iso-2022-jp' 'shift_jis' 'euc-kr' ) do: [ :each |
+	| groups |
+	#( 'GBK' 'gb18030' 'Big5' 'EUC-JP' 'ISO-2022-JP' 'Shift_JIS' 'EUC-KR' ) do: [ :each |
+			self assert: (HTML5EastAsianEncoding canDecode: each).
+			self deny: (HTML5MissingEncoding canDecode: each).
 			self
-				should: [ (HTML5Encoding named: each) decode: #[ 65 ] from: 1 ]
+				should: [
+						HTML5MissingEncoding new
+							name: each;
+							decode: #[ 65 ] from: 1 ]
 				raise: HTML5UnsupportedEncoding
-				whoseDescriptionIncludes: (HTML5Encoding named: each) name
-				description: 'the name of the encoding' ]
+				whoseDescriptionIncludes: 'The page is in ' , each , '. To read it, load the group EastAsian'
+				description: 'the name of the encoding, and the group' ].
+	groups := BaselineOfHTML5 project version groups collect: [ :each | each name ].
+	self assertCollection: groups includesAll: #( 'EastAsian' )
 ]
 
 { #category : 'tests' }

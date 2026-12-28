@@ -132,7 +132,7 @@ HTML5StyleRule >> selector: aComplexSelector declarations: anArray [
 	"A selector such as p::before is that of the paragraph, and I keep the name of the pseudo-element."
 
 	| last parts |
-	weight := aComplexSelector styleWeight.
+	weight := aComplexSelector weight.
 	declarations := anArray.
 	conditions := #(  ).
 	selector := aComplexSelector.

@@ -7,7 +7,8 @@ An HTML parser that follows the [HTML Standard](https://html.spec.whatwg.org/mul
 The standard says what tree every text gives, also when its tags are wrong. So
 this parser builds the same tree as a browser does, from any page.
 
-It is written in Pharo only, and depends on nothing outside Pharo.
+It is written in Pharo only, and depends on nothing outside Pharo. Only the decoders
+for the older encodings of East Asia come from another project, when you ask for them.
 
 ## Example
 
@@ -46,6 +47,14 @@ article author. "'Ada Winter'"
 article text. "'It snowed today, and nobody knew why.'"
 ```
 
+The same from the bytes of a page to Markdown, in one message:
+
+```smalltalk
+| bytes |
+bytes := '<title>Snow in May</title><article><p>It snowed <b>today</b>.</article>' utf8Encoded.
+(HTML5ArticleReader markdownFromBytes: bytes charset: 'utf-8') lines. "#('# Snow in May' '' 'It snowed **today**.')"
+```
+
 The accessibility faults of a page, for people who use a screen reader or a keyboard:
 
 ```smalltalk
@@ -82,7 +91,10 @@ This loads the parser, the selectors, the writers of text and Markdown, the read
 articles, the check of accessibility, and the inspector panes. The group `Core` is the
 parser alone, and `Selectors` is the parser with the selectors. To these two,
 `Markdown` adds the writers of text and Markdown, `Article` the reader of articles, and
-`Accessibility` the check. `Tests` has all of it with the tests. In a baseline:
+`Accessibility` the check. `Article-Markdown` has both the reader and the writers, and
+goes from a page to its article in Markdown. `EastAsian` adds the decoders for Chinese, Japanese and
+Korean pages that are not in UTF-8, and you must name it:
+`load: #('default' 'EastAsian')`. `Tests` has all of it with the tests. In a baseline:
 
 ```st
 spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-html5:main/src' ]
@@ -93,13 +105,17 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
 - Parses a string, a stream, bytes or a file, and a fragment of a page inside a
   given element, as `innerHTML` does.
 - Finds the encoding of bytes: from a byte order mark, from what the server
-  said, or from the page.
+  said, or from the page. It reads all encodings of the
+  [Encoding Standard](https://encoding.spec.whatwg.org/), those of East Asia with the
+  group `EastAsian`.
 - Answers a tree that you can walk, search and change, with SVG, MathML and
   templates.
 - Finds elements with [CSS selectors](docs/selectors.md), as `querySelectorAll`
   does.
 - Finds [the article of a page](docs/article.md), as the reader view of a browser
-  does: its text, title, author, date, language and summary.
+  does: its text, title, author, date, language and summary. One message goes
+  [from the bytes of a page to the Markdown](docs/article.md#from-the-bytes-of-a-page-to-markdown)
+  of its article.
 - Finds [accessibility faults](docs/accessibility.md) in a page, in a test or in the
   inspector, with 35 of the 87 rules for which the W3C has test cases.
 - Writes a tree back as HTML, as `outerHTML` does.
@@ -126,8 +142,6 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
   this library.
 - It does not make HTML safe that you do not trust, and neither is the article of
   a page safe. Do not use it as a sanitizer.
-- It has no decoders for the older encodings of East Asia, such as Shift_JIS and
-  GBK. See [Encodings](docs/encodings.md#what-can-be-decoded).
 
 Take another parser in these cases:
 

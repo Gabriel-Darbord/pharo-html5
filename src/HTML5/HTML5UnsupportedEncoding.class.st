@@ -1,5 +1,5 @@
 "
-I am signalled for a page in an encoding that this package cannot decode. My `encoding` has the name. A program that can decode the page itself gives the string to `HTML5Parser>>parse:`.
+I am signalled for a page in an encoding whose decoder is not loaded. My `encoding` has the name, and my text says what to load. A program that decodes the page itself gives the string to `HTML5Parser>>parse:`.
 "
 Class {
 	#name : 'HTML5UnsupportedEncoding',
@@ -27,5 +27,6 @@ HTML5UnsupportedEncoding >> encoding: anHTML5Encoding [
 { #category : 'accessing' }
 HTML5UnsupportedEncoding >> messageText [
 
-	^ 'The page is in ' , encoding name , ', and this package has no decoder for it'
+	^ 'The page is in ' , encoding name
+	  , '. To read it, load the group EastAsian of BaselineOfHTML5: it has the decoders for Chinese, Japanese and Korean pages'
 ]

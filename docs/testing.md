@@ -43,6 +43,43 @@ These cases do not run, or expect something else than their file says:
 The errors in the tree construction files are not compared. They have no codes
 of the standard, and web-platform-tests does not compare them either.
 
+## Pages in East Asian encodings
+
+`HTML5EncodingPagesTest` reads pages of
+[web-platform-tests](https://github.com/web-platform-tests/wpt) at commit `9af3c02f`,
+with the charset that their server gives. They are the pages `*_chars*.html` and
+`*_errors.html` of `encoding/legacy-mb-japanese`, `legacy-mb-korean` and
+`legacy-mb-tchinese`:
+
+| Test | Pages | What is compared |
+| --- | --- | --- |
+| `testCharacters` | 29, one for each label | each character with its code, which the page has in the attribute `data-cp` |
+| `testErrors` | 5, with wrong bytes | the texts that the tests for browsers expect |
+
+A few characters cannot come back, because the standard lets an encoder write another
+one in their place. The test has the exact list, and fails when any other character
+differs:
+
+| Character | Encodings | What the page has | The rule |
+| --- | --- | --- | --- |
+| U+00A5 ¥ | EUC-JP, Shift_JIS | the byte 5C, which is `\` | [EUC-JP encoder](https://encoding.spec.whatwg.org/#euc-jp-encoder), [Shift_JIS encoder](https://encoding.spec.whatwg.org/#shift_jis-encoder): "If codePoint is U+00A5 (¥), then return byte 0x5C." |
+| U+203E ‾ | EUC-JP, Shift_JIS | the byte 7E, which is `~` | the same encoders: "If codePoint is U+203E (‾), then return byte 0x7E." |
+| U+2212 − | EUC-JP, Shift_JIS, ISO-2022-JP | the bytes of U+FF0D － | the same encoders, and that of [ISO-2022-JP](https://encoding.spec.whatwg.org/#iso-2022-jp-encoder): "If codePoint is U+2212 (−), then set it to U+FF0D (－)." |
+
+web-platform-tests has no such pages for GBK and gb18030, only pages that decode with
+a script. `HTML5EastAsianTest` has small pages in all seven encodings, also these two.
+
+The pages are large, so this repository does not have them.
+[`fetch.mjs`](../scripts/encodings/fetch.mjs) brings them, with Node 24 or later:
+
+```sh
+node scripts/encodings/fetch.mjs
+```
+
+Start Pharo with the environment variable `HTML5_ENCODING_PAGES`, with any value, and
+run `HTML5EncodingPagesTest`. Without the variable it is skipped. CI does this on
+Pharo 13 and 14, with [`.smalltalk.encodings.ston`](../.smalltalk.encodings.ston).
+
 ## Selectors
 
 `HTML5SelectorSuiteTest` asks the questions of
@@ -217,6 +254,37 @@ it checks itself: it takes the second half of each article away, adds a menu,
 changes the author, or loses the result. It must find each of these faults in all
 pages, those in the list too.
 
+### Pages in Shift_JIS
+
+The pages of Readability are all in UTF-8. So two more pages are compared in the same
+way, a novel of [Aozora Bunko](https://www.aozora.gr.jp/) and the front page of
+[kakaku.com](https://kakaku.com/). Both are in Shift_JIS, and say so only in a `meta`
+element. The novel comes from
+[a repository with the pages of the library](https://github.com/takahashim/aozorabunko_html),
+at one commit, and the front page from the copy that the Wayback Machine made on one day.
+[`fetch.mjs`](../scripts/article/fetch.mjs) gets them with `curl` and checks the SHA-256
+of each.
+[`readability.mjs`](../scripts/article/readability.mjs) asks Readability, at the same
+commit, on jsdom, for what is expected. In December 2026 both pages were the same, in
+the tree and in all facts, and the planted faults were found in both.
+
+```sh
+node fetch.mjs japanese
+node readability.mjs japanese
+```
+
+Start Pharo with the environment variable `HTML5_JAPANESE_PAGES`, with any value, and
+run `HTML5JapanesePagesTest`. Then:
+
+```sh
+node compare.mjs --japanese
+node compare.mjs --japanese --plant=all
+```
+
+CI does this as an optional job, with
+[`.smalltalk.japanese.ston`](../.smalltalk.japanese.ston). The Wayback Machine
+does not always answer, and no change waits for it.
+
 ### The benchmark
 
 [article-extraction-benchmark](https://github.com/scrapinghub/article-extraction-benchmark)
@@ -380,9 +448,8 @@ version 8.1.1, in December 2026:
 | 2,000 pages, also with `select` and `search` | 1,742 | 258 | 0 |
 
 The pages of the web are those of
-[`pages.txt`](../scripts/compare/pages.txt), from sites of many countries and
-ages. Two more of them are in Shift_JIS, which this package does not decode. The
-names of the encodings were compared with
+[`pages.txt`](../scripts/compare/pages.txt) that answered, from sites of many
+countries and ages. Two of them are in Shift_JIS. The names of the encodings were compared with
 [html-encoding-sniffer](https://github.com/jsdom/html-encoding-sniffer). They
 were the same, but for one page with its `meta` element after the first 1024
 bytes. That package looks no further; the standard makes the parser start again.

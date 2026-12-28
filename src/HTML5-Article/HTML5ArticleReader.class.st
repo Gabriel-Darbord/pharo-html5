@@ -21,6 +21,8 @@ These are all my settings:
 
 `explain:` answers for each large part of the page why it was kept or left. `isProbablyArticle:` is a fast test before the work.
 
+With the package HTML5-Article-Markdown, `markdownFromBytes:charset:` goes from the bytes of a page to its article as Markdown.
+
 I follow Readability.js of Mozilla: https://github.com/mozilla/readability at commit ab4027a, which is under the licence Apache-2.0.
 "
 Class {
