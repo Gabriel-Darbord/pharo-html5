@@ -73,6 +73,9 @@ encoding, and its text says what to load:
 
 If you can decode the page yourself, parse the string.
 
+[The article of a page](article.md#from-the-bytes-of-a-page-to-markdown) has an example
+with a real page in Japanese.
+
 The first page in one of these encodings takes a little longer, because
 pharo-encoding makes the tables then. They stay in memory, and
 `TextEncoding releaseTables` lets them go.

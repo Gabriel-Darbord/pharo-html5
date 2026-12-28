@@ -47,6 +47,14 @@ article author. "'Ada Winter'"
 article text. "'It snowed today, and nobody knew why.'"
 ```
 
+The same from the bytes of a page to Markdown, in one message:
+
+```smalltalk
+| bytes |
+bytes := '<title>Snow in May</title><article><p>It snowed <b>today</b>.</article>' utf8Encoded.
+(HTML5ArticleReader markdownFromBytes: bytes charset: 'utf-8') lines. "#('# Snow in May' '' 'It snowed **today**.')"
+```
+
 The accessibility faults of a page, for people who use a screen reader or a keyboard:
 
 ```smalltalk
@@ -83,7 +91,8 @@ This loads the parser, the selectors, the writers of text and Markdown, the read
 articles, the check of accessibility, and the inspector panes. The group `Core` is the
 parser alone, and `Selectors` is the parser with the selectors. To these two,
 `Markdown` adds the writers of text and Markdown, `Article` the reader of articles, and
-`Accessibility` the check. `EastAsian` adds the decoders for Chinese, Japanese and
+`Accessibility` the check. `Article-Markdown` has both the reader and the writers, and
+goes from a page to its article in Markdown. `EastAsian` adds the decoders for Chinese, Japanese and
 Korean pages that are not in UTF-8, and you must name it:
 `load: #('default' 'EastAsian')`. `Tests` has all of it with the tests. In a baseline:
 
@@ -104,7 +113,9 @@ spec baseline: 'HTML5' with: [ spec repository: 'github://Gabriel-Darbord/pharo-
 - Finds elements with [CSS selectors](docs/selectors.md), as `querySelectorAll`
   does.
 - Finds [the article of a page](docs/article.md), as the reader view of a browser
-  does: its text, title, author, date, language and summary.
+  does: its text, title, author, date, language and summary. One message goes
+  [from the bytes of a page to the Markdown](docs/article.md#from-the-bytes-of-a-page-to-markdown)
+  of its article.
 - Finds [accessibility faults](docs/accessibility.md) in a page, in a test or in the
   inspector, with 35 of the 87 rules for which the W3C has test cases.
 - Writes a tree back as HTML, as `outerHTML` does.

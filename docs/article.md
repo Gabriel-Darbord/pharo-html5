@@ -11,6 +11,7 @@ browser does the same.
 > you show the article in a browser, give it to a sanitizer. This library has none.
 
 - [Read an article](#read-an-article)
+- [From the bytes of a page to Markdown](#from-the-bytes-of-a-page-to-markdown)
 - [Is it an article?](#is-it-an-article)
 - [Settings](#settings)
 - [How the article is found](#how-the-article-is-found)
@@ -70,6 +71,79 @@ When a page does not say a fact, the answer is nil. A page without a title has a
 empty one.
 
 The page is not changed. `content` is a tree of its own, and you can change it.
+
+## From the bytes of a page to Markdown
+
+`markdownFromBytes:charset:address:` does all the steps in one message. It finds the
+encoding, parses the page, finds the article, and writes it as [Markdown](markdown.md)
+with its title as the first heading:
+
+```smalltalk
+| bytes |
+bytes := '<title>Bees in winter</title><article><p>They sit <b>close</b> together.
+	<p>They eat <a href=/honey>honey</a>.</article>' utf8Encoded.
+(HTML5ArticleReader
+	markdownFromBytes: bytes
+	charset: 'utf-8'
+	address: 'https://example.org/bees') lines. "#('# Bees in winter' '' 'They sit **close** together.' '' 'They eat [honey](https://example.org/honey).')"
+```
+
+- `charset:` is what the server said in the `Content-Type` of its answer. Give nil when
+  it said nothing: the page itself then [names its encoding](encodings.md).
+- `address:` is where the page comes from, for the relative addresses in it. The message
+  `markdownFromBytes:charset:` leaves them as they are.
+
+The answer is nil when the page has no article. The package is
+`HTML5-Article-Markdown`. The group `Article-Markdown` loads it with the packages that it
+needs, and `default` loads it too.
+
+This is a real page in Japanese: the novel 吾輩は猫である (*I Am a Cat*) by Natsume
+Sōseki, in the library [Aozora Bunko](https://www.aozora.gr.jp/). The page is in
+Shift_JIS, so load the group `EastAsian` as well. The server does not say the
+encoding, and `charSet` answers nil:
+
+```st
+| address response |
+address := 'https://www.aozora.gr.jp/cards/000148/files/789_14547.html'.
+response := ZnClient new
+	beBinary;
+	url: address;
+	get;
+	response.
+HTML5ArticleReader
+	markdownFromBytes: response contents
+	charset: response contentType charSet
+	address: address
+```
+
+The Markdown starts so:
+
+```markdown
+# 吾輩は猫である
+
+#### 一
+
+<ruby><rb>吾輩</rb><rt>わがはい</rt></ruby>は猫である。名前はまだ無い。\
+```
+
+To have the facts about the page too, or to choose the style, do the steps one by one.
+An article understands `markdown`, and a writer with your settings understands
+`textOfArticle:`. Here the small signs that say how a word is read are left out. The
+page has only the title and the first sentence of the same novel, and `TextEncoding`
+of pharo-encoding makes its bytes:
+
+```smalltalk
+| bytes article writer |
+bytes := (TextEncoding named: 'Shift_JIS') encode: '<html lang=ja><meta charset=Shift_JIS><title>吾輩は猫である</title>
+	<p><ruby><rb>吾輩</rb><rp>（</rp><rt>わがはい</rt><rp>）</rp></ruby>は猫である。名前はまだ無い。'.
+article := (HTML5Parser parseBytes: bytes) article.
+article title. "'吾輩は猫である'"
+article language. "'ja'"
+article markdown lines last. "'<ruby><rb>吾輩</rb><rt>わがはい</rt></ruby>は猫である。名前はまだ無い。'"
+writer := HTML5MarkdownWriter new.
+writer leaveOut: 'rt, rp'; keepNoHTML.
+(writer textOfArticle: article) lines. "#('# 吾輩は猫である' '' '吾輩は猫である。名前はまだ無い。')"
+```
 
 ## Is it an article?
 

@@ -20,6 +20,9 @@ A page, a fragment or an element can become text in three ways:
 - [What is different](#what-is-different)
 - [Microdown](#microdown)
 
+To have only the article of a page as Markdown, without its menus, see
+[From the bytes of a page to Markdown](article.md#from-the-bytes-of-a-page-to-markdown).
+
 The package `HTML5-Markdown` has all three. The group `Core` does not load it, and
 the group `Markdown` loads it with the selectors.
 
