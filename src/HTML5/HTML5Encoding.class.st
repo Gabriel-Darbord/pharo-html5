@@ -9,9 +9,9 @@ encoding decode: #[ 67 97 102 233 32 128 ] from: 1. ""'Café €'""
 (HTML5Encoding named: 'utf-7') isNil. ""true""
 ```
 
-As the standard says, bytes that are wrong become the character U+FFFD, and no error is signalled for them. The encodings that this package has no decoder for are instances of `HTML5MissingEncoding`.
+As the standard says, bytes that are wrong become the character U+FFFD, and no error is signalled for them.
 
-I have my own decoders, because those of Pharo differ from the standard for some bytes and signal errors for others.
+I have my own decoders, because those of Pharo differ from the standard for some bytes and signal errors for others. The decoders for Chinese, Japanese and Korean pages are in the package HTML5-EastAsian. Without it, these encodings are instances of `HTML5MissingEncoding`. A subclass in another package answers true to `canDecode:` for the encodings that it brings, and sends me `reset` when it is loaded.
 "
 Class {
 	#name : 'HTML5Encoding',
@@ -26,6 +26,13 @@ Class {
 	#package : 'HTML5',
 	#tag : 'Encodings'
 }
+
+{ #category : 'testing' }
+HTML5Encoding class >> canDecode: aName [
+	"Answer whether my instances decode the encoding with this name. A subclass in another package says so for the encodings that it brings."
+
+	^ false
+]
 
 { #category : 'private' }
 HTML5Encoding class >> charactersFrom: aString [
@@ -145,7 +152,7 @@ HTML5Encoding class >> newEncodingNamed: aString [
 				  yourself ].
 	aString = 'x-user-defined' ifTrue: [ ^ HTML5UserDefinedEncoding new ].
 	aString = 'replacement' ifTrue: [ ^ HTML5ReplacementEncoding new ].
-	^ HTML5MissingEncoding new
+	^ (self subclasses detect: [ :each | each canDecode: aString ] ifNone: [ HTML5MissingEncoding ]) new
 ]
 
 { #category : 'private' }

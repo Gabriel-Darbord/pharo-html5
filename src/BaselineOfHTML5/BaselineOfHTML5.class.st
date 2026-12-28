@@ -1,7 +1,8 @@
 "
-I load the packages of HTML5. None of them needs another project.
+I load the packages of HTML5. Only the group `EastAsian` needs another project, pharo-encoding, which Metacello then loads at one commit.
 
 - `Core`: the parser, the tree and the writer;
+- `EastAsian`: Core, and the decoders for Chinese, Japanese and Korean pages;
 - `Selectors`: Core, and the search with CSS selectors;
 - `Markdown`: Selectors, and the writers of plain text and Markdown;
 - `Article`: Selectors, and the reader that gets the article out of a page;
@@ -31,12 +32,20 @@ BaselineOfHTML5 >> baseline: spec [
 
 	<baseline>
 	spec for: #common do: [
+			spec baseline: 'Encoding' with: [
+					spec
+						repository: 'github://Gabriel-Darbord/pharo-encoding:8cf13da696e6ee6ae82cac597e9775de33076dc3/src';
+						loads: #( 'Core' ) ].
 			spec
 				package: 'HTML5' with: [ spec postLoadDoIt: #resetTables ];
-				package: 'HTML5-Selectors' with: [
+				package: 'HTML5-EastAsian' with: [
 						spec
-							requires: #( 'HTML5' );
-							postLoadDoIt: #resetSelectorTables ];
+							requires: #( 'HTML5' 'Encoding' );
+							postLoadDoIt: #resetTables ];
+				package: 'HTML5-Selectors' with: [
+					spec
+						requires: #( 'HTML5' );
+						postLoadDoIt: #resetSelectorTables ];
 				package: 'HTML5-Markdown' with: [
 					spec
 						requires: #( 'HTML5-Selectors' );
@@ -54,7 +63,7 @@ BaselineOfHTML5 >> baseline: spec [
 				package: 'HTML5-Generator' with: [ spec requires: #( 'HTML5' ) ];
 				package: 'HTML5-Accessibility-Generator' with: [ spec requires: #( 'HTML5-Accessibility' ) ];
 				package: 'HTML5-Benchmarks' with: [ spec requires: #( 'HTML5' ) ];
-				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Inspector' 'HTML5-Generator' ) ];
+				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Inspector' 'HTML5-Generator' 'HTML5-EastAsian' ) ];
 				package: 'HTML5-Selectors-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
 				package: 'HTML5-Markdown-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
 				package: 'HTML5-Article-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
@@ -62,6 +71,7 @@ BaselineOfHTML5 >> baseline: spec [
 				with: [ spec requires: #( 'HTML5-Accessibility-Generator' 'HTML5-Accessibility-Inspector' 'HTML5-Tests' ) ].
 			spec
 				group: 'Core' with: #( 'HTML5' );
+				group: 'EastAsian' with: #( 'Core' 'HTML5-EastAsian' );
 				group: 'Selectors' with: #( 'Core' 'HTML5-Selectors' );
 				group: 'Markdown' with: #( 'Selectors' 'HTML5-Markdown' );
 				group: 'Article' with: #( 'Selectors' 'HTML5-Article' );

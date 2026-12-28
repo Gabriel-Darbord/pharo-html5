@@ -46,13 +46,10 @@ HTML5AxeComparison >> add: aSymbol to: anElement in: anAnswer ours: anObject the
 
 { #category : 'running' }
 HTML5AxeComparison >> compare [
-	"Answer the differences. I leave out a page in an encoding that this library does not have."
+	"Answer the differences."
 
 	differences := OrderedCollection new.
-	(data at: 'pages') do: [ :each |
-			[ self compare: each ]
-				on: HTML5UnsupportedEncoding
-				do: [ :signal | signal return ] ].
+	(data at: 'pages') do: [ :each | self compare: each ].
 	^ differences
 ]
 

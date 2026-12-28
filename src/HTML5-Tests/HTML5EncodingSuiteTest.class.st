@@ -25,22 +25,15 @@ HTML5EncodingSuiteTest >> casesIn: aFileName [
 ]
 
 { #category : 'private' }
-HTML5EncodingSuiteTest >> encodingOf: aByteArray [
-	"The name of an encoding that cannot be decoded is in the error."
-
-	^ [ (HTML5Parser parseBytes: aByteArray) encoding ]
-		  on: HTML5UnsupportedEncoding
-		  do: [ :error | error encoding name ]
-]
-
-{ #category : 'private' }
 HTML5EncodingSuiteTest >> runFile: aFileName count: anInteger [
 
 	| cases |
 	cases := self casesIn: aFileName.
 	self assert: cases size equals: anInteger.
 	cases do: [ :each |
-		self assert: each key asString -> (self encodingOf: each key) asLowercase equals: each key asString -> each value asLowercase ]
+			self
+				assert: each key asString -> (HTML5Parser parseBytes: each key) encoding asLowercase
+				equals: each key asString -> each value asLowercase ]
 ]
 
 { #category : 'tests' }

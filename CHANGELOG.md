@@ -7,6 +7,9 @@
 - Fragments, parsed as the content of a given element.
 - The encoding of bytes, found as the standard says, with decoders for UTF-8,
   UTF-16 and all the encodings of the web that have one byte for each character.
+- Chinese, Japanese and Korean pages in Shift_JIS, EUC-JP, ISO-2022-JP, GBK, gb18030,
+  Big5 and EUC-KR, with the new group `EastAsian`. It loads the project pharo-encoding.
+  Without the group, the error `HTML5UnsupportedEncoding` says what to load.
 - Elements of SVG and MathML, templates, declarative shadow roots, processing
   instructions, and the `template` elements that fill a marked place.
 - Messages to walk, search and change the tree.

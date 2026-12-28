@@ -2,12 +2,14 @@
 // the expected ones, as test/test-readability.js of Readability does: both are
 // put through js-beautify and jsdom, and then the two trees are walked together.
 //
-//   node compare.mjs [results.json] [--plant=<fault>]
+//   node compare.mjs [results.json] [--plant=<fault>] [--japanese]
 //
-// The results are those of HTML5ArticlePages>>writePages. explained.json has the
+// The results are those of HTML5ArticlePages>>writePages, or those of
+// writeJapanesePages with --japanese, which compares the pages in Shift_JIS. explained.json has the
 // pages that may differ, each with its reason and the differences that it has,
 // word for word. The program fails when a page has another difference, or one
-// less, and when fewer than 120 pages are the same.
+// less, and when fewer than 120 pages are the same. Of those in Shift_JIS, all
+// must be the same.
 //
 // With --plant the program puts a fault into the result of each page first, those
 // in explained.json too, and fails when it does not find it. The faults are half,
@@ -20,10 +22,11 @@ import { name as isXMLName } from 'xml-name-validator'
 
 const here = import.meta.dirname
 const args = process.argv.slice(2)
-const file = args.find(each => !each.startsWith('--')) ?? join(here, 'cache', 'pages.json')
+const isJapanese = args.includes('--japanese')
+const file = args.find(each => !each.startsWith('--')) ?? join(here, 'cache', isJapanese ? 'japanese.json' : 'pages.json')
 const fault = args.find(each => each.startsWith('--plant='))?.slice('--plant='.length)
-const folder = join(here, 'cache', 'readability', 'test', 'test-pages')
-const least = 120
+const folder = isJapanese ? join(here, 'cache', 'japanese') : join(here, 'cache', 'readability', 'test', 'test-pages')
+const least = isJapanese ? 2 : 120
 
 const read = path => readFileSync(path, 'utf8')
 const oneSpace = text => text.replace(/\s+/g, ' ')
@@ -144,7 +147,7 @@ function isExpected(differences, page) {
 }
 
 const results = JSON.parse(read(file))
-const explained = JSON.parse(read(join(here, 'explained.json')))
+const explained = isJapanese ? {} : JSON.parse(read(join(here, 'explained.json')))
 const pages = readdirSync(folder).map(name => ({
   name,
   tree: treeOf(read(join(folder, name, 'expected.html')).trim()),

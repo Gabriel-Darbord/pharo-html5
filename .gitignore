@@ -5,3 +5,4 @@ node_modules/
 /scripts/markdown/cache/
 /scripts/accessibility/cache/
 /scripts/article/cache/
+/scripts/encodings/cache/

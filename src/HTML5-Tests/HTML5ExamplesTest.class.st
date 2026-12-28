@@ -30,6 +30,13 @@ HTML5ExamplesTest >> examplesIn: aString [
 ]
 
 { #category : 'private' }
+HTML5ExamplesTest >> packages [
+	"Answer the packages whose class comments I run."
+
+	^ #( 'HTML5' 'HTML5-EastAsian' 'HTML5-Generator' 'HTML5-Tests' )
+]
+
+{ #category : 'private' }
 HTML5ExamplesTest >> resultIn: aLine [
 	"Answer what is between the quotes at the end of the line, or nil."
 
@@ -71,8 +78,7 @@ HTML5ExamplesTest >> runExamplesInFile: aFileReference [
 HTML5ExamplesTest >> testClassComments [
 
 	| classes count |
-	classes := (#( 'HTML5' 'HTML5-Generator' 'HTML5-Tests' ) flatCollect: [ :each | each asPackage definedClasses ])
-	           , { BaselineOfHTML5 }.
+	classes := (self packages flatCollect: [ :each | each asPackage definedClasses ]) , { BaselineOfHTML5 }.
 	count := classes inject: 0 into: [ :sum :class | sum + (self runExamplesIn: class comment from: class name) ].
 	self assert: count > 50
 ]
@@ -80,7 +86,7 @@ HTML5ExamplesTest >> testClassComments [
 { #category : 'tests' }
 HTML5ExamplesTest >> testEveryClassHasAComment [
 
-	#( 'HTML5' 'HTML5-Generator' 'HTML5-Tests' ) do: [ :each |
+	self packages do: [ :each |
 		each asPackage definedClasses do: [ :class | self assert: class -> class hasComment equals: class -> true ] ]
 ]
 
