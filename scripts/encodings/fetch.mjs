@@ -6,6 +6,7 @@
 //   node fetch.mjs
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 
 const commit = '9af3c02fff5c848c059e5377c911b5480f4da2b1'
 const address = `https://raw.githubusercontent.com/web-platform-tests/wpt/${commit}/encoding`
@@ -26,10 +27,23 @@ function names(encoding, labels) {
 
 const cache = join(import.meta.dirname, 'cache')
 
-async function get(path) {
-  const response = await fetch(`${address}/${path}`, { signal: AbortSignal.timeout(60000) })
-  if (!response.ok) throw new Error(`${path}: status ${response.status}`)
-  return Buffer.from(await response.arrayBuffer())
+// These are more than 70 requests, and now and then the server refuses one or does
+// not answer. Such a request is made again, after 2, 4, 8 and 16 seconds. A page
+// that is not there fails at once.
+async function get(path, pause = 2000) {
+  let problem
+  try {
+    const response = await fetch(`${address}/${path}`, { signal: AbortSignal.timeout(30000) })
+    if (response.ok) return Buffer.from(await response.arrayBuffer())
+    problem = new Error(`${path}: status ${response.status}`)
+    if (response.status < 500 && response.status !== 429) pause = Infinity
+  } catch (error) {
+    problem = new Error(`${path}: ${error.message}`, { cause: error })
+  }
+  if (pause > 16000) throw problem
+  console.log(`${problem.message}. Again in ${pause / 1000} s`)
+  await wait(pause)
+  return get(path, pause * 2)
 }
 
 async function getPage(folder, name) {
