@@ -83,6 +83,7 @@ HTML5ComplexSelector >> printOn: aStream [
 
 { #category : 'private' }
 HTML5ComplexSelector >> weight [
+	"I do not send sum: here, for the reason that HTML5CompoundSelector has."
 
-	^ compounds sum: [ :each | each weight ]
+	^ compounds sumNumbers: [ :each | each weight ]
 ]
