@@ -20,6 +20,8 @@
   `closest:`, after Selectors 4. The package `HTML5-Selectors` has them, and the
   group `Core` does not load it.
 - An inspector pane with a field for a selector and the elements that it finds.
+- The weight of a selector takes a time that grows with its length. Before, each level
+  of `:is()`, `:not()` or `:has()` made it four times longer.
 - Text and Markdown in the new package `HTML5-Markdown`, which the group `Core`
   does not load. `innerText` answers the text that a browser shows, and
   `readableText` answers wrapped lines for people. `markdown` answers CommonMark
@@ -34,6 +36,10 @@
   Readability. The package `HTML5-Article` has it, and the group `Core` does not
   load it.
 - An inspector pane that shows which parts of a page are in its article, and why.
+- The article of a page as Markdown in one message, from the bytes and the charset of an
+  answer: `markdownFromBytes:charset:address:` of `HTML5ArticleReader`. An article
+  understands `markdown`. The new package `HTML5-Article-Markdown` and its group
+  `Article-Markdown` have both.
 - The accessibility faults of a page: `accessibilityReport` answers each one with its
   element, the ACT rule of the W3C and what to change. The package
   `HTML5-Accessibility` has the rules that the page alone can decide, and the roles

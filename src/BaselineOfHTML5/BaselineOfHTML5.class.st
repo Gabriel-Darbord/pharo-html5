@@ -6,12 +6,13 @@ I load the packages of HTML5. Only the group `EastAsian` needs another project, 
 - `Selectors`: Core, and the search with CSS selectors;
 - `Markdown`: Selectors, and the writers of plain text and Markdown;
 - `Article`: Selectors, and the reader that gets the article out of a page;
+- `Article-Markdown`: Article and Markdown, and the messages that write an article as Markdown;
 - `Inspector`: Markdown and Article, and the panes of the inspector for a tree;
 - `Accessibility`: Selectors, and the check of the accessibility of a page;
 - `Accessibility-Inspector`: Accessibility, Inspector, and the pane with the faults of a page;
 - `Generator`: the scripts that write some of the methods from the data of the standards;
 - `Tests`: all of it, and the tests;
-- `default`: Accessibility-Inspector.
+- `default`: Article-Markdown and Accessibility-Inspector.
 
 ```smalltalk
 Metacello new
@@ -54,6 +55,7 @@ BaselineOfHTML5 >> baseline: spec [
 					spec
 						requires: #( 'HTML5-Selectors' );
 						postLoadDoIt: #resetArticleTables ];
+				package: 'HTML5-Article-Markdown' with: [ spec requires: #( 'HTML5-Article' 'HTML5-Markdown' ) ];
 				package: 'HTML5-Inspector' with: [ spec requires: #( 'HTML5-Selectors' 'HTML5-Markdown' 'HTML5-Article' ) ];
 				package: 'HTML5-Accessibility' with: [
 					spec
@@ -63,7 +65,7 @@ BaselineOfHTML5 >> baseline: spec [
 				package: 'HTML5-Generator' with: [ spec requires: #( 'HTML5' ) ];
 				package: 'HTML5-Accessibility-Generator' with: [ spec requires: #( 'HTML5-Accessibility' ) ];
 				package: 'HTML5-Benchmarks' with: [ spec requires: #( 'HTML5' ) ];
-				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Inspector' 'HTML5-Generator' 'HTML5-EastAsian' ) ];
+				package: 'HTML5-Tests' with: [ spec requires: #( 'HTML5-Inspector' 'HTML5-Article-Markdown' 'HTML5-Generator' 'HTML5-EastAsian' ) ];
 				package: 'HTML5-Selectors-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
 				package: 'HTML5-Markdown-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
 				package: 'HTML5-Article-Tests' with: [ spec requires: #( 'HTML5-Tests' ) ];
@@ -75,6 +77,7 @@ BaselineOfHTML5 >> baseline: spec [
 				group: 'Selectors' with: #( 'Core' 'HTML5-Selectors' );
 				group: 'Markdown' with: #( 'Selectors' 'HTML5-Markdown' );
 				group: 'Article' with: #( 'Selectors' 'HTML5-Article' );
+				group: 'Article-Markdown' with: #( 'Article' 'Markdown' 'HTML5-Article-Markdown' );
 				group: 'Inspector' with: #( 'Markdown' 'Article' 'HTML5-Inspector' );
 				group: 'Accessibility' with: #( 'Selectors' 'HTML5-Accessibility' );
 				group: 'Accessibility-Inspector' with: #( 'Accessibility' 'Inspector' 'HTML5-Accessibility-Inspector' );
@@ -82,7 +85,7 @@ BaselineOfHTML5 >> baseline: spec [
 				group: 'Benchmarks' with: #( 'HTML5-Benchmarks' );
 				group: 'Tests'
 				with: #( 'HTML5-Tests' 'HTML5-Selectors-Tests' 'HTML5-Markdown-Tests' 'HTML5-Article-Tests' 'HTML5-Accessibility-Tests' );
-				group: 'default' with: #( 'Accessibility-Inspector' ) ]
+				group: 'default' with: #( 'Article-Markdown' 'Accessibility-Inspector' ) ]
 ]
 
 { #category : 'actions' }
