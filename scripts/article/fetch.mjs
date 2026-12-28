@@ -4,13 +4,13 @@
 //
 //   node fetch.mjs [pages | benchmark | japanese]
 //
-// Without a name it gets the first two. The third are two pages in Shift_JIS, in
-// the copies that the Wayback Machine made of them on one day.
+// Without a name it gets the first two. The third are two pages in Shift_JIS: a
+// novel, from a repository with the pages of Aozora Bunko, and the front page of a
+// shop, in the copy that the Wayback Machine made of it on one day.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { setTimeout as wait } from 'node:timers/promises'
 
 const sources = {
   pages: {
@@ -25,10 +25,11 @@ const sources = {
   }
 }
 
-// The letters id_ in an address ask for the page as its server sent it.
+// The letters id_ in an address of the Wayback Machine ask for the page as its
+// server sent it.
 const japanese = {
   aozora: {
-    address: 'https://web.archive.org/web/20261207132657id_/https://www.aozora.gr.jp/cards/000148/files/789_14547.html',
+    address: 'https://raw.githubusercontent.com/takahashim/aozorabunko_html/de24369241d095792a8fb3af9155df231df9baae/cards/000148/files/789_14547.html',
     sha256: '6d6f183529b1c4d87941e5d8c44a8d012beeedaba1cbe0fb5e586fcf38bd46df'
   },
   kakaku: {
@@ -37,17 +38,13 @@ const japanese = {
   }
 }
 
-async function getJapanese() {
+// The archive answers 429 to the fetch of Node, but not to curl. It also does so
+// when too many ask from one address, and then curl tries again after a minute.
+const curl = ['--silent', '--show-error', '--fail', '--location', '--compressed', '--max-time', '60', '--retry', '5', '--retry-delay', '60']
+
+function getJapanese() {
   for (const [name, { address, sha256 }] of Object.entries(japanese)) {
-    let response
-    for (let left = 3; left > 0; left--) {
-      response = await fetch(address, { signal: AbortSignal.timeout(60000) })
-      // The archive answers 429 to somebody who asks too often.
-      if (response.status !== 429 || left === 1) break
-      await wait(30000)
-    }
-    if (!response.ok) throw new Error(`${address}: status ${response.status}`)
-    const bytes = Buffer.from(await response.arrayBuffer())
+    const bytes = execFileSync('curl', [...curl, address], { maxBuffer: 2 ** 24, stdio: ['ignore', 'pipe', 'inherit'] })
     const found = createHash('sha256').update(bytes).digest('hex')
     if (found !== sha256) throw new Error(`${address} is another page: its SHA-256 is ${found}`)
     const target = join(import.meta.dirname, 'cache', 'japanese', name)
@@ -60,7 +57,7 @@ async function getJapanese() {
 const wanted = process.argv[2] ? [process.argv[2]] : Object.keys(sources)
 for (const name of wanted) {
   if (name === 'japanese') {
-    await getJapanese()
+    getJapanese()
     continue
   }
   const { folder, address, commit } = sources[name]

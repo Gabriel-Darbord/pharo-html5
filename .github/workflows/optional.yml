@@ -2,8 +2,8 @@ name: Optional CI
 
 # The jobs no merge waits for, because upstream can break them: Pharo 15, the
 # development version, the comparison with the specifications of ARIA and the
-# list of languages, which has no fixed version, and two Japanese pages, which
-# come from the Wayback Machine. They run on the same changes as CI and show on
+# list of languages, which has no fixed version, and two Japanese pages, of which
+# one comes from the Wayback Machine. They run on the same changes as CI and show on
 # the pull request, but a failure fails neither this run nor a merge.
 
 on:

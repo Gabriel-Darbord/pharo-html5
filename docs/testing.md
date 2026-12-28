@@ -259,8 +259,11 @@ pages, those in the list too.
 The pages of Readability are all in UTF-8. So two more pages are compared in the same
 way, a novel of [Aozora Bunko](https://www.aozora.gr.jp/) and the front page of
 [kakaku.com](https://kakaku.com/). Both are in Shift_JIS, and say so only in a `meta`
-element. The Wayback Machine has copies of them that do not change, and
-[`fetch.mjs`](../scripts/article/fetch.mjs) checks the SHA-256 of each.
+element. The novel comes from
+[a repository with the pages of the library](https://github.com/takahashim/aozorabunko_html),
+at one commit, and the front page from the copy that the Wayback Machine made on one day.
+[`fetch.mjs`](../scripts/article/fetch.mjs) gets them with `curl` and checks the SHA-256
+of each.
 [`readability.mjs`](../scripts/article/readability.mjs) asks Readability, at the same
 commit, on jsdom, for what is expected. In December 2026 both pages were the same, in
 the tree and in all facts, and the planted faults were found in both.
@@ -279,8 +282,8 @@ node compare.mjs --japanese --plant=all
 ```
 
 CI does this as an optional job, with
-[`.smalltalk.japanese.ston`](../.smalltalk.japanese.ston). The archive does not always
-answer, and no change waits for it.
+[`.smalltalk.japanese.ston`](../.smalltalk.japanese.ston). The Wayback Machine
+does not always answer, and no change waits for it.
 
 ### The benchmark
 
