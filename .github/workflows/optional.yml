@@ -2,9 +2,10 @@ name: Optional CI
 
 # The jobs no merge waits for, because upstream can break them: Pharo 15, the
 # development version, the comparison with the specifications of ARIA and the
-# list of languages, which has no fixed version, and two Japanese pages, of which
-# one comes from the Wayback Machine. They run on the same changes as CI and show on
-# the pull request, but a failure fails neither this run nor a merge.
+# list of languages, which has no fixed version, and the Japanese pages, which come
+# from the repositories of two people and from the Wayback Machine. They run on the
+# same changes as CI and show on the pull request, but a failure fails neither this
+# run nor a merge.
 
 on:
   push:
@@ -64,8 +65,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # Reads two pages in Shift_JIS, and compares their articles with those that
-  # Readability finds.
+  # Reads two pages in Shift_JIS, each at one commit of a repository, and compares
+  # their articles with those that Readability finds.
   japanese:
     needs: changes
     if: needs.changes.outputs.pharo == 'true'
@@ -94,9 +95,63 @@ jobs:
         timeout-minutes: 15
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HTML5_JAPANESE_PAGES: 'yes'
+          HTML5_JAPANESE_PAGES: japanese
       - name: Compare the articles, and check that planted faults are found
         working-directory: scripts/article
         run: |
           node compare.mjs --japanese
           node compare.mjs --japanese --plant=all
+
+  # Does the same with the front page of kakaku.com, which only the Wayback Machine
+  # has. When the archive does not answer, a warning says so, and the other steps are
+  # skipped. Another page than the expected one is a failure. The archive can take
+  # eleven minutes to refuse.
+  kakaku:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    name: Kakaku from the Wayback Machine compared with Readability
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fetch the page from the archive
+        id: archive
+        working-directory: scripts/article
+        run: |
+          node fetch.mjs kakaku || status=$?
+          if [ "${status:-0}" -eq 75 ]; then
+            echo '::warning title=Wayback Machine unavailable::Kakaku was not compared with Readability.'
+          elif [ "${status:-0}" -ne 0 ]; then
+            exit "$status"
+          else
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Ask Readability for the article
+        if: steps.archive.outputs.available == 'true'
+        working-directory: scripts/article
+        run: |
+          npm ci --ignore-scripts
+          node fetch.mjs pages
+          node readability.mjs kakaku
+      - uses: hpi-swa/setup-smalltalkCI@3694f9e08b2469f24becbb56f5e2594c0bd326d2 # 1.6.5
+        if: steps.archive.outputs.available == 'true'
+        with:
+          smalltalk-image: Pharo64-14
+      - run: smalltalkci -s Pharo64-14 .smalltalk.japanese.ston
+        if: steps.archive.outputs.available == 'true'
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HTML5_JAPANESE_PAGES: kakaku
+      - name: Compare the article, and check that planted faults are found
+        if: steps.archive.outputs.available == 'true'
+        working-directory: scripts/article
+        run: |
+          node compare.mjs --kakaku
+          node compare.mjs --kakaku --plant=all

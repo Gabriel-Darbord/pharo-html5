@@ -1,4 +1,22 @@
 {
+  "001": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2013-09-29\" in place of null"
+    ]
+  },
+  "002": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2015-03-10T08:05:41-07:00\" in place of null"
+    ]
+  },
+  "ars-1": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2015-04-16T20:02:01+00:00\" in place of null"
+    ]
+  },
   "breitbart": {
     "reason": "The title that is expected ends with the name of the site, which is left out here.",
     "differences": [
@@ -11,22 +29,67 @@
       "byline: \"Mark Di Stefano\" in place of null"
     ]
   },
-  "ehow-1": {
-    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+  "citylab-1": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
     "differences": [
-      "title: \"How to Build a Terrarium\" in place of \"How to Build a Terrarium | eHow\""
+      "publishedTime: \"2019-04-30T13:39:00-04:00\" in place of null"
+    ]
+  },
+  "cnet": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2017-01-18T23:00:00-0800\" in place of null"
+    ]
+  },
+  "cnet-svg-classes": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2017-12-01T03:00:00-0800\" in place of null"
+    ]
+  },
+  "cnn": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2016-02-01T01:28:49\" in place of null"
+    ]
+  },
+  "dropbox-blog": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2020-11-11 12:00:00.000-0600\" in place of null"
+    ]
+  },
+  "ehow-1": {
+    "reason": "The title that is expected ends with the name of the site, which is left out here. Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "title: \"How to Build a Terrarium\" in place of \"How to Build a Terrarium | eHow\"",
+      "publishedTime: \"05/29/2007 09:49:00\" in place of null"
     ]
   },
   "ehow-2": {
-    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+    "reason": "The title that is expected ends with the name of the site, which is left out here. Readability does not read the date of the page in the place where this library finds it, and expects none.",
     "differences": [
-      "title: \"How to Throw a Graduation Party on a Budget\" in place of \"How to Throw a Graduation Party on a Budget | eHow\""
+      "title: \"How to Throw a Graduation Party on a Budget\" in place of \"How to Throw a Graduation Party on a Budget | eHow\"",
+      "publishedTime: \"2016-09-14T07:07:00-04:00\" in place of null"
     ]
   },
   "firefox-nightly-blog": {
-    "reason": "The title that is expected ends with the name of the site, which is left out here.",
+    "reason": "The title that is expected ends with the name of the site, which is left out here. Readability does not read the date of the page in the place where this library finds it, and expects none.",
     "differences": [
-      "title: \"These Weeks in Firefox: Issue 85\" in place of \"These Weeks in Firefox: Issue 85 – Firefox Nightly News\""
+      "title: \"These Weeks in Firefox: Issue 85\" in place of \"These Weeks in Firefox: Issue 85 – Firefox Nightly News\"",
+      "publishedTime: \"2020-12-18T16:09:48+00:00\" in place of null"
+    ]
+  },
+  "gmw": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2017-03-10\" in place of null"
+    ]
+  },
+  "heise": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2015-04-08T12:46:00\" in place of null"
     ]
   },
   "iab-1": {
@@ -35,10 +98,23 @@
       "title: \"Getting LEAN with Digital Ad UX\" in place of \"Getting LEAN with Digital Ad UX | IAB\""
     ]
   },
-  "lemonde-1": {
-    "reason": "The address of the video is made absolute here. Readability leaves it without its scheme.",
+  "ietf-1": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
     "differences": [
-      "tree at div > div > p > iframe: <iframe frameborder=\"0\" height=\"320\" src=\"http://www.dailymotion.com/embed/video/x2p552m?syndication=131181\" width=\"534\"> in place of <iframe frameborder=\"0\" height=\"320\" src=\"//www.dailymotion.com/embed/video/x2p552m?syndication=131181\" width=\"534\">"
+      "publishedTime: \"2014-12-15\" in place of null"
+    ]
+  },
+  "lemonde-1": {
+    "reason": "The address of the video is made absolute here. Readability leaves it without its scheme. Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "tree at div > div > p > iframe: <iframe frameborder=\"0\" height=\"320\" src=\"http://www.dailymotion.com/embed/video/x2p552m?syndication=131181\" width=\"534\"> in place of <iframe frameborder=\"0\" height=\"320\" src=\"//www.dailymotion.com/embed/video/x2p552m?syndication=131181\" width=\"534\">",
+      "publishedTime: \"2015-05-04T13:36:31+02:00\" in place of null"
+    ]
+  },
+  "medicalnewstoday": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2017-07-27\" in place of null"
     ]
   },
   "medium-3": {
@@ -47,16 +123,88 @@
       "title: \"Samantha and The Great Big Lie - John C. Welch\" in place of \"Samantha and The Great Big Lie - John C. Welch - Medium\""
     ]
   },
+  "msn": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2016-11-15T07:00:00.000Z\" in place of null"
+    ]
+  },
+  "nytimes-1": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2017-01-13T00:00:04-05:00\" in place of null"
+    ]
+  },
+  "nytimes-2": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2016-07-29T16:42:34-04:00\" in place of null"
+    ]
+  },
+  "nytimes-3": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2019-02-21T08:00:08.000Z\" in place of null"
+    ]
+  },
+  "nytimes-4": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2018-09-25T21:28:31.000Z\" in place of null"
+    ]
+  },
+  "royal-road": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2023-12-20T20:09:56.0000000Z\" in place of null"
+    ]
+  },
+  "telegraph": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2017-11-16T14:15+0000\" in place of null"
+    ]
+  },
   "tumblr": {
     "reason": "The JSON-LD of the page has its author as a text, \"author\": \"mcupdate\". Readability reads only an object, and expects no author.",
     "differences": [
       "byline: \"mcupdate\" in place of null"
     ]
   },
+  "v8-blog": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2019-11-21\" in place of null"
+    ]
+  },
+  "yahoo-1": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2016-10-13T17:00:03.000Z\" in place of null"
+    ]
+  },
+  "yahoo-2": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2016-12-01T23:29:49.000Z\" in place of null"
+    ]
+  },
+  "yahoo-3": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2015-03-12T13:11:07Z\" in place of null"
+    ]
+  },
   "yahoo-4": {
     "reason": "The title that is expected ends with the name of the site, which is left out here.",
     "differences": [
       "title: \"トレンドマイクロ、公衆無線LANを安全に使うためのアプリ「フリーWi-Fiプロテクション」（CNET Japan）\" in place of \"トレンドマイクロ、公衆無線LANを安全に使うためのアプリ「フリーWi-Fiプロテクション」（CNET Japan） - Yahoo!ニュース\""
+    ]
+  },
+  "youth": {
+    "reason": "Readability does not read the date of the page in the place where this library finds it, and expects none.",
+    "differences": [
+      "publishedTime: \"2017-03-10\" in place of null"
     ]
   }
 }

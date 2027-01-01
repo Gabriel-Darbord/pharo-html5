@@ -2,7 +2,7 @@
 I read the test pages that `scripts/article/fetch.mjs` brings, and write what I find in them for the programs that compare it:
 
 - `writePages` reads the pages of Readability for `scripts/article/compare.mjs`;
-- `writeJapanesePages` reads the two pages in Shift_JIS, for the same program;
+- `writeJapanesePagesOf:` reads the pages in Shift_JIS, for the same program;
 - `writeBenchmark` reads those of article-extraction-benchmark for its own `evaluate.py`.
 
 The pages belong to others, so the repository does not have them. docs/testing.md says how to run all of it.
@@ -35,16 +35,14 @@ HTML5ArticlePages class >> filesIn: aPath select: aBlock [
 	folder := aPath splitOn: $/.
 	folder := folder inject: self cache into: [ :file :each | file / each ].
 	folder exists ifFalse: [ ^ self error: 'There are no test pages. scripts/article/fetch.mjs brings them.' ].
-	^ (folder entries collect: [ :each | each asFileReference ] as: OrderedCollection)
-		  select: aBlock;
-		  sorted: [ :one :other | one basename < other basename ]
+	^ (folder children select: aBlock) sort: [ :one :other | one basename < other basename ]
 ]
 
 { #category : 'accessing' }
-HTML5ArticlePages class >> japaneseFolders [
-	"Answer the folders of the pages in Shift_JIS. scripts/article/readability.mjs writes there what is expected of them."
+HTML5ArticlePages class >> japaneseFoldersOf: aName [
+	"Answer the folders of the pages in Shift_JIS: two for 'japanese', and the one from the Wayback Machine for 'kakaku'. scripts/article/readability.mjs writes there what is expected of them."
 
-	^ self filesIn: 'japanese' select: [ :each | each isDirectory ]
+	^ self filesIn: aName select: [ :each | each isDirectory ]
 ]
 
 { #category : 'accessing' }
@@ -77,7 +75,7 @@ HTML5ArticlePages class >> parse: aString [
 
 { #category : 'accessing' }
 HTML5ArticlePages class >> parseJapanesePageIn: aFolder [
-	"The servers of both pages give no charset, so the page itself names its encoding."
+	"The servers give no charset, so each page itself names its encoding."
 
 	^ HTML5Parser new
 		  isScripting: false;
@@ -136,13 +134,13 @@ HTML5ArticlePages class >> writeBenchmark [
 ]
 
 { #category : 'writing' }
-HTML5ArticlePages class >> writeJapanesePages [
-	"Answer the file that scripts/article/compare.mjs reads with --japanese."
+HTML5ArticlePages class >> writeJapanesePagesOf: aName [
+	"Answer the file that scripts/article/compare.mjs reads with --japanese or --kakaku."
 
 	| results file |
 	results := Dictionary new.
-	self japaneseFolders do: [ :each | results at: each basename put: (self resultOf: (self parseJapanesePageIn: each)) ].
-	file := self cache / 'japanese.json'.
+	(self japaneseFoldersOf: aName) do: [ :each | results at: each basename put: (self resultOf: (self parseJapanesePageIn: each)) ].
+	file := self cache / (aName , '.json').
 	self write: results to: file.
 	^ file
 ]
