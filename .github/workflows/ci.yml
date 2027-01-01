@@ -31,7 +31,7 @@ jobs:
     name: ${{ matrix.smalltalk }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+      - uses: hpi-swa/setup-smalltalkCI@3694f9e08b2469f24becbb56f5e2594c0bd326d2 # 1.6.5
         with:
           smalltalk-image: ${{ matrix.smalltalk }}
       - run: smalltalkci -s ${{ matrix.smalltalk }}
@@ -59,7 +59,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: node scripts/encodings/fetch.mjs
-      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+      - uses: hpi-swa/setup-smalltalkCI@3694f9e08b2469f24becbb56f5e2594c0bd326d2 # 1.6.5
         with:
           smalltalk-image: ${{ matrix.smalltalk }}
       - run: smalltalkci -s ${{ matrix.smalltalk }} .smalltalk.encodings.ston
@@ -90,7 +90,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           node random.mjs "$HTML5_SELECTOR_PAIRS" 5000 1
-      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+      - uses: hpi-swa/setup-smalltalkCI@3694f9e08b2469f24becbb56f5e2594c0bd326d2 # 1.6.5
         with:
           smalltalk-image: Pharo64-14
       - run: smalltalkci -s Pharo64-14 .smalltalk.selectors.ston
@@ -121,7 +121,7 @@ jobs:
           npm ci --ignore-scripts
           node turndown.mjs
           node cases.mjs "$HTML5_MARKDOWN_CASES" 5000 1
-      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+      - uses: hpi-swa/setup-smalltalkCI@3694f9e08b2469f24becbb56f5e2594c0bd326d2 # 1.6.5
         with:
           smalltalk-image: Pharo64-14
       - run: smalltalkci -s Pharo64-14 .smalltalk.markdown.ston
@@ -157,7 +157,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           node fetch.mjs
-      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+      - uses: hpi-swa/setup-smalltalkCI@3694f9e08b2469f24becbb56f5e2594c0bd326d2 # 1.6.5
         with:
           smalltalk-image: ${{ matrix.smalltalk }}
       - run: smalltalkci -s ${{ matrix.smalltalk }} .smalltalk.article.ston
@@ -199,7 +199,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           node axe.mjs "$HTML5_AXE_ANSWERS"
-      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+      - uses: hpi-swa/setup-smalltalkCI@3694f9e08b2469f24becbb56f5e2594c0bd326d2 # 1.6.5
         with:
           smalltalk-image: Pharo64-14
       - run: smalltalkci -s Pharo64-14 .smalltalk.accessibility.ston
