@@ -48,3 +48,5 @@
   check can accept a fault that is known, with its reason. It fails too when a style
   sheet is missing that can change a fault.
 - An inspector pane with the accessibility faults of a page and their elements.
+- The comparison of Japanese pages with Readability does not need the Wayback Machine
+  any more. The page that only the archive has is compared apart from the others.

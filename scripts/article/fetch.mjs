@@ -2,15 +2,17 @@
 // each at one commit, into cache/. Their texts belong to others: this
 // repository does not have them.
 //
-//   node fetch.mjs [pages | benchmark | japanese]
+//   node fetch.mjs [pages | benchmark | japanese | kakaku]
 //
-// Without a name it gets the first two. The third are two pages in Shift_JIS: a
-// novel, from a repository with the pages of Aozora Bunko, and the front page of a
-// shop, in the copy that the Wayback Machine made of it on one day.
+// Without a name it gets the first two. The others are the pages in Shift_JIS
+// that japanese.mjs lists. A page that is not the one in the list is an error.
+// When a server does not answer, or refuses for now, the program ends with the
+// status 75, so that CI can tell this from an error.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { sets } from './japanese.mjs'
 
 const sources = {
   pages: {
@@ -25,39 +27,46 @@ const sources = {
   }
 }
 
-// The letters id_ in an address of the Wayback Machine ask for the page as its
-// server sent it.
-const japanese = {
-  aozora: {
-    address: 'https://raw.githubusercontent.com/takahashim/aozorabunko_html/de24369241d095792a8fb3af9155df231df9baae/cards/000148/files/789_14547.html',
-    sha256: '6d6f183529b1c4d87941e5d8c44a8d012beeedaba1cbe0fb5e586fcf38bd46df'
-  },
-  kakaku: {
-    address: 'https://web.archive.org/web/20261225040047id_/https://kakaku.com/',
-    sha256: 'ce08b0b10d0c24f698cca83c0eb842f9b6f1f7856aad08de1d22aad6c2116f1e'
+// The Wayback Machine answers 429 to the fetch of Node, but not to curl. It also does
+// so when too many ask from one address, and then curl tries again after a minute.
+// A server may ask for a longer wait: curl does not start one that ends too late.
+const curl = ['--silent', '--show-error', '--fail', '--location', '--compressed', '--max-time', '60', '--retry', '5', '--retry-delay', '60', '--retry-max-time', '600']
+
+// The answers that curl tries again, and 000 when there was no answer.
+const passing = ['000', '408', '429', '500', '502', '503', '504']
+
+function download(address, file) {
+  try {
+    execFileSync('curl', [...curl, '--output', file, '--write-out', '%{http_code}', address], { stdio: ['ignore', 'pipe', 'inherit'] })
+  } catch (error) {
+    const code = String(error.stdout)
+    // Curl ends with 28 when the time is over, which can be in the middle of a page.
+    if (!passing.includes(code) && error.status !== 28) throw error
+    console.error(`${address} is not available: curl ended with ${error.status}, and the HTTP status is ${code}`)
+    process.exit(75)
   }
 }
 
-// The archive answers 429 to the fetch of Node, but not to curl. It also does so
-// when too many ask from one address, and then curl tries again after a minute.
-const curl = ['--silent', '--show-error', '--fail', '--location', '--compressed', '--max-time', '60', '--retry', '5', '--retry-delay', '60']
-
-function getJapanese() {
-  for (const [name, { address, sha256 }] of Object.entries(japanese)) {
-    const bytes = execFileSync('curl', [...curl, address], { maxBuffer: 2 ** 24, stdio: ['ignore', 'pipe', 'inherit'] })
-    const found = createHash('sha256').update(bytes).digest('hex')
-    if (found !== sha256) throw new Error(`${address} is another page: its SHA-256 is ${found}`)
-    const target = join(import.meta.dirname, 'cache', 'japanese', name)
+function getSet(set) {
+  // No page and no result of an earlier run may take the place of a missing one.
+  const cache = join(import.meta.dirname, 'cache')
+  rmSync(join(cache, set), { recursive: true, force: true })
+  rmSync(join(cache, `${set}.json`), { force: true })
+  for (const [name, { address, sha256 }] of Object.entries(sets[set])) {
+    const target = join(cache, set, name)
     mkdirSync(target, { recursive: true })
-    writeFileSync(join(target, 'source.html'), bytes)
+    const file = join(target, 'source.html')
+    download(address, file)
+    const found = createHash('sha256').update(readFileSync(file)).digest('hex')
+    if (found !== sha256) throw new Error(`${address} is another page: its SHA-256 is ${found}`)
     console.log(`${name}: ${address}`)
   }
 }
 
 const wanted = process.argv[2] ? [process.argv[2]] : Object.keys(sources)
 for (const name of wanted) {
-  if (name === 'japanese') {
-    getJapanese()
+  if (sets[name]) {
+    getSet(name)
     continue
   }
   const { folder, address, commit } = sources[name]

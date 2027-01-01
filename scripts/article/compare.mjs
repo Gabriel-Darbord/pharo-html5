@@ -2,31 +2,34 @@
 // the expected ones, as test/test-readability.js of Readability does: both are
 // put through js-beautify and jsdom, and then the two trees are walked together.
 //
-//   node compare.mjs [results.json] [--plant=<fault>] [--japanese]
+//   node compare.mjs [results.json] [--plant=<fault>] [--japanese | --kakaku]
 //
-// The results are those of HTML5ArticlePages>>writePages, or those of
-// writeJapanesePages with --japanese, which compares the pages in Shift_JIS. explained.json has the
-// pages that may differ, each with its reason and the differences that it has,
-// word for word. The program fails when a page has another difference, or one
-// less, and when fewer than 120 pages are the same. Of those in Shift_JIS, all
-// must be the same.
+// The results are those of HTML5ArticlePages>>writePages. With --japanese or
+// --kakaku they are those of writeJapanesePagesOf:, for that set of japanese.mjs.
+// explained.json has the pages that may differ, each with its reason and the
+// differences that it has, word for word. The program fails when a page has
+// another difference, or one less, and when fewer than 120 pages are the same. Of
+// those in Shift_JIS, all must be the same.
 //
 // With --plant the program puts a fault into the result of each page first, those
-// in explained.json too, and fails when it does not find it. The faults are half,
+// in explained.json too, and fails when it does not find it in every page. A page
+// that is already wrong cannot show a fault, so it fails too. The faults are half,
 // menu, author and lost; "all" takes each.
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { JSDOM } from 'jsdom'
 import beautify from 'js-beautify'
 import { name as isXMLName } from 'xml-name-validator'
+import { sets } from './japanese.mjs'
 
 const here = import.meta.dirname
 const args = process.argv.slice(2)
-const isJapanese = args.includes('--japanese')
-const file = args.find(each => !each.startsWith('--')) ?? join(here, 'cache', isJapanese ? 'japanese.json' : 'pages.json')
+const set = Object.keys(sets).find(each => args.includes(`--${each}`))
+const file = args.find(each => !each.startsWith('--')) ?? join(here, 'cache', `${set ?? 'pages'}.json`)
 const fault = args.find(each => each.startsWith('--plant='))?.slice('--plant='.length)
-const folder = isJapanese ? join(here, 'cache', 'japanese') : join(here, 'cache', 'readability', 'test', 'test-pages')
-const least = isJapanese ? 2 : 120
+const folder = set ? join(here, 'cache', set) : join(here, 'cache', 'readability', 'test', 'test-pages')
+const names = set ? Object.keys(sets[set]) : readdirSync(folder)
+const least = set ? names.length : 120
 
 const read = path => readFileSync(path, 'utf8')
 const oneSpace = text => text.replace(/\s+/g, ' ')
@@ -117,8 +120,10 @@ function factDifferences(actual, expected) {
 const faults = {
   half(result) {
     const { document } = new JSDOM(result.content).window
-    const texts = [...document.querySelectorAll('p')]
-    texts.slice(Math.ceil(texts.length / 2)).forEach(each => each.remove())
+    const walker = document.createTreeWalker(document.body, 4 /* texts */)
+    const texts = []
+    while (walker.nextNode()) if (walker.currentNode.textContent.trim()) texts.push(walker.currentNode)
+    texts.slice(Math.floor(texts.length / 2)).forEach(each => each.remove())
     return { ...result, content: document.body.innerHTML }
   },
   menu(result) {
@@ -147,22 +152,21 @@ function isExpected(differences, page) {
 }
 
 const results = JSON.parse(read(file))
-const explained = isJapanese ? {} : JSON.parse(read(join(here, 'explained.json')))
-const pages = readdirSync(folder).map(name => ({
+const explained = set ? {} : JSON.parse(read(join(here, 'explained.json')))
+const pages = names.map(name => ({
   name,
   tree: treeOf(read(join(folder, name, 'expected.html')).trim()),
   facts: JSON.parse(read(join(folder, name, 'expected-metadata.json')))
 }))
 
 if (fault) {
-  let missed = 0
+  // Only a page that is as expected without the fault can show it.
+  const right = pages.filter(page => isExpected(differencesOf(results[page.name], page), page))
+  let missed = pages.length < least ? 1 : 0
   for (const name of fault === 'all' ? Object.keys(faults) : [fault]) {
-    // Only pages that are as expected without the fault can show it.
-    const right = pages.filter(page => isExpected(differencesOf(results[page.name], page), page))
-    const enough = right.filter(page => name !== 'half' || page.tree.querySelectorAll('p').length > 1)
-    const found = enough.filter(page => !isExpected(differencesOf(faults[name](results[page.name]), page), page))
-    console.log(`The fault "${name}" was found in ${found.length} of ${enough.length} pages.`)
-    if (found.length < enough.length || enough.length === 0) missed++
+    const found = right.filter(page => !isExpected(differencesOf(faults[name](results[page.name]), page), page))
+    console.log(`The fault "${name}" was found in ${found.length} of ${pages.length} pages.`)
+    if (found.length < pages.length) missed++
   }
   process.exit(missed ? 1 : 0)
 }
