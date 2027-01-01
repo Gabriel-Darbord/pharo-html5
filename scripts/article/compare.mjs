@@ -189,7 +189,9 @@ const pages = names.map(name => ({
 if (fault) {
   // Only a page that is as expected without the fault can show it.
   const right = pages.filter(page => isExpected(differencesOf(results[page.name], page), page))
-  let missed = pages.length < least ? 1 : 0
+  const wrong = pages.filter(page => !right.includes(page))
+  wrong.forEach(page => console.log(`${page.name}: is already wrong without a fault`))
+  let missed = wrong.length || pages.length < least ? 1 : 0
   for (const name of fault === 'all' ? Object.keys(faults) : [fault]) {
     const planted = pages.filter(page => !optional.includes(name) || name in page.facts)
     const found = planted.filter(page => right.includes(page) && !isExpected(differencesOf(faults[name](results[page.name]), page), page))
