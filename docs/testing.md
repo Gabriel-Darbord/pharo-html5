@@ -234,12 +234,15 @@ commit.
 `ab4027a8`. Each has the expected article and the expected facts.
 [`compare.mjs`](../scripts/article/compare.mjs) compares them as the tests of
 Readability do: both articles go through js-beautify and jsdom, and then the two
-trees are walked together. White space in the facts is folded first. The program
-also compares the answer of the fast test.
+trees are walked together. It is stricter in two points: each node must also have the
+same parent, and a fact that Readability does not find must not be found here. White
+space in the facts is folded first. The program also compares the answer of the fast
+test.
 
-120 pages are the same, in the tree and in all facts. The other ten have one
-difference each. [`explained.json`](../scripts/article/explained.json) has this
-difference word for word, and its reason:
+All 130 trees are the same but that of `lemonde-1`. 96 pages are the same in all facts
+too. The other 34 have one or two differences.
+[`explained.json`](../scripts/article/explained.json) has them word for word, with the
+reason:
 
 | Pages | Difference |
 | --- | --- |
@@ -247,12 +250,15 @@ difference word for word, and its reason:
 | `buzzfeed-1` | The page has `<meta property="author">`. Readability does not read it, and expects no author |
 | `tumblr` | The JSON-LD has `"author": "mcupdate"`, a text. Readability reads only an object, and expects no author |
 | `lemonde-1` | The address of a video starts with `//`. Here it is made absolute, and Readability leaves it |
+| 28 pages, four of them above | The page has its date in a place that Readability does not read, such as `<time>`. It expects no date |
 
 The program fails when any page has a difference that is not in the list, when one
-in the list is gone, and when fewer than 120 pages are the same. With `--plant=all`
-it checks itself: it takes the second half of the text of each article away, adds a menu,
-changes the author, or loses the result. It must find each of these faults in all
-pages, those in the list too.
+in the list is gone, and when there are fewer than 130 pages. With `--plant=all`
+it checks itself: it takes the second half of the text of each article away, adds a
+menu, moves an element out of its parent, changes the author, the direction, the
+language or the date, or loses the result. It must find each of these faults in all
+pages, those in the list too. Only the language has fewer pages: 56 test pages do not
+say what is expected.
 
 ### Pages in Shift_JIS
 
@@ -268,8 +274,10 @@ way. Both are in Shift_JIS, and say so only in a `meta` element:
 each. [`fetch.mjs`](../scripts/article/fetch.mjs) gets them with `curl`, and fails when
 a page has changed.
 [`readability.mjs`](../scripts/article/readability.mjs) asks Readability, at the same
-commit, on jsdom, for what is expected. In January 2027 both pages were the same, in
-the tree and in all facts, and the planted faults were found in both.
+commit, on jsdom, for what is expected. In January 2027 both trees were the same. One
+fact was different: the novel has its language only in `xml:lang`, which Readability
+does not read. `japanese.mjs` has this difference too. The planted faults were found in
+both pages.
 
 ```sh
 node fetch.mjs pages
@@ -292,8 +300,9 @@ The front page of [kakaku.com](https://kakaku.com/) is compared apart from them,
 optional job of its own. It comes from the copy that the Wayback Machine made on one
 day, and the archive often refuses to answer. To compare it, write `kakaku` in place of
 `japanese` in all these steps. When the archive is not available, `fetch.mjs` ends with
-the status 75, and the job shows a warning that Kakaku was not compared. In December
-2026 it was the same too.
+the status 75, and the job shows a warning that Kakaku was not compared. In
+December 2026 it was the same too, but the parents of the nodes, and the facts that
+Readability does not find, were not compared yet.
 
 ### The benchmark
 

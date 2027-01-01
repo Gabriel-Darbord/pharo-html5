@@ -5,11 +5,18 @@
 // Bunko, and a menu of the same site with little prose. The page of "kakaku" is the
 // front page of a shop guide, in the copy that the Wayback Machine made of it on one
 // day. Nobody else has this copy, and the archive often refuses to answer.
+//
+// A page that may differ from what Readability finds has the reason and the
+// differences, as in explained.json.
 export const sets = {
   japanese: {
     novel: {
       address: 'https://raw.githubusercontent.com/takahashim/aozorabunko_html/de24369241d095792a8fb3af9155df231df9baae/cards/000148/files/789_14547.html',
-      sha256: '6d6f183529b1c4d87941e5d8c44a8d012beeedaba1cbe0fb5e586fcf38bd46df'
+      sha256: '6d6f183529b1c4d87941e5d8c44a8d012beeedaba1cbe0fb5e586fcf38bd46df',
+      explained: {
+        reason: 'The page names its language only in xml:lang, which Readability does not read.',
+        differences: ['lang: "ja" in place of null']
+      }
     },
     menu: {
       address: 'https://raw.githubusercontent.com/yutannihilation/aozorabunko_wo_zip/6a1db03d0536e5bd51b00024bf9a3da134db692c/houritsu.html',

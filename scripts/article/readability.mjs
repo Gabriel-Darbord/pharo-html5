@@ -41,7 +41,7 @@ if (kind === 'pages' || sets[kind]) {
       const { title, byline, dir, lang, excerpt, siteName, publishedTime } = result
       const facts = { title, byline, dir, lang, excerpt, siteName, publishedTime, readerable }
       writeFileSync(join(folder, name, 'expected.html'), result.content)
-      writeFileSync(join(folder, name, 'expected-metadata.json'), JSON.stringify(facts, null, 2))
+      writeFileSync(join(folder, name, 'expected-metadata.json'), JSON.stringify(facts, (key, value) => value ?? null, 2))
     }
   }
 } else {
